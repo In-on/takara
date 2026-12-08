@@ -263,15 +263,15 @@ def crown():
                 mod=lambda th, j, r, z: (r + .009 * math.sin(28 * th) * (r - .87) / .055, z)), 'velvet')
     # ベルベットの帽子：アーチの間でふくらみ、細かなひだ
     vR = lambda a: .955 * math.cos(a) * (1 + .1 * math.sin(2 * a))
-    vZ = lambda a: .24 + .8 * math.sin(a) - .07 * math.sin(a) ** 8
-    SH = vZ(math.pi / 2) + .05 - 1.235
+    vZ = lambda a: .24 + .8 * math.sin(a)
+    SH = vZ(math.pi / 2) + .1 - 1.235
     NP = 44
     prof = [(max(.0005, vR(i / (NP - 1) * math.pi / 2)), vZ(i / (NP - 1) * math.pi / 2)) for i in range(NP)]
     def vmod(th, j, r, z):
         t = j / (NP - 1); f = math.sin(t * math.pi); s2 = math.sin(2 * (th - FRONT)) ** 2
         fold = .024 * math.sin(36 * th + 3 * math.sin(5 * th)) * f * (1 - .6 * s2)
-        r2 = r * (1 + .2 * s2 * f - .06 * (1 - s2) * f) + fold * r
-        return r2, z + .16 * s2 * math.sin(t * math.pi) ** 1.5
+        r2 = r * (1 + .12 * s2 * f - .02 * (1 - s2) * f) + fold * r
+        return r2, z + .05 * s2 * math.sin(t * math.pi) ** 1.5
     A.add(lathe(prof, 200, mod=vmod), 'velvet')
     # 4本のアーチ（中央の帯＋両側のレール＋紫の鋲）
     for k in range(4):
@@ -281,15 +281,15 @@ def crown():
             a = i / 12 * math.pi / 2; t = a / (math.pi / 2)
             r = vR(a) * (1 - .05 * math.sin(t * math.pi)); z = vZ(a)
             nn = Vector((r, z - .24)).normalized()
-            ctrl.append((r + nn.x * .05 + (.0 if i < 12 else 0), z + nn.y * .05))
+            ctrl.append((r + nn.x * .075, z + nn.y * .075))
         ctrl[-1] = (0.0, ctrl[-1][1])
         path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 12)
-        A.add(tube(path, .055, bres=4), 'gold')
+        A.add(tube(path, .078, bres=4), 'gold')
         for sgn in (-1, 1):
-            A.add(tube([p + tv * (.062 * sgn) * min(1, p.xy.length * 4) for p in path], .02, bres=2), 'gold')
+            A.add(tube([p + tv * (.088 * sgn) * min(1, p.xy.length * 4) for p in path], .026, bres=2), 'gold')
         studs = resample(path, .085)[1:-1]
-        out = [p + (p - Vector((0, 0, .3))).normalized() * .052 for p in studs]
-        A.add(beads(out, .028, 12, 8), 'amethyst')
+        out = [p + (p - Vector((0, 0, .3))).normalized() * .074 for p in studs]
+        A.add(beads(out, .032, 12, 8), 'amethyst')
     # 先端：百合紋（大4・小4）と小さな尖塔
     fl = catmull([(-.12, 0), (.12, 0), (.13, .035), (.17, .07), (.2, .13), (.18, .19), (.13, .2), (.1, .16), (.11, .12), (.08, .1),
                   (.05, .12), (.055, .2), (.04, .27), (0, .34), (-.04, .27), (-.055, .2), (-.05, .12),
