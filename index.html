@@ -502,7 +502,7 @@ const MAT={
   /* 大きな透明体：本物の透過（裏側のカット面まで透けて見える）＋屈折のきらめき */
   crystal:clearGem(0xf0ecff,0x8a70ff,5,1.58,.35,.08,.6,{iridescence:.35,iridescenceIOR:1.7,iridescenceThicknessRange:[200,700]}),
   lens:gemX(0x020830,0x3f6dff,2.0),
-  diamond:clearGem(0xf4f8ff,0x7aa8ff,8,1.65,.45,0,1.2),
+  diamond:clearGem(0xd4eeff,0x8ccfff,4.5,1.6,.3,0,1.0,{specularIntensity:.7}),
   crystal_core:new THREE.MeshStandardMaterial({color:0x200840,roughness:.4,emissive:0xe070ff,emissiveIntensity:2.6}),
   leather:engr(new THREE.MeshPhysicalMaterial({color:0x6e3a20,metalness:0,roughness:.6,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenColor:new THREE.Color(0x8a5030),side:THREE.DoubleSide}),2.6,.8,.55),
   paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
