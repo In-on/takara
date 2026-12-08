@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>歩いてトレジャー</title>
-<meta name="claude:search" content="歩いてトレジャー：歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集め、図鑑画面で回したり拡大したりして眺める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
+<meta name="claude:search" content="歩いてトレジャー：歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集め、図鑑画面で回して眺める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@700&display=swap">
 <style>
@@ -160,7 +160,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 </main>
 <main class="view" id="vZukan" hidden>
   <div class="zhead"><h2>お宝図鑑</h2><span class="pill" id="zCount"></span></div>
-  <p class="zlead">お宝を押すと、回したり拡大したりしてじっくり眺められます。</p>
+  <p class="zlead">お宝を押すと、回してじっくり眺められます。</p>
   <div class="grid" id="grid"></div>
 </main>
 </div>
@@ -172,8 +172,8 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <div class="vtop"><div><b id="vName"></b> <span class="stars" id="vStars"></span><br><span class="lbl" id="vCount"></span></div><button class="x" id="vClose" aria-label="閉じる">×</button></div>
   <div class="vstage" id="vstage"></div>
   <div class="vbot"><p id="vDesc"></p>
-    <div class="vbtns"><button id="vPrev" aria-label="前のお宝">‹</button><button id="vReset">向きと大きさを戻す</button><button id="vNext" aria-label="次のお宝">›</button></div>
-    <p class="hint">左右ドラッグで回転・2本指やホイールで拡大</p></div>
+    <div class="vbtns"><button id="vPrev" aria-label="前のお宝">‹</button><button id="vReset">向きを戻す</button><button id="vNext" aria-label="次のお宝">›</button></div>
+    <p class="hint">ドラッグで回転</p></div>
 </div>
 
 <script>
@@ -242,7 +242,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 window.addEventListener('hashchange',()=>setView(location.hash==='#zukan'?'zukan':'walk'));
 setView(location.hash==='#zukan'?'zukan':'walk');
 
-/* ---- 図鑑ビューア（回転・拡大。操作中は画面全体を固定） ---- */
+/* ---- 図鑑ビューア（回転。操作中は画面全体を固定） ---- */
 const owned=()=>T.filter(t=>S.col[t.id]);
 function openViewer(id){const t=T.find(x=>x.id===id);if(busy||!t||!S.col[id])return;
   S.sel=id;save();render();
@@ -348,8 +348,8 @@ scene.environment=studioEnv();
 const camera=new THREE.PerspectiveCamera(32,1,0.1,100);camera.position.set(0,1.1,7.4);
 const controls=new OrbitControls(camera,canvas);
 const vstage=document.getElementById('vstage');
-/* 横方向は自由に回せる。上下はほぼ固定（PA±0.1）。歩数計画面では縦スワイプはページのスクロールに回す */
-const PA=Math.atan2(7.4,1.1),PMIN=PA-.1,PMAX=PA+.1;let viewing=false,idleT=0;
+/* 横方向は自由に回せる。上下は少しだけ（約±20°）。歩数計画面では縦スワイプはページのスクロールに回す */
+const PA=Math.atan2(7.4,1.1),PMIN=PA-.35,PMAX=PA+.3;let viewing=false,idleT=0;
 canvas.style.touchAction='pan-y';
 Object.assign(controls,{enabled:true,enableDamping:true,enableZoom:false,enablePan:false,autoRotate:true,autoRotateSpeed:1.6,minPolarAngle:PMIN,maxPolarAngle:PMAX,zoomSpeed:.8});
 controls.addEventListener('start',()=>{controls.autoRotate=false;clearTimeout(idleT)});
@@ -567,7 +567,8 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   const rb=(w,h,d,r=.01)=>new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001));
   let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const plank=(grp,w,h,d,pos,q)=>{const gg=rb(w,h,d,.012),uv=gg.attributes.uv,o=rnd(),k=.55+rnd()*.4;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*k+o);put(grp,WOOD,gg,pos,q)};
-  const rivet=(grp,p,n,r=.022)=>put(grp,CG,new THREE.SphereGeometry(r,10,5,0,Math.PI*2,0,Math.PI/2),p,Q.clone().setFromUnitVectors(UP,n.clone().normalize()));
+  /* 鋲（つぶつぶ）は付けない */
+  const rivet=()=>{},_rivet=(grp,p,n,r=.022)=>put(grp,CG,new THREE.SphereGeometry(r,10,5,0,Math.PI*2,0,Math.PI/2),p,Q.clone().setFromUnitVectors(UP,n.clone().normalize()));
   const row=(grp,a,b,n,cnt,r)=>{for(let i=0;i<cnt;i++)rivet(grp,a.clone().lerp(b,cnt>1?i/(cnt-1):.5),n,r)};
   /* 本体：横板 4 段 */
   const ph=H/4;
@@ -642,8 +643,8 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus'];
-const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7};
-function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25,WF[k]||.8)}
+const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78};
+function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
 /* ---- 描画 ---- */
@@ -682,9 +683,9 @@ function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document
   scene.background=bgS;chest.visible=cs;sparks.forEach(s=>s.visible=true);renderer.setPixelRatio(pr);resize();show(current);return out}
 
 function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
-/* 図鑑で見る：キャンバスをビューアへ移し、回転・拡大を有効にする */
+/* 図鑑で見る：キャンバスをビューアへ移し、回転を有効にする */
 function view(id){viewing=true;vstage.appendChild(canvas);canvas.style.touchAction='none';
-  Object.assign(controls,{enabled:true,enableZoom:true,minDistance:2.4,maxDistance:15,minPolarAngle:PMIN,maxPolarAngle:PMAX});
+  Object.assign(controls,{enabled:true,enableZoom:false,minPolarAngle:PMIN,maxPolarAngle:PMAX});
   show(id);resize();resetCam()}
 function unview(){viewing=false;stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.touchAction='pan-y';
   Object.assign(controls,{enabled:true,enableZoom:false,minPolarAngle:PMIN,maxPolarAngle:PMAX});
