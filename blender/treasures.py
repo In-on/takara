@@ -291,15 +291,17 @@ def crown():
     A.add(lathe(loop(.915, .08, .06, 16), 192, closed=True,
                 mod=lambda th, j, r, z: (r + .01 * math.sin(28 * th) * (r - .855) / .06, z)), 'velvet')
     # --- 8本のアーチ（ベルベットの谷に沿って頭頂で交わる） ---
-    a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .06
+    LIFT = .3  # アーチをベルベットから浮かせる高さ（頭頂ほど大きく離れる）
+    a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .065 + LIFT
     for k in range(NA):
         th = FRONT + k * TAU / NA; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
         ctrl = []
         for i in range(15):
-            a = a_s + (math.pi / 2 - a_s) * i / 14
+            t = i / 14; a = a_s + (math.pi / 2 - a_s) * t
             r, z = vprof(a); fade = max(0.0, math.cos(max(0.0, a))) ** .6; r *= 1 + .03 * fade
             e = 1e-3; r2, z2 = vprof(a + e); n = Vector((z2 - z, -(r2 - r))).normalized()
-            ctrl.append((r + n.x * .065, z + n.y * .065))
+            off = .065 + LIFT * math.sin(t * math.pi / 2) ** 1.6
+            ctrl.append((r + n.x * off, z + n.y * off))
         ctrl[0] = (1.035, BT - .01); ctrl[-1] = (0.0, TOPZ)
         path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 10)
         A.add(tube(path, .058, bres=4), 'gold_satin')
