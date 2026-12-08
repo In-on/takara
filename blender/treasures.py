@@ -338,6 +338,8 @@ def crown():
                   (.05, .12), (.055, .2), (.04, .27), (0, .34), (-.04, .27), (-.055, .2), (-.05, .12),
                   (-.08, .1), (-.11, .12), (-.1, .16), (-.13, .2), (-.18, .19), (-.2, .13), (-.17, .07), (-.13, .035)], 4, closed=True)
     for k in range(16):
+        if k in (0, 15):
+            continue  # 正面の大きな飾りの後ろは省く
         th = FRONT + (k + .5) * TAU / 16
         Mx = stand(d(th) * 1.035 + Vector((0, 0, BT - .01)), th, .55)
         A.add(plate(fl, .02, .012, Mx), 'gold_satin')
@@ -349,17 +351,17 @@ def crown():
         Mx = stand(d(th) * 1.05 + Vector((0, 0, BT - .03)), th, .72)
         A.add(plate(fl, .022, .012, Mx), 'gold_satin')
         jewel(A, Mx @ Vector((0, .16, .03)), d(th), .026, .036, 'ruby', lift=.003, prongs=4)
-    # --- 四方の大きな紅玉（正面がいちばん大きい、細長い六角カット） ---
+    # --- 四方の大きな宝石（正面は大きく持ち上げた台座に大粒の蒼玉、側面と後ろは紅玉） ---
     star = catmull([(0, -.27), (.05, -.15), (.1, -.1), (.18, -.06), (.22, 0), (.18, .06), (.1, .1), (.05, .15), (0, .29),
                     (-.05, .15), (-.1, .1), (-.18, .06), (-.22, 0), (-.18, -.06), (-.1, -.1), (-.05, -.15)], 6, closed=True)
     for k in range(4):
-        th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.0 if big else .8
-        Mf = stand(d(th) * 1.075 + Vector((0, 0, .24)), th, sc)
+        th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.36 if big else .8
+        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .365 if big else .24)), th, sc)
         A.add(plate(star, .024, .012, Mf), 'gold_satin')
         A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
         A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
-        w, h = (.105, .165) if big else (.08, .125)
-        jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'ruby', lift=.022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
+        w, h = (.15, .235) if big else (.08, .125)
+        jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'sapphire_big' if big else 'ruby', lift=.03 if big else .022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
     # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---
     A.add(lathe([(max(.0005, .09 * math.sin(math.pi * i / 20)), TOPZ - .09 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
     z0 = TOPZ + .08
