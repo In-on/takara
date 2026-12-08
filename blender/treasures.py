@@ -297,7 +297,7 @@ def crown():
             pts = c_spiral(c, zz, .03, 0 if sg > 0 else math.pi, 1.1, 16, sg)
             A.add(surf_tube(surf, pts, .004, .006), 'gold')
     # --- 赤いベルベット：帯の内側から立ち上がり、外へ大きく膨らんで頭頂へ丸く集まる ---
-    Rv, Zc, Hv, A0, NP = 1.0, .66, .6, -.55, 56
+    Rv, Zc, Hv, A0, NP = 1.07, .68, .72, -.55, 56  # 赤いベルベットを大きめに
     def vprof(a):
         return Rv * max(.0005, math.cos(a)) ** .8, Zc + Hv * math.sin(a)
     aa = [A0 + (math.pi / 2 - A0) * i / (NP - 1) for i in range(NP)]
@@ -707,13 +707,7 @@ def crystal():
         A.add(plate(rrect(.075, .05, .012), .02, .008, stand(Vector((math.cos(a) * .93, math.sin(a) * .93, .065)), a)), 'gold_satin')
     A.add(lathe([(.62, .26), (.66, .3), (.64, .36), (.56, .4), (.46, .41)], 112), 'gold_engr')
     A.add(beads([Vector((math.cos(TAU * k / 32) * .655, math.sin(TAU * k / 32) * .655, .315)) for k in range(32)], .012), 'gold')
-    # 炎のように立ち上がる金のとげ（外側と内側の2列）
-    for k in range(14):
-        a = TAU * k / 14; dv = Vector((math.cos(a), math.sin(a), 0)); L = .62 if k % 2 else .48
-        A.add(blade(Vector((0, 0, .3)) + dv * .62, (Z * 1.0 + dv * .75), L, .07, .03, dv * .1), 'gold')
-    for k in range(10):
-        a = TAU * (k + .5) / 10; dv = Vector((math.cos(a), math.sin(a), 0)); L = .85 if k % 2 else .7
-        A.add(blade(Vector((0, 0, .34)) + dv * .48, (Z * 1.0 + dv * .38), L, .075, .03, dv * .08), 'gold')
+    # （金のとげは付けない）
     return A.finish()
 
 # ====================== 真鍮の望遠鏡 ======================

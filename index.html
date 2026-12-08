@@ -180,14 +180,15 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     <p class="hint">ドラッグで回転</p></div>
 </div>
 
+<script src="bgm.js?v=2"></script>
 <script>
 /* ---- 音：Web Audio で合成（音声ファイルなし）。BGM はハープとストリングスの静かなオリジナル曲 ---- */
-window.Snd=(()=>{let ac=null,master,bgmG,sfxG,rev,timer=0,nextT=0,beat=0,bgmOn=true,sfxOn=true;
+window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,secT=0,secI=0,bgmOn=true,sfxOn=true;
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
     rev=ac.createConvolver();const L=ac.sampleRate*3.2,b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)}rev.buffer=b;
     const rg=ac.createGain();rg.gain.value=.55;rev.connect(rg).connect(master);
-    bgmG=ac.createGain();bgmG.gain.value=bgmOn?.32:0;bgmG.connect(master);bgmG.connect(rev);
+    bgmG=ac.createGain();bgmG.gain.value=bgmOn?BV:0;bgmG.connect(master);bgmBus=Orch.hall(ac,bgmG);
     sfxG=ac.createGain();sfxG.gain.value=sfxOn?.6:0;sfxG.connect(master);const sr=ac.createGain();sr.gain.value=.35;sfxG.connect(sr).connect(rev)}
   /* 楽器 */
   function harp(out,m,t,v=.3,dur=2.4){const f=mtof(m),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
@@ -204,19 +205,10 @@ window.Snd=(()=>{let ac=null,master,bgmG,sfxG,rev,timer=0,nextT=0,beat=0,bgmOn=t
     g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp).connect(g).connect(out);s.start(t)}
   function thump(out,t,f=110,v=.6){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.4,t+.25);
     g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(out);o.start(t);o.stop(t+.35)}
-  /* BGM：ヘ長調・3拍子 76BPM。8小節の和声を繰り返し、ハープの分散和音にゆったりした旋律を重ねる */
-  const SPB=60/76;
-  const PROG=[[53,[65,69,72]],[50,[62,65,69]],[46,[62,65,70]],[48,[64,67,70]],[45,[64,69,72]],[50,[65,69,74]],[43,[62,65,70]],[48,[64,67,72]],
-              [53,[65,69,72]],[57,[64,69,72]],[58,[62,65,70]],[55,[62,67,70]],[53,[60,65,69]],[50,[62,65,69]],[48,[64,67,70]],[53,[65,69,72]]];
-  const MEL=[[77,2],[76,1],[74,3],[74,2],[72,1],[70,2],[69,1],[67,3],[69,2],[72,1],[74,2],[77,1],[76,3],[72,3],
-             [81,2],[79,1],[77,3],[77,2],[76,1],[74,2],[72,1],[70,3],[69,2],[70,1],[72,2],[74,1],[72,2],[67,1],[65,3]];
-  let mi=0,mt=0;
-  function sched(){while(nextT<ac.currentTime+.6){const bar=Math.floor(beat/3)%PROG.length,b3=beat%3,[bass,ch]=PROG[bar],t=nextT;
-      if(b3===0){harp(bgmG,bass-12,t,.28,3.6);harp(bgmG,bass,t,.16,3);strings(bgmG,ch.map(m=>m-12),t,SPB*3,.035)}
-      const arp=[ch[0],ch[1],ch[2],ch[1]+12,ch[2],ch[1]];harp(bgmG,arp[b3*2],t,.11,1.8);harp(bgmG,arp[b3*2+1],t+SPB/2,.08,1.6);
-      if(beat>=24){if(mt<=0){const [m,d]=MEL[mi%MEL.length];harp(bgmG,m,t,.2,SPB*d+1.4);harp(bgmG,m+12,t,.03,1.2);mt=d;mi++}mt--}
-      beat++;nextT+=SPB}}
-  function startBgm(){if(!ac||timer)return;nextT=ac.currentTime+.15;beat=0;mi=0;mt=0;timer=setInterval(sched,120);sched()}
+  /* BGM：bgm.js のオーケストラ曲「星の宝物庫」を区切りごとに少し先読みして予約し、ずっと繰り返す */
+  function sched(){if(!bgmOn){secT=ac.currentTime+.4;return}const L=Orch.SECTIONS;
+    while(secT<ac.currentTime+2){const x=L[secI%L.length];x.play(ac,bgmBus,secT);secT+=x.beats*Orch.SB;secI++}}
+  function startBgm(){if(!ac||timer)return;secT=ac.currentTime+.3;secI=0;timer=setInterval(sched,400);sched()}
   /* 効果音 */
   const FX={
     tap:t=>{bell(sfxG,88,t,.06,.25)},
@@ -232,7 +224,7 @@ window.Snd=(()=>{let ac=null,master,bgmG,sfxG,rev,timer=0,nextT=0,beat=0,bgmOn=t
     page:t=>{noise(sfxG,t,.08,3000,1500,.08,2)}};
   function play(n,...a){if(!ac||!sfxOn)return;if(ac.state==='suspended')ac.resume();FX[n]&&FX[n](ac.currentTime+.01,...a)}
   function unlock(){init();if(ac.state==='suspended')ac.resume();startBgm()}
-  function set(b,s){bgmOn=b;sfxOn=s;if(ac){bgmG.gain.setTargetAtTime(b?.32:0,ac.currentTime,.4);sfxG.gain.value=s?.6:0}}
+  function set(b,s){bgmOn=b;sfxOn=s;if(ac){bgmG.gain.setTargetAtTime(b?BV:0,ac.currentTime,.4);sfxG.gain.value=s?.6:0}}
   document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume()});
   return {unlock,play,set}})();
 </script>
@@ -256,7 +248,7 @@ const KEY='tekuteku-v1';
 const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},sens:5,sel:null,bgm:true,sfx:true};
 let S={...DEF,col:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{}}catch(e){}
-const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];for(const t of T)if(!S.col[t.id])S.col[t.id]=1;if(!T.some(t=>t.id===S.sel))S.sel='crown'};
+const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
 unlockAll();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -622,6 +614,7 @@ const MAT={
   gem_white:clearGem(0xffffff,0xe8f4ff,10,1.7,.35,0,.3),
   ruby_big:gemX(0x50000c,0xff3a58,3.0),
   sapphire_big:gemX(0x08206e,0x5a8cff,3.4),
+  sapphire_clear:Object.assign(gemX(0x3f78ff,0x8fb6ff,1.5),{transparent:true,opacity:.62,emissive:new THREE.Color(0x2a5cff),emissiveIntensity:.25,side:THREE.DoubleSide}),
   crystal_core:new THREE.MeshStandardMaterial({color:0x200840,roughness:.4,emissive:0xe070ff,emissiveIntensity:2.6}),
   leather:engr(new THREE.MeshPhysicalMaterial({color:0x6e3a20,metalness:0,roughness:.6,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenColor:new THREE.Color(0x8a5030),side:THREE.DoubleSide}),2.6,.8,.55),
   paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
@@ -801,12 +794,14 @@ function unview(){viewing=false;stageEl.insertBefore(canvas,stageEl.firstChild);
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set6',g=>{
+new GLTFLoader().load('treasures.gltf.json?v=set7',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */
     if(src.diamond&&!src.diamond_red){const r=src.diamond.clone(true);r.traverse(o=>{if(o.isMesh)o.material=MAT.diamond_red});src.diamond_red=r}
     if(IDS.some(k=>!src[k]))throw new Error('model missing');
+    /* 王冠の正面の蒼玉は、透きとおった素材にする */
+    src.crown.traverse(o=>{if(o.isMesh&&o.material===MAT.sapphire_big)o.material=MAT.sapphire_clear});
     useModels(src);ready()},
   e=>{const l=document.getElementById('loading');if(l&&e.loaded)l.textContent='3D宝物庫を準備中… '+(e.loaded/1048576).toFixed(1)+' MB'},
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});

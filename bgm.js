@@ -74,4 +74,38 @@ const PIECES={
       [65,69,72,77,81,84].forEach((m,j)=>I.harp(c,out,m,tE+j*.08,.07));[89,93,96].forEach((m,j)=>I.celesta(c,out,m,tE+.6+j*.25,.06));
       seq(c,out,[[72,2],[79,1],[76,1],[77,1.5],[74,.5],[76,2],[74,1],[77,1],[81,1],[79,.5],[77,.5],[74,1],[79,1],[76,1],[79,1],[77,4]],t0,s,(c,o,m,t,d)=>I.flute(c,o,m,t,d*.97,.2))}},
 };
-return {I,hall,PIECES}})();
+/* ===== 本編「星の宝物庫」（ヘ長調・66BPM・約80秒でループ） =====
+   A1 主題 → A2 主題の変奏＋クラリネット → B 短調の中間部 → A3 全合奏 → A4 静かな再現 → 終わりの句（属和音で A1 へ戻る） */
+const BPM=66,SB=60/BPM;
+const CA=[[65,69,72],[64,67,72],[65,69,74],[64,69,72],[65,70,74],[65,69,72],[65,70,74],[64,67,72]],BA=[41,40,38,36,34,33,34,36];
+const CB=[[62,65,69],[60,64,69],[62,65,70],[60,65,69],[62,67,70],[62,65,69],[62,65,70],[60,64,67]],BB=[38,36,34,33,43,41,34,36];
+const TH=[[72,2],[79,1],[76,1],[77,1.5],[74,.5],[76,2],[74,1],[77,1],[81,1],[79,.5],[77,.5],[74,1],[79,1],[76,1],[79,1]];
+const TV=[[77,1],[81,1],[84,1.5],[79,.5],[81,1],[77,1],[76,1.5],[72,.5],[74,.5],[77,.5],[82,1],[81,1],[77,1],[79,.5],[77,.5],[74,1],[76,1],[79,1]];
+const fl=(v=.2)=>(c,o,m,t,d)=>I.flute(c,o,m,t,d*.97,v), cl=(v=.09)=>(c,o,m,t,d)=>I.clar(c,o,m,t,d*.95,v);
+function accomp(c,out,t0,CH,BS,o){CH.forEach((ch,i)=>{const t=t0+i*2*SB;
+  if(o.horn)I.horn(c,out,ch.map(m=>m-12),t,2*SB,o.horn,-.2);I.bass(c,out,BS[i],t,2*SB,o.bass||.06);
+  if(o.pad)I.strings(c,out,ch,t,2*SB,o.pad,.25,1500);if(o.vln)I.strings(c,out,ch.map(m=>m+12),t,2*SB,o.vln,-.25,1700);
+  if(o.harp)[BS[i]+12,ch[0]-12,ch[1]-12,ch[2]-12,ch[0],ch[1],ch[2],ch[1]].forEach((m,j)=>I.harp(c,out,m,t+j*SB/4,o.harp,-.35));
+  if(o.pizz){I.pizz(c,out,BS[i],t,.16,0);I.pizz(c,out,ch[1]-12,t+SB,.08,-.2)}
+  if(o.cel&&i%2==0)I.celesta(c,out,ch[2]+24,t+1.5*SB,o.cel);if(o.timp&&i%4==0)I.timp(c,out,BS[i]<38?BS[i]+12:BS[i],t,o.timp)})}
+const SECTIONS=[
+  {name:'A1',beats:16,play(c,out,t){accomp(c,out,t,CA,BA,{horn:.022,pad:.014,harp:.06,cel:.045,timp:.1});seq(c,out,TH,t,SB,fl(.19))}},
+  {name:'A2',beats:16,play(c,out,t){accomp(c,out,t,CA,BA,{horn:.02,pad:.02,harp:.055,cel:.04});seq(c,out,TV,t,SB,fl(.2));
+    seq(c,out,[[65,2],[67,2],[69,2],[69,2],[70,2],[69,2],[65,2],[64,2]],t,SB,cl(.075))}},
+  {name:'B',beats:16,play(c,out,t){accomp(c,out,t,CB,BB,{pad:.022,pizz:1,harp:.04,bass:.05});
+    seq(c,out,[[69,1.5],[70,.5],[72,2],[74,1],[72,.5],[70,.5],[69,2],[70,2],[69,2],[70,2],[67,2]],t,SB,cl(.1));
+    seq(c,out,[[null,8],[79,1.5],[77,.5],[77,1],[74,1],[77,.5],[79,.5],[82,1],[79,2]],t,SB,fl(.19));
+    [[2,86],[6,84],[10,86],[14,84]].forEach(([b,m])=>I.celesta(c,out,m,t+b*SB,.035))}},
+  {name:'A3',beats:16,play(c,out,t){accomp(c,out,t,CA,BA,{horn:.032,pad:.024,vln:.012,harp:.06,timp:.14,bass:.075});seq(c,out,TH,t,SB,fl(.22));
+    seq(c,out,TH.map(([m,d])=>[m-12,d]),t,SB,(c,o,m,tt,d)=>I.strings(c,o,[m],tt,d*.98,.03,-.3,2200));
+    seq(c,out,[[65,2],[67,2],[69,2],[69,2],[70,2],[69,2],[70,2],[67,2]],t,SB,cl(.07))}},
+  {name:'A4',beats:16,play(c,out,t){accomp(c,out,t,CA,BA,{pad:.012,harp:.05,cel:.05,bass:.045});seq(c,out,TH.map(([m,d])=>[m-12,d]),t,SB,fl(.21))}},
+  {name:'K',beats:8,play(c,out,t){const ch=[[65,70,74],[62,67,70],[64,67,72],[64,67,72]],bs=[34,43,36,36];
+    ch.forEach((x,i)=>{if(i===3)return;const d=(i===2?4:2)*SB,tt=t+i*2*SB;I.strings(c,out,x,tt,d,.022,.25,1500);I.bass(c,out,bs[i],tt,d,.06);I.horn(c,out,x.map(m=>m-12),tt,d,.022,-.2)});
+    [60,64,67,72,76,79,84,88].forEach((m,j)=>I.harp(c,out,m,t+4*SB+j*.11,.06,-.3));
+    seq(c,out,[[74,1],[77,1],[79,1],[74,1],[76,2],[79,2]],t,SB,fl(.18))}},
+];
+const ENDING={beats:6,play(c,out,t){I.strings(c,out,[53,60,65,69],t,5*SB,.028);I.bass(c,out,41,t,5*SB,.08);I.horn(c,out,[53,60],t,5*SB,.028);I.timp(c,out,41,t,.15);
+  [65,69,72,77,81,84].forEach((m,j)=>I.harp(c,out,m,t+j*.08,.07));[89,93,96].forEach((m,j)=>I.celesta(c,out,m,t+.6+j*.25,.05));I.flute(c,out,77,t,4*SB,.18)}};
+PIECES.full={title:'星の宝物庫（本編）',bpm:BPM,beats:SECTIONS.reduce((a,x)=>a+x.beats,0)+ENDING.beats,play(c,out,t0){let t=t0;for(const x of SECTIONS){x.play(c,out,t);t+=x.beats*SB}ENDING.play(c,out,t)}};
+return {I,hall,PIECES,SECTIONS,SB}})();
