@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>てくてく宝物庫</title>
-<meta name="claude:search" content="歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集め、図鑑画面で回したり拡大したりして眺める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
+<title>歩いてトレジャー</title>
+<meta name="claude:search" content="歩いてトレジャー：歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集め、図鑑画面で回したり拡大したりして眺める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@700&display=swap">
 <style>
@@ -12,20 +12,29 @@
    IDEA: 王家の宝物庫の展示台。歩くと宝箱が届き、開けると展示台にお宝が並ぶ。
    PICTURE: 画面上部いっぱいの3Dステージ。金・紅玉・蒼玉が光を反射して回転する。
    COLOUR and TYPE: 黒に近い深紅の地、金の主役、紅玉の差し色。Cinzel の数字、Zen Old Mincho の見出し。
-   LAYOUT: スマホは ステージ→歩数→コレクション→設定 の縦積み、広い画面はステージ左・歩数右。 */
-:root{color-scheme:dark;--bg:#120708;--panel:#1e0e0d;--line:#4b2b1b;--ink:#f7ecd6;--mut:#c2a985;--gold:#e8b14a;--gold2:#ffe2a3;--ruby:#d0142f}
+   LAYOUT: 最上部に常設のバナー広告枠。ボタン→今日の歩数→縦長の宝箱ステージ→メーター→リセットまでの時間 の縦積み。 */
+:root{color-scheme:dark;--bg:#120708;--panel:#1e0e0d;--line:#4b2b1b;--ink:#f7ecd6;--mut:#c2a985;--gold:#e8b14a;--gold2:#ffe2a3;--ruby:#d0142f;--ad:56px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(130% 70% at 50% 0%,#3b1418 0%,#160809 55%,#0c0505 100%) fixed,var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,14px) calc(96px + env(safe-area-inset-bottom))}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(var(--ad) + env(safe-area-inset-top) + 8px) max(4vw,14px) calc(96px + env(safe-area-inset-bottom))}
+.ad{position:fixed;top:0;left:0;right:0;z-index:70;height:calc(var(--ad) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;place-items:center;background:#0a0405;border-bottom:1px solid var(--line)}
+.ad div{width:min(320px,100%);height:50px;display:grid;place-items:center;border:1px dashed #5a3a2a;border-radius:4px;color:#7a6050;font-size:12px;letter-spacing:.1em}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 14px}
 h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff1c7,#e8b14a 55%,#a86a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{font-size:14px;color:var(--gold2);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap;background:#ffffff08}
-.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
-.stage{position:relative;aspect-ratio:1/1;max-height:80vh;width:100%;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#1a0a0b;box-shadow:0 30px 60px -30px #000,inset 0 0 0 1px #ffffff08}
+.main{max-width:460px;margin:0 auto;display:flex;flex-direction:column}
+.stage{position:relative;aspect-ratio:3/4;max-height:62vh;width:min(80%,330px);margin:0 auto;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#1a0a0b;box-shadow:0 30px 60px -30px #000,inset 0 0 0 1px #ffffff08}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cap{position:absolute;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 8px #000}
+.cap{position:absolute;left:12px;top:10px;right:12px;display:flex;flex-direction:column;line-height:1.35;pointer-events:none;text-shadow:0 2px 8px #000}
 .cap b{font:700 18px/1.3 "Zen Old Mincho",serif;color:var(--gold2)}
-.cap span{font-size:13px;color:var(--mut)}
+.cap span{font-size:12px;color:var(--mut)}
+.btns.top{grid-template-columns:1fr 1fr;margin-bottom:2px}
+.btns.top button{min-height:48px;padding:8px 10px;font-size:15px}
+.main>.status{margin:6px 0 4px;text-align:center;font-size:13px}
+.steps{text-align:center;margin:4px 0 10px}.steps .lbl{font-size:13px}
+.main .meter{margin:14px 0 6px}.main .next{margin:0;text-align:center}
+.resetT{margin:2px 0 0;text-align:center;font-size:13px;color:var(--mut)}.resetT b{color:var(--gold2);font:700 15px "Cinzel",serif;font-variant-numeric:tabular-nums}
+.main .stats{margin-top:14px}
 .stars{color:#ffc94d;letter-spacing:2px}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
 .reveal{position:absolute;left:12px;right:12px;bottom:12px;padding:16px 18px;border-radius:16px;background:#120708cc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #e8b14a66;text-align:center;animation:rise .45s ease-out}
@@ -36,7 +45,7 @@ h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spac
 @keyframes rise{from{transform:translateY(20px);opacity:0}}
 .panel{background:linear-gradient(180deg,#24110f,#170a0a);border:1px solid var(--line);border-radius:22px;padding:20px}
 .lbl{font-size:14px;color:var(--mut);margin:0}
-.big{font:700 clamp(54px,12vw,76px)/1 "Cinzel",serif;margin:4px 0 2px;background:linear-gradient(180deg,#fff4d0,#f0b84c 60%,#a5661a);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;transition:transform .15s}
+.big{font:700 clamp(46px,11vw,64px)/1 "Cinzel",serif;margin:4px 0 2px;background:linear-gradient(180deg,#fff4d0,#f0b84c 60%,#a5661a);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;transition:transform .15s}
 .big.pulse{transform:scale(1.06)}
 .big small{font:700 18px "Zen Kaku Gothic New";color:var(--mut);-webkit-text-fill-color:var(--mut)}
 .meter{position:relative;height:16px;border-radius:99px;background:#0d0505;border:1px solid var(--line);margin:16px 0 6px;overflow:hidden}
@@ -73,8 +82,7 @@ select{min-height:46px;border-radius:12px;background:#140909;color:var(--ink);bo
 input[type=range]{accent-color:var(--gold)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:13px;color:var(--mut);margin:14px 0 0}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1/1.02}}
-@media(max-width:600px){.reveal{padding:10px 12px;left:8px;right:8px;bottom:8px}.reveal h3{font-size:18px;margin:2px 0 0}.reveal p{margin:2px 0;font-size:13px}.reveal button{min-height:42px;margin-top:4px!important}}
+.reveal{padding:10px 12px;left:8px;right:8px;bottom:8px}.reveal h3{font-size:18px;margin:2px 0 0}.reveal p{margin:2px 0;font-size:12px;line-height:1.45}.reveal button{min-height:40px;font-size:14px;padding:6px 8px}.reveal .two{margin-top:6px!important}
 /* 画面切り替え・図鑑ビューア */
 .view[hidden]{display:none}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px max(4vw,12px) calc(8px + env(safe-area-inset-bottom));background:#120708ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
@@ -86,9 +94,9 @@ input[type=range]{accent-color:var(--gold)}
 .zlead{margin:0 0 16px;color:var(--mut);font-size:15px}
 .card{cursor:pointer}.card.lock{cursor:default}
 .card .see{display:block;margin-top:6px;font-size:13px;color:var(--gold2)}
-.viewer{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 35%,#4a1a20,#140809 60%,#080303);overscroll-behavior:contain;touch-action:none}
+.viewer{position:fixed;inset:calc(var(--ad) + env(safe-area-inset-top)) 0 0 0;z-index:50;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 35%,#4a1a20,#140809 60%,#080303);overscroll-behavior:contain;touch-action:none}
 .viewer[hidden]{display:none}
-.vtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px) 6px}
+.vtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px max(4vw,16px) 6px}
 .vtop b{font:700 22px/1.3 "Zen Old Mincho",serif;color:var(--gold2)}
 .vstage{position:relative;flex:1;min-height:0}
 .vstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
@@ -106,14 +114,21 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
+<aside class="ad" aria-label="広告"><div id="adSlot">広告スペース（320×50）</div></aside>
 <div class="wrap">
-<header><h1>てくてく宝物庫</h1><span class="pill" id="pill">宝箱 0</span></header>
+<header><h1>歩いてトレジャー</h1><span class="pill" id="pill">宝箱 0</span></header>
 <main class="view" id="vWalk">
 <div class="main">
+  <div class="btns top">
+    <button class="gold" id="openBtn" disabled>宝箱を開ける<span class="n" id="chestN">0</span></button>
+    <button id="startBtn">万歩計をスタート</button>
+  </div>
+  <p class="status" id="status">「万歩計をスタート」を押して、スマホを持って歩こう。</p>
+  <div class="steps"><p class="lbl">今日の歩数</p><p class="big" id="today">0 <small>歩</small></p></div>
   <section class="stage" id="stage">
-    <canvas id="c" aria-label="お宝の3D表示"></canvas>
+    <canvas id="c" aria-label="宝箱とお宝の3D表示（左右にドラッグで回転）"></canvas>
     <div id="loading">3D宝物庫を準備中…</div>
-    <div class="cap"><div><b id="capName">宝箱</b><br><span class="stars" id="capStars"></span></div><span id="capHint">ドラッグで回転</span></div>
+    <div class="cap"><b id="capName">宝箱</b><span class="stars" id="capStars"></span><span id="capHint">ドラッグで回転</span></div>
     <div class="reveal" id="reveal" hidden>
       <p class="new" id="rvNew">NEW TREASURE</p>
       <h3 id="rvName"></h3>
@@ -122,21 +137,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
       <div class="two" style="margin-top:8px"><button id="rvOk">閉じる</button><button class="gold" id="rvSee">図鑑で見る</button></div>
     </div>
   </section>
-  <section class="panel">
-    <p class="lbl">今日の歩数</p>
-    <p class="big" id="today">0 <small>歩</small></p>
-    <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
-    <p class="next" id="next">あと <b>1,000歩</b> で宝箱</p>
-    <div class="btns">
-      <button class="gold" id="openBtn" disabled>宝箱を開ける<span class="n" id="chestN">0</span></button>
-      <button id="startBtn">万歩計をスタート</button>
-    </div>
-    <p class="status" id="status">「万歩計をスタート」を押して、スマホを持って歩こう。</p>
-    <dl class="stats">
-      <div><dt>累計歩数</dt><dd id="total">0</dd></div>
-      <div><dt>開けた宝箱</dt><dd id="opened">0</dd></div>
-    </dl>
-  </section>
+  <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
+  <p class="next" id="next">あと <b>1,000歩</b> で宝箱</p>
+  <p class="resetT">今日の歩数リセットまで <b id="resetT">--:--:--</b></p>
+  <dl class="stats">
+    <div><dt>累計歩数</dt><dd id="total">0</dd></div>
+    <div><dt>開けた宝箱</dt><dd id="opened">0</dd></div>
+  </dl>
 </div>
 
 
@@ -166,7 +173,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <div class="vstage" id="vstage"></div>
   <div class="vbot"><p id="vDesc"></p>
     <div class="vbtns"><button id="vPrev" aria-label="前のお宝">‹</button><button id="vReset">向きと大きさを戻す</button><button id="vNext" aria-label="次のお宝">›</button></div>
-    <p class="hint">ドラッグで回転・2本指やホイールで拡大</p></div>
+    <p class="hint">左右ドラッグで回転・2本指やホイールで拡大</p></div>
 </div>
 
 <script>
@@ -196,6 +203,10 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 const rollDay=()=>{const k=dayKey();if(S.day!==k){S.day=k;S.today=0}};
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('ja-JP');
+/* 今日の歩数は毎日 0 時にリセット。残り時間を毎秒表示する */
+function tickReset(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const r=Math.max(0,Math.floor((m-n)/1000)),p=v=>String(v).padStart(2,'0');
+  const el=document.getElementById('resetT');if(el)el.textContent=p(Math.floor(r/3600))+':'+p(Math.floor(r/60)%60)+':'+p(r%60);
+  if(S.day!==dayKey()){rollDay();save();render()}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let busy=false;
 rollDay();
@@ -303,7 +314,7 @@ $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now
   render();caption(null);window.Stage&&Stage.show(null)});
 
 window.addEventListener('stage-ready',()=>{window.__thumbs=Stage.thumbs();render();if(!$('viewer').hidden)Stage.view(S.sel);else if(!busy){caption(null);Stage.show(null)}});
-render();caption(null);
+render();caption(null);tickReset();setInterval(tickReset,1000);
 setTimeout(()=>{if(!window.Stage)$('loading').textContent='3D表示を読み込めませんでした（通信を確認してください）'},20000);
 }
 </script>
@@ -316,6 +327,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V2=(x,y)=>new THREE.Vector2(x,y), V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const canvas=document.getElementById('c'), stageEl=document.getElementById('stage');
@@ -335,9 +348,12 @@ scene.environment=studioEnv();
 const camera=new THREE.PerspectiveCamera(32,1,0.1,100);camera.position.set(0,1.1,7.4);
 const controls=new OrbitControls(camera,canvas);
 const vstage=document.getElementById('vstage');
-canvas.style.touchAction='auto';
-Object.assign(controls,{enabled:false,enableDamping:true,enableZoom:false,enablePan:false,autoRotate:true,autoRotateSpeed:1.6,minPolarAngle:.75,maxPolarAngle:1.85,zoomSpeed:.8});
-controls.addEventListener('start',()=>{controls.autoRotate=false});
+/* 横方向は自由に回せる。上下はほぼ固定（PA±0.1）。歩数計画面では縦スワイプはページのスクロールに回す */
+const PA=Math.atan2(7.4,1.1),PMIN=PA-.1,PMAX=PA+.1;let viewing=false,idleT=0;
+canvas.style.touchAction='pan-y';
+Object.assign(controls,{enabled:true,enableDamping:true,enableZoom:false,enablePan:false,autoRotate:true,autoRotateSpeed:1.6,minPolarAngle:PMIN,maxPolarAngle:PMAX,zoomSpeed:.8});
+controls.addEventListener('start',()=>{controls.autoRotate=false;clearTimeout(idleT)});
+controls.addEventListener('end',()=>{clearTimeout(idleT);if(!viewing)idleT=setTimeout(()=>{if(!anim)controls.autoRotate=true},4000)});
 
 /* ---- 背景・ライト ---- */
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
@@ -533,26 +549,83 @@ const MAT={
   glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transmission:1,thickness:0,ior:1.5,specularIntensity:.8,clearcoat:.3,clearcoatRoughness:.05,envMapIntensity:1.2,side:THREE.DoubleSide}),
   sand:new THREE.MeshStandardMaterial({color:0xdcbc88,roughness:.95})};
 
-/* ---- 宝箱 ---- */
-const wood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#5b2c14';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<900;i++){g.strokeStyle=`rgba(${rnd()<.5?'30,10,0':'140,70,30'},${.15+rnd()*.25})`;g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*8-4,w*.7,y+rnd()*8-4,w,y);g.stroke()}
-  g.fillStyle='#1d0a03';for(let y=0;y<h;y+=128)g.fillRect(0,y,w,5)});
-const WOOD=new THREE.MeshPhysicalMaterial({map:wood,bumpMap:wood,bumpScale:1.5,roughness:.55,clearcoat:.35,clearcoatRoughness:.3});
-function buildChest(){const g=new THREE.Group(),W=1.7,H=.9,D=1.1,T=.08;
-  const box=(w,h,d,x,y,z,m=WOOD)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
-  box(W,T,D,0,-H/2+T/2,0);box(W,H,T,0,0,D/2-T/2);box(W,H,T,0,0,-D/2+T/2);box(T,H,D,W/2-T/2,0,0);box(T,H,D,-W/2+T/2,0,0);
-  for(const x of [-.6,.6])box(.1,H+.02,D+.03,x,0,0,G);
-  box(W+.03,.07,D+.03,0,H/2-.035,0,G);box(W+.03,.07,D+.03,0,-H/2+.035,0,G);
-  const lockP=box(.28,.3,.05,0,.1,D/2+.02,G);
-  const kh=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.06,16),new THREE.MeshStandardMaterial({color:0x100604}));kh.rotation.x=Math.PI/2;kh.position.set(0,.12,D/2+.04);g.add(kh);
+/* ---- 宝箱（板張りの木箱に、鋲打ちの金帯・角金具・錠前） ---- */
+const plankTex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#2e1b24';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<260;i++){g.strokeStyle=`rgba(${rnd()<.5?'18,6,8':'110,70,72'},${.18+rnd()*.3})`;g.lineWidth=1+rnd()*2.5;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*10-5,w*.7,y+rnd()*10-5,w,y+rnd()*6-3);g.stroke()}
+  for(let i=0;i<70;i++){g.fillStyle=`rgba(${rnd()<.6?'150,105,80':'20,8,10'},${.35+rnd()*.4})`;const x=rnd()*w,y=10+rnd()*(h-20);g.fillRect(x,y,2+rnd()*7,1+rnd()*2)}
+  const e=g.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(0,0,0,.55)');e.addColorStop(.12,'rgba(0,0,0,0)');e.addColorStop(.88,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=e;g.fillRect(0,0,w,h)});
+plankTex.wrapS=plankTex.wrapT=THREE.RepeatWrapping;
+const endTex=canvasTex(512,512,(g,w,h)=>{for(let k=0;k<4;k++)g.drawImage(plankTex.image,0,k*128)});
+endTex.wrapS=endTex.wrapT=THREE.RepeatWrapping;endTex.repeat.set(1.6,1.6);
+const WOOD=new THREE.MeshPhysicalMaterial({map:plankTex,bumpMap:plankTex,bumpScale:2,roughness:.62,clearcoat:.18,clearcoatRoughness:.4});
+const WOODE=WOOD.clone();WOODE.map=endTex;WOODE.bumpMap=endTex;
+const CG=gold({color:0xe6b050,roughness:.28,clearcoat:.2}),DARK=new THREE.MeshStandardMaterial({color:0x080303,roughness:.9});
+function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,bw=.16,bt=.035,bh=.13,cs=.21;
+  const parts=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=V3(0,1,0);
+  const put=(grp,mat,geo,pos,q)=>{geo=geo.index?geo.toNonIndexed():geo;for(const k of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);
+    geo.applyMatrix4(M.compose(pos,q||new THREE.Quaternion(),V3(1,1,1)));const key=grp.uuid+mat.uuid;if(!parts.has(key))parts.set(key,{grp,mat,list:[]});parts.get(key).list.push(geo)};
+  const rb=(w,h,d,r=.01)=>new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001));
+  let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const plank=(grp,w,h,d,pos,q)=>{const gg=rb(w,h,d,.012),uv=gg.attributes.uv,o=rnd(),k=.55+rnd()*.4;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*k+o);put(grp,WOOD,gg,pos,q)};
+  const rivet=(grp,p,n,r=.022)=>put(grp,CG,new THREE.SphereGeometry(r,10,5,0,Math.PI*2,0,Math.PI/2),p,Q.clone().setFromUnitVectors(UP,n.clone().normalize()));
+  const row=(grp,a,b,n,cnt,r)=>{for(let i=0;i<cnt;i++)rivet(grp,a.clone().lerp(b,cnt>1?i/(cnt-1):.5),n,r)};
+  /* 本体：横板 4 段 */
+  const ph=H/4;
+  for(let i=0;i<4;i++){const y=-H/2+ph*(i+.5);
+    for(const s of [1,-1]){plank(g,W,ph,t,V3(0,y,s*(D/2-t/2)));plank(g,t,ph,D-2*t,V3(s*(W/2-t/2),y,0),Q.clone().setFromAxisAngle(UP,0))}}
+  plank(g,W-2*t,t,D-2*t,V3(0,-H/2+t/2,0));
+  /* 本体の帯（上・下）と角の縦帯、角金具 */
+  const zf=D/2+bt/2,xf=W/2+bt/2;
+  for(const y of [H/2-bh/2,-H/2+bh/2])for(const s of [1,-1]){
+    put(g,CG,rb(W-cs*1.6,bh,bt,.008),V3(0,y,s*zf));put(g,CG,rb(bt,bh,D-cs*1.6,.008),V3(s*xf,y,0));
+    row(g,V3(-W/2+cs+.05,y,s*(D/2+bt)),V3(W/2-cs-.05,y,s*(D/2+bt)),V3(0,0,s),6);
+    row(g,V3(s*(W/2+bt),y,-D/2+cs+.06),V3(s*(W/2+bt),y,D/2-cs-.06),V3(s,0,0),3)}
+  const vh=H-2*cs+.02;
+  for(const sx of [1,-1])for(const sz of [1,-1]){
+    put(g,CG,rb(bw,vh,bt,.008),V3(sx*(W/2-bw/2),0,sz*zf));put(g,CG,rb(bt,vh,bw,.008),V3(sx*xf,0,sz*(D/2-bw/2)));
+    row(g,V3(sx*(W/2-bw/2),-vh/2+.07,sz*(D/2+bt)),V3(sx*(W/2-bw/2),vh/2-.07,sz*(D/2+bt)),V3(0,0,sz),3);
+    row(g,V3(sx*(W/2+bt),-vh/2+.07,sz*(D/2-bw/2)),V3(sx*(W/2+bt),vh/2-.07,sz*(D/2-bw/2)),V3(sx,0,0),3);
+    for(const sy of [1,-1]){const c=V3(sx*(W/2+bt*1.7-cs/2),sy*(H/2-cs/2),sz*(D/2+bt*1.7-cs/2));put(g,CG,rb(cs,cs,cs,.02),c);
+      rivet(g,V3(c.x,c.y,sz*(D/2+bt*1.7)),V3(0,0,sz),.034);rivet(g,V3(sx*(W/2+bt*1.7),c.y,c.z),V3(sx,0,0),.034)}}
+  /* 側面の吊り金具・背面の縦帯 */
+  const tab=(w,h)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,-h+w*.6);s.lineTo(0,-h);s.lineTo(-w/2,-h+w*.6);s.closePath();
+    return new THREE.ExtrudeGeometry(s,{depth:bt*.8,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1})};
+  for(const s of [1,-1]){const q=Q.clone().setFromAxisAngle(UP,s*Math.PI/2);put(g,CG,tab(.12,.3),V3(s*(W/2+.003),H/2-bh,0),q);
+    row(g,V3(s*(W/2+bt*.8+.006),H/2-bh-.06,0),V3(s*(W/2+bt*.8+.006),H/2-bh-.2,0),V3(s,0,0),2,.018)}
+  put(g,CG,tab(.14,.44),V3(0,H/2-bh,-D/2-.003),Q.clone().setFromAxisAngle(UP,Math.PI));
+  row(g,V3(0,H/2-bh-.07,-D/2-bt*.8-.006),V3(0,H/2-bh-.33,-D/2-bt*.8-.006),V3(0,0,-1),3,.02);
+  /* 錠前（盾形・鍵穴） */
+  const sh=new THREE.Shape(),a=.15,top=.17,mid=-.06,bot=-.2;sh.moveTo(-a,top);sh.lineTo(a,top);sh.lineTo(a,mid);sh.quadraticCurveTo(a,bot+.04,0,bot);sh.quadraticCurveTo(-a,bot+.04,-a,mid);sh.closePath();
+  const kh=new THREE.Path(),kr=Math.hypot(.016,.032);kh.moveTo(.016,-.005);kh.lineTo(.032,-.1);kh.lineTo(-.032,-.1);kh.lineTo(-.016,-.005);kh.absarc(0,.027,kr,Math.atan2(-.032,-.016),Math.atan2(-.032,.016),true);sh.holes.push(kh);
+  const ly=H/2-.375,lz=D/2+bt+.004;
+  put(g,CG,new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelThickness:.01,bevelSize:.012,bevelSegments:2,curveSegments:12}),V3(0,ly,lz));
+  put(g,DARK,new THREE.CircleGeometry(.07,16),V3(0,ly-.02,lz-.002));
+  for(const [x,y] of [[-.1,.12],[.1,.12],[-.1,-.07],[.1,-.07]])rivet(g,V3(x,ly+y,lz+.047),V3(0,0,1),.02);
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(W-.2,D-.2),new THREE.MeshBasicMaterial({color:0xffd27a}));glow.rotation.x=-Math.PI/2;glow.position.y=H/2-.12;g.add(glow);
-  const sh=new THREE.Shape();sh.moveTo(-D/2,0);sh.absarc(0,0,D/2,Math.PI,0,true);sh.lineTo(-D/2,0);
-  const lidG=new THREE.ExtrudeGeometry(sh,{depth:W,bevelEnabled:false,curveSegments:32});lidG.translate(0,0,-W/2);lidG.rotateY(Math.PI/2);
+  /* ふた：円弧に沿った板 7 枚＋両端の半円板＋アーチ帯 */
   const pivot=new THREE.Group();pivot.position.set(0,H/2,-D/2);g.add(pivot);
-  const lid=new THREE.Group();lid.position.z=D/2;pivot.add(lid);lid.add(new THREE.Mesh(lidG,WOOD));
-  const bandG=new THREE.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:true,bevelThickness:.01,bevelSize:.02,bevelSegments:2,curveSegments:32});bandG.translate(0,0,-.05);bandG.rotateY(Math.PI/2);bandG.scale(1,1.04,1.04);
-  for(const x of [-.6,.6]){const b=new THREE.Mesh(bandG,G);b.position.x=x;lid.add(b)}
-  const j=jewel(RUBY,.07,.09);j.position.set(0,.18,D/2+.02);lid.add(j);
+  const lid=new THREE.Group();lid.position.z=D/2;pivot.add(lid);const X=V3(1,0,0);
+  const NP=7,dA=Math.PI/NP,ch=2*R*Math.sin(dA/2)+.004;
+  for(let i=0;i<NP;i++){const th=dA*(i+.5);plank(lid,W,ch,t,V3(0,(R-t/2)*Math.sin(th),(R-t/2)*Math.cos(th)),Q.clone().setFromAxisAngle(X,-th))}
+  const half=new THREE.Shape();half.absarc(0,0,R-t*.6,0,Math.PI,false);half.closePath();
+  const ring=(r0,r1,a0,a1)=>{const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();return s};
+  /* 形は (z, y) 平面に作り、x 方向へ押し出す */
+  const ex=(shape,depth,bev=.008)=>{const gg=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:40});gg.rotateY(-Math.PI/2);return gg};
+  for(const s of [1,-1]){
+    put(lid,WOODE,ex(half,t,0),V3(s>0?W/2-.004:-W/2+t+.004,0,0));
+    const dep=bw+bt,x0=s>0?W/2+bt:-W/2-bt+dep;put(lid,CG,ex(ring(R-.13,R+bt,0,Math.PI),dep),V3(x0,0,0));
+    for(let k=0;k<=8;k++){const th=Math.PI*(k+.5)/9.5+.02,rm=R-.13/2+bt/2;
+      rivet(lid,V3(s*(W/2+bt+.008),rm*Math.sin(th),rm*Math.cos(th)),V3(s,0,0),.02);
+      if(k%2==0)rivet(lid,V3(s*(W/2-bw/2+bt/2),(R+bt+.006)*Math.sin(th),(R+bt+.006)*Math.cos(th)),V3(0,Math.sin(th),Math.cos(th)),.022)}}
+  /* ふたの前の留め金・後ろの帯 */
+  put(lid,CG,ex(ring(R-.01,R+bt+.008,0,.62),.15),V3(.075,0,0));
+  put(lid,CG,ex(ring(R-.01,R+bt+.008,Math.PI-.75,Math.PI),.14),V3(.07,0,0));
+  for(const th of [.18,.45])rivet(lid,V3(0,(R+bt+.014)*Math.sin(th),(R+bt+.014)*Math.cos(th)),V3(0,Math.sin(th),Math.cos(th)),.02);
+  for(const th of [Math.PI-.15,Math.PI-.55])rivet(lid,V3(0,(R+bt+.014)*Math.sin(th),(R+bt+.014)*Math.cos(th)),V3(0,Math.sin(th),Math.cos(th)),.02);
+  const hp=new THREE.Shape();hp.moveTo(-.06,.04);hp.lineTo(.06,.04);hp.lineTo(.06,-.14);hp.quadraticCurveTo(.06,-.18,0,-.19);hp.quadraticCurveTo(-.06,-.18,-.06,-.14);hp.closePath();
+  put(lid,CG,new THREE.ExtrudeGeometry(hp,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1}),V3(0,0,R+bt+.01));
+  rivet(lid,V3(0,-.11,R+bt+.04),V3(0,0,1),.026);
+  for(const {grp,mat,list} of parts.values()){const m=new THREE.Mesh(mergeGeometries(list,false),mat);grp.add(m)}
   const light=new THREE.PointLight(0xffc870,0,6,1.5);light.position.y=.2;g.add(light);
   g.userData={pivot,light};return g}
 
@@ -571,7 +644,7 @@ const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus'];
 const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25,WF[k]||.8)}
-const chest=buildChest();chest.scale.setScalar(1.15);chest.position.y=-.6;scene.add(chest);
+const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
 /* ---- 描画 ---- */
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
@@ -581,14 +654,14 @@ const ro=new ResizeObserver(resize);ro.observe(stageEl);ro.observe(vstage);resiz
 
 let current=null,anim=null;
 function show(id){anim=null;current=items[id]?id:null;for(const k in items){items[k].visible=k===current;items[k].scale.setScalar(1);items[k].position.set(0,0,0)}
-  chest.visible=!current;chest.position.set(0,-.6,0);chest.rotation.set(0,0,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
+  chest.visible=!current;chest.position.set(0,CY,0);chest.rotation.set(0,0,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
   floor.visible=true;burst.material.opacity=0;bloom.strength=.22;controls.autoRotate=true}
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3), seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
 function openChest(id,cb){show(null);for(const k in items)items[k].visible=false;
-  camera.position.set(0,1.1,7.4);controls.target.set(0,0,0);controls.autoRotate=false;controls.update();
+  resetCam();controls.autoRotate=false;
   chest.rotation.y=0;anim={id,cb,t0:performance.now()}}
 function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,it=items[anim.id];
-  chest.position.y=-.6+3*(1-ease(seg(t,0,.55)));
+  chest.position.y=CY+3*(1-ease(seg(t,0,.55)));
   chest.rotation.z=t>.6&&t<1.4?Math.sin(t*42)*.05*Math.sin(seg(t,.6,1.4)*Math.PI):0;
   const o=ease(seg(t,1.4,2.0));pivot.rotation.x=-1.95*o;light.intensity=o*25*(1-seg(t,3,3.7));
   const bl=seg(t,1.4,1.8)*(1-seg(t,2.6,3.6));bloom.strength=.22+1.0*bl;burst.material.opacity=bl;burst.scale.setScalar(.5+5*bl);burst.position.set(0,.1,0);
@@ -597,7 +670,7 @@ function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,i
   if(t>3.75){const {id,cb}=anim;show(id);items[id].rotation.y=0;cb&&cb()}}
 const clock=new THREE.Clock();
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
-  if(anim)stepAnim(now);else if(!current){chest.position.y=-.6+Math.sin(t*1.6)*.04}
+  if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
   controls.update();composer.render()}
 
@@ -608,13 +681,13 @@ function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document
     const s=320*.86;x.clearRect(0,0,256,256);x.drawImage(canvas,(320-s)/2,(320-s)/2,s,s,0,0,256,256);out[k]=c2.toDataURL('image/png');items[k].rotation.y=0}
   scene.background=bgS;chest.visible=cs;sparks.forEach(s=>s.visible=true);renderer.setPixelRatio(pr);resize();show(current);return out}
 
-function resetCam(){const d=Math.max(7.4,3.9/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
+function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
 /* 図鑑で見る：キャンバスをビューアへ移し、回転・拡大を有効にする */
-function view(id){vstage.appendChild(canvas);canvas.style.touchAction='none';
-  Object.assign(controls,{enabled:true,enableZoom:true,minDistance:2.4,maxDistance:15,minPolarAngle:.15,maxPolarAngle:2.7});
+function view(id){viewing=true;vstage.appendChild(canvas);canvas.style.touchAction='none';
+  Object.assign(controls,{enabled:true,enableZoom:true,minDistance:2.4,maxDistance:15,minPolarAngle:PMIN,maxPolarAngle:PMAX});
   show(id);resize();resetCam()}
-function unview(){stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.touchAction='auto';
-  Object.assign(controls,{enabled:false,enableZoom:false,minPolarAngle:.75,maxPolarAngle:1.85});
+function unview(){viewing=false;stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.touchAction='pan-y';
+  Object.assign(controls,{enabled:true,enableZoom:false,minPolarAngle:PMIN,maxPolarAngle:PMAX});
   show(null);resize();resetCam()}
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
