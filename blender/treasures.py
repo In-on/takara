@@ -253,7 +253,7 @@ def surf_tube(surf, pts2, off, r, radii=None, cyclic=False):
 # ====================== 王冠 ======================
 def crown():
     """参考画像の王冠：高い金の帯＋大きく膨らんだ赤いベルベットのドーム＋8本のアーチ＋支柱と十字架"""
-    A = Acc('crown'); R = 1.0; FRONT = -math.pi / 2; NA = 8; BT = .42
+    A = Acc('crown'); R = 1.0; FRONT = -math.pi / 2; NA = 4; BT = .42; AW = .116  # アーチ4本・太さ（管の半径）
     d = lambda a: Vector((math.cos(a), math.sin(a), 0))
     # --- 金の帯（高さを確保し、上下に縁と粒の列） ---
     A.add(lathe([(R, .07), (R + .014, .2), (R, .33)], 192), 'gold_engr')
@@ -292,7 +292,7 @@ def crown():
                 mod=lambda th, j, r, z: (r + .01 * math.sin(28 * th) * (r - .855) / .06, z)), 'velvet')
     # --- 8本のアーチ（ベルベットの谷に沿って頭頂で交わる） ---
     LIFT = .3  # アーチをベルベットから浮かせる高さ（肩で大きく離れ、頂点でベルベットに戻る）
-    a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .065
+    a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + AW + .01
     for k in range(NA):
         th = FRONT + k * TAU / NA; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
         ctrl = []
@@ -301,17 +301,17 @@ def crown():
             r, z = vprof(a); fade = max(0.0, math.cos(max(0.0, a))) ** .6; r *= 1 + .03 * fade
             e = 1e-3; r2, z2 = vprof(a + e); n = Vector((z2 - z, -(r2 - r))).normalized()
             dip = math.cos(min(1.0, max(0.0, (t - .55) / .45)) * math.pi / 2) ** .8
-            off = .065 + LIFT * math.sin(t * math.pi / 2) ** 1.6 * dip
+            off = AW + .01 + LIFT * math.sin(t * math.pi / 2) ** 1.6 * dip
             ctrl.append((r + n.x * off, z + n.y * off))
         ctrl[0] = (1.035, BT - .01); ctrl[-1] = (0.0, TOPZ)
         path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 10)
-        A.add(tube(path, .058, bres=4), 'gold_satin')
+        A.add(tube(path, AW, bres=5), 'gold_satin')
         for sgn in (-1, 1):
-            A.add(tube([p + tv * (.07 * sgn) * min(1.0, p.xy.length * 3) for p in path[:-3]], .02, bres=2), 'gold')
-        studs = resample(path, .09)[1:-2]
-        out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * .064 for p in studs]
-        A.add(beads(out[0::2], .024, 12, 8), 'pearl')
-        A.add(beads(out[1::2], .026, 12, 8), 'amethyst')
+            A.add(tube([p + tv * (AW * 1.15 * sgn) * min(1.0, p.xy.length * 2) for p in path[:-4]], .036, bres=3), 'gold')
+        studs = resample(path, .15)[1:-2]
+        out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * (AW + .01) for p in studs]
+        A.add(beads(out[0::2], .042, 14, 10), 'pearl')
+        A.add(beads(out[1::2], .045, 14, 10), 'amethyst')
     # --- 帯の上の飾り（小さな百合紋の連なり） ---
     fl = catmull([(-.12, 0), (.12, 0), (.13, .035), (.17, .07), (.2, .13), (.18, .19), (.13, .2), (.1, .16), (.11, .12), (.08, .1),
                   (.05, .12), (.055, .2), (.04, .27), (0, .34), (-.04, .27), (-.055, .2), (-.05, .12),
@@ -323,8 +323,8 @@ def crown():
         if k % 2 == 0:
             jewel(A, Mx @ Vector((0, .17, .03)), d(th), .018, .026, 'ruby', lift=.003, prongs=0)
         A.add(beads([Mx @ Vector((0, .355, 0))], .014), 'gold')
-    for k in range(1, NA, 2):
-        th = FRONT + k * TAU / NA
+    for k in range(NA):
+        th = FRONT + (k + .5) * TAU / NA
         Mx = stand(d(th) * 1.05 + Vector((0, 0, BT - .03)), th, .72)
         A.add(plate(fl, .022, .012, Mx), 'gold_satin')
         jewel(A, Mx @ Vector((0, .16, .03)), d(th), .026, .036, 'ruby', lift=.003, prongs=4)
@@ -340,8 +340,8 @@ def crown():
         w, h = (.105, .165) if big else (.08, .125)
         jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'ruby', lift=.022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
     # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---
-    A.add(lathe([(max(.0005, .09 * math.sin(math.pi * i / 20)), TOPZ - .09 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
-    z0 = TOPZ + .08
+    A.add(lathe([(max(.0005, .16 * math.sin(math.pi * i / 20)), TOPZ - .16 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
+    z0 = TOPZ + .14
     A.add(lathe([(.0005, z0), (.07, z0), (.052, z0 + .03), (.058, z0 + .06), (.078, z0 + .09), (.062, z0 + .12), (.046, z0 + .15), (.062, z0 + .18), (.07, z0 + .2), (.0005, z0 + .205)], 64), 'gold_engr')
     for k in range(4):
         th = FRONT + k * math.pi / 2
