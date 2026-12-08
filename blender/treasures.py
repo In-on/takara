@@ -1042,25 +1042,24 @@ def key_item(name, metal, bow):
     shaft = [(.0005, 0), (.055, 0), (.068, .025), (.06, .05), (.048, .07), (.046, .5), (.06, .52), (.068, .56), (.06, .6), (.046, .62), (.046, 1.18),
              (.064, 1.21), (.08, 1.25), (.064, 1.29), (.056, 1.31), (.056, 1.38), (.075, 1.41), (.085, 1.46), (.07, 1.5), (.05, 1.54)]
     A.add(lathe(shaft, 48), satin)
-    # 先端の歯：上下2枚に分かれ、それぞれに段の切り欠き・丸い透かし穴・縁取り・鋲
-    XY = stand(Vector((0, 0, 0)), -math.pi / 2)
-    for z0, z1 in ((.06, .23), (.31, .48)):
+    # 先端の歯：上下2枚に分かれた細身の歯。段の切り欠き・丸い透かし穴・縁取り・鋲
+    XY = stand(Vector((0, 0, 0)), -math.pi / 2); T = .016; F = T + .009
+    for z0, z1 in ((.08, .2), (.3, .42)):
         h = z1 - z0
-        tooth = [(.03, z0), (.3, z0), (.33, z0 + .03), (.37, z0 + .03), (.37, z0 + .3 * h), (.31, z0 + .3 * h), (.31, z0 + .5 * h),
-                 (.37, z0 + .5 * h), (.37, z1 - .03), (.33, z1 - .03), (.3, z1), (.23, z1), (.23, z1 - .22 * h), (.17, z1 - .22 * h),
-                 (.17, z1), (.03, z1)]
-        hole = [(.115 + .03 * math.cos(TAU * k / 20), z0 + .42 * h + .03 * math.sin(TAU * k / 20)) for k in range(20)]
-        A.add(plate_h([tooth, hole], .034, .01, XY), satin)
-        # 表裏の縁取り（細い盛り上がり）と鋲
+        tooth = [(.03, z0), (.27, z0), (.29, z0 + .02), (.32, z0 + .02), (.32, z0 + .32 * h), (.275, z0 + .32 * h), (.275, z0 + .52 * h),
+                 (.32, z0 + .52 * h), (.32, z1 - .02), (.29, z1 - .02), (.27, z1), (.21, z1), (.21, z1 - .2 * h), (.165, z1 - .2 * h),
+                 (.165, z1), (.03, z1)]
+        hc = (.11, z0 + .45 * h)
+        hole = [(hc[0] + .02 * math.cos(TAU * k / 20), hc[1] + .02 * math.sin(TAU * k / 20)) for k in range(20)]
+        A.add(plate_h([tooth, hole], T, .006, XY), satin)
         for sy in (-1, 1):
-            rim = [(.06, z0 + .02), (.27, z0 + .02), (.27, z1 - .02), (.06, z1 - .02)]
-            A.add(tube([Vector((x, sy * .046, z)) for x, z in rim], .006, cyclic=True, bres=1), metal)
-            A.add(tube([Vector((.115 + .045 * math.cos(TAU * k / 24), sy * .046, z0 + .42 * h + .045 * math.sin(TAU * k / 24))) for k in range(24)],
-                       .006, cyclic=True, bres=1), metal)
-            A.add(beads([Vector((x, sy * .05, z)) for x, z in ((.24, z0 + .045), (.24, z1 - .045))], .013), metal)
-    # 歯の上下・あいだを締める細い輪
-    for z in (.05, .27, .495):
-        A.add(lathe(loop(.056, z, .011, 10), 48, closed=True), metal)
+            rim = [(.055, z0 + .014), (.245, z0 + .014), (.245, z1 - .014), (.055, z1 - .014)]
+            A.add(tube([Vector((x, sy * F, z)) for x, z in rim], .004, cyclic=True, bres=1), metal)
+            A.add(tube([Vector((hc[0] + .031 * math.cos(TAU * k / 24), sy * F, hc[1] + .031 * math.sin(TAU * k / 24))) for k in range(24)],
+                       .004, cyclic=True, bres=1), metal)
+            A.add(beads([Vector((x, sy * (F + .002), z)) for x, z in ((.22, z0 + .032), (.22, z1 - .032))], .009), metal)
+    for z in (.07, .255, .435):
+        A.add(lathe(loop(.05, z, .008, 10), 48, closed=True), metal)
     bow(A, satin, Vector((0, 0, 1.78)))
     return A.finish()
 
