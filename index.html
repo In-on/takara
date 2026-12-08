@@ -130,9 +130,9 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <p class="status" id="status">「万歩計をスタート」を押して、スマホを持って歩こう。</p>
   <div class="steps"><p class="lbl">今日の歩数</p><p class="big" id="today">0 <small>歩</small></p></div>
   <section class="stage" id="stage">
-    <canvas id="c" aria-label="宝箱とお宝の3D表示（左右にドラッグで回転）"></canvas>
+    <canvas id="c" aria-label="宝箱とお宝の3D表示（お宝はドラッグで回転）"></canvas>
     <div id="loading">3D宝物庫を準備中…</div>
-    <div class="cap"><b id="capName">宝箱</b><span class="stars" id="capStars"></span><span id="capHint">ドラッグで回転</span></div>
+    <div class="cap"><b id="capName">宝箱</b><span class="stars" id="capStars"></span><span id="capHint"></span></div>
     <div class="reveal" id="reveal" hidden>
       <p class="new" id="rvNew">NEW TREASURE</p>
       <h3 id="rvName"></h3>
@@ -779,6 +779,8 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
   stepFx(t);
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
+  /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
+  controls.enabled=viewing||(!!current&&!anim);
   controls.update();composer.render()}
 
 function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
