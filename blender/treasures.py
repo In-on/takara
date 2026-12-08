@@ -1,4 +1,4 @@
-# Blender 5.x: 宝物（王冠・聖杯・魔法ランプ）を生成して GLB に書き出す
+# Blender 5.x: 宝物（王冠・聖杯・魔法ランプ・魔導書・クリスタル・望遠鏡・砂時計・ダイヤモンド）を生成して GLB に書き出す
 # 実行: blender -b --factory-startup -P treasures.py -- out.glb
 import bpy, bmesh, math, sys
 from mathutils import Vector, Matrix
@@ -32,7 +32,9 @@ def get_mat(name, col, metal, rough):
 M = {k: get_mat(k, *v) for k, v in {
     'gold': ((1, .72, .3), 1, .15), 'gold_engr': ((1, .7, .28), 1, .3), 'gold_in': ((.9, .6, .25), 1, .3),
     'velvet': ((.35, 0, .03), 0, .9), 'ruby': ((.7, 0, .05), 0, 0), 'sapphire': ((0, .05, .6), 0, 0),
-    'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1), 'gold_satin': ((1, .72, .3), 1, .35)}.items()}
+    'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1), 'gold_satin': ((1, .72, .3), 1, .35),
+    'leather': ((.35, .18, .1), 0, .6), 'paper': ((.9, .84, .7), 0, .8), 'glass': ((.9, .95, 1), 0, 0), 'sand': ((.85, .72, .5), 0, .9),
+    'crystal': ((.5, .4, 1), 0, 0), 'lens': ((.1, .2, .8), 0, 0), 'diamond': ((.3, .5, 1), 0, 0)}.items()}
 
 # ---------- 基本ヘルパー ----------
 def link(ob):
@@ -537,7 +539,225 @@ def lamp():
         framed_gem(A, p, n, .045, .07, 'sapphire', up=Vector((-math.cos(th), -math.sin(th), .001)))
     return A.finish()
 
-roots = [crown(), chalice(), lamp()]
+# ====================== 追加のお宝：共通ヘルパー ======================
+def box(x0, x1, y0, y1, z0, z1, smooth=False):
+    V = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+    F = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+    return clean(mk(V, F, smooth), recalc=True)
+
+def rrect(w, h, r, n=5):
+    out = []
+    for cx, cy, a0 in ((w - r, h - r, 0), (-w + r, h - r, math.pi / 2), (-w + r, -h + r, math.pi), (w - r, -h + r, 1.5 * math.pi)):
+        for k in range(n + 1):
+            a = a0 + (math.pi / 2) * k / n; out.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return out
+
+def poly_solid(rings, tip=None, base_cap=True, smooth=False):
+    """同じ点数のリング列を側面でつなぎ、先端（点）と底のふたを付ける"""
+    V = []; F = []; n = len(rings[0])
+    for rg in rings:
+        V += [tuple(p) for p in rg]
+    for i in range(len(rings) - 1):
+        for k in range(n):
+            a, b = i * n + k, i * n + (k + 1) % n
+            F.append((a, b, b + n, a + n))
+    if tip is not None:
+        t = len(V); V.append(tuple(tip)); last = (len(rings) - 1) * n
+        for k in range(n):
+            F.append((last + k, last + (k + 1) % n, t))
+    if base_cap:
+        F.append(tuple(reversed(range(n))))
+    return clean(mk(V, F, smooth), recalc=True)
+
+def xtal(base, axis, r, L, tipL, n=6, rot=0.0, taper=.9):
+    """六角柱の結晶（先端はとがる）"""
+    Mx = frame(base, axis); ring = lambda rr, z: [Mx @ Vector((rr * math.cos(TAU * k / n + rot), rr * math.sin(TAU * k / n + rot), z)) for k in range(n)]
+    return poly_solid([ring(r * taper, 0), ring(r, L * .35), ring(r * .97, L)], Mx @ Vector((0, 0, L + tipL)))
+
+def blade(base, direction, L, w, t, bend=None):
+    """菱形断面の金のとげ（炎のように反らせる）"""
+    d = Vector(direction).normalized(); side = d.cross(Z)
+    if side.length < 1e-4:
+        side = Vector((1, 0, 0))
+    side.normalize(); nrm = side.cross(d).normalized(); bend = bend or Vector((0, 0, 0))
+    rings = []
+    for f in (0, .45, .8):
+        c = Vector(base) + d * L * f + bend * (f * f); s = 1 - .75 * f
+        rings.append([c + side * w * s, c + nrm * t * s, c - side * w * s, c - nrm * t * s])
+    return poly_solid(rings, Vector(base) + d * L + bend)
+
+def lathe_rev(prof, segs, mod=None):
+    return lathe(list(reversed(prof)), segs, mod)
+
+# ====================== 魔導書 ======================
+def book():
+    A = Acc('book'); W, H, T = .78, 1.0, .26; FR = -math.pi / 2
+    # ページ（薄い紙束を重ねて小口の縞を出す）
+    NP = 14; y0, y1 = -T + .05, T - .05
+    for i in range(NP):
+        a = y0 + (y1 - y0) * i / NP; b = a + (y1 - y0) / NP - .005
+        jit = .012 * math.sin(i * 2.3)
+        A.add(box(-W + .05, W - .045 + jit, a, b, .045 + abs(jit) * .5, 2 * H - .045 - abs(jit) * .5), 'paper')
+    # 表紙・裏表紙（角の丸い革板）
+    cov = rrect(W, H, .05)
+    A.add(plate(cov, .022, .012, stand(Vector((0, -(T - .022), H)), FR)), 'leather')
+    A.add(plate(cov, .022, .012, stand(Vector((0, T - .022, H)), -FR)), 'leather')
+    # 背表紙（丸みのある革）と金の背バンド
+    sp_o = [(-W + .03 - (T + .015) * .75 * math.sin(math.pi * k / 24), (T + .015) * math.cos(math.pi * k / 24)) for k in range(25)]
+    sp_i = [(-W + .03 - (T - .035) * .75 * math.sin(math.pi * k / 24), (T - .035) * math.cos(math.pi * k / 24)) for k in range(25)]
+    A.add(plate(sp_o + list(reversed(sp_i)), H - .012, .012, Matrix.Translation(Vector((0, 0, H)))), 'leather')
+    for z in (.2, .62, 1.38, 1.8):
+        arc = [Vector((-W + .03 - (T + .03) * .75 * math.sin(math.pi * k / 24), (T + .03) * math.cos(math.pi * k / 24), z)) for k in range(25)]
+        A.add(tube(arc, .03, bres=2), 'gold')
+        A.add(tube([p + Vector((0, 0, .055)) for p in arc[2:-2]], .01, bres=1), 'gold')
+        A.add(tube([p - Vector((0, 0, .055)) for p in arc[2:-2]], .01, bres=1), 'gold')
+    ys = -(T + .012)
+    for face, sy in ((FR, 1), (-FR, -1)):
+        Mf = lambda x, z, off=0.0, sy=sy: Vector((x, (ys - off) * sy, z))
+        # 金の二重枠
+        A.add(tube([Mf(x, H + z, .008) for x, z in rrect(W - .1, H - .1, .04)], .015, cyclic=True, bres=1), 'gold')
+        A.add(tube([Mf(x, H + z, .006) for x, z in rrect(W - .155, H - .155, .03)], .007, cyclic=True, bres=1), 'gold')
+        # 四隅の金具（端を包む）とリベット
+        corner = [(0, 0), (.3, 0), (.3, .055), (.13, .09), (.09, .13), (.055, .3), (0, .3)]
+        for sx in (1, -1):
+            for sz in (1, -1):
+                pts = [(sy * (sx * (W + .012) - sx * x), sz * (H + .012) - sz * z) for x, z in corner]
+                A.add(plate(pts, .01, .006, stand(Vector((0, (ys - .004) * sy, H)), face)), 'gold_satin')
+                A.add(beads([Mf(sx * (W - .07), H + sz * (H - .07), .02), Mf(sx * (W - .2), H + sz * (H - .035), .016), Mf(sx * (W - .035), H + sz * (H - .2), .016)], .016), 'gold')
+        # 中央の星形の金具
+        star = []
+        for i in range(160):
+            a = TAU * i / 160
+            r = .15 + .5 * abs(math.cos(2 * a)) ** 9 + .2 * abs(math.sin(2 * a)) ** 14 + .025 * math.cos(16 * a)
+            star.append((r * math.cos(a) * .82, r * math.sin(a)))
+        Ms = stand(Vector((0, (ys - .006) * sy, H)), face)
+        A.add(plate(star, .012, .008, Ms), 'gold_satin')
+        A.add(plate([(x * .55, z * .55) for x, z in star], .008, .006, Ms @ Matrix.Translation((0, 0, .018))), 'gold')
+        # 唐草
+        for qx in (1, -1):
+            for qz in (1, -1):
+                spi = c_spiral(qx * .2, qz * .24, .085, math.atan2(-qz, -qx), 1.15, 22, qx * qz)
+                A.add(tube([Mf(x, H + z, .016) for x, z in spi], .011, bres=1), 'gold')
+                spi2 = c_spiral(qx * (W - .27), qz * (H - .27), .06, math.atan2(qz, qx), 1.2, 20, -qx * qz)
+                A.add(tube([Mf(x, H + z, .012) for x, z in spi2], .009, bres=1), 'gold')
+        if sy > 0:
+            p = Mf(0, H, .04); jewel(A, p, Vector((0, -1, 0)), .16, .2, 'sapphire', prongs=8)
+            A.add(tube([Mf(.205 * math.cos(TAU * i / 48), H + .25 * math.sin(TAU * i / 48), .035) for i in range(48)], .016, cyclic=True, bres=1), 'gold')
+            A.add(beads([Mf(.25 * math.cos(TAU * i / 12), H + .3 * math.sin(TAU * i / 12), .035) for i in range(12)], .016), 'gold')
+        else:
+            A.add(beads([Mf(0, H, .06)], .07), 'gold_satin')
+            A.add(beads([Mf(.11 * math.cos(TAU * i / 8), H + .11 * math.sin(TAU * i / 8), .04) for i in range(8)], .02), 'gold')
+    # 留め金（小口側の2本のベルト）
+    for zc in (.5, 1.5):
+        A.add(box(W - .03, W + .05, -T - .03, T + .03, zc - .075, zc + .075, smooth=False), 'gold')
+        for sy in (1, -1):
+            A.add(plate(rrect(.17, .075, .02), .012, .006, stand(Vector((W - .14, sy * (T + .02), zc)), FR if sy > 0 else -FR)), 'gold_satin')
+            A.add(beads([Vector((W - .25, sy * (T + .04), zc)), Vector((W - .06, sy * (T + .04), zc))], .02), 'gold')
+    # しおりのリボン
+    rib = [(-.035, .06), (.035, .06), (.035, -.16), (0, -.12), (-.035, -.16)]
+    A.add(plate(rib, .006, .003, stand(Vector((-.3, 0, 0)), FR)), 'velvet')
+    return A.finish()
+
+# ====================== 星晶のクリスタル ======================
+def crystal():
+    A = Acc('crystal')
+    A.add(xtal(Vector((0, 0, .2)), Z, .34, 1.35, .55, rot=.3), 'crystal')
+    spec = [(0, .2, .2, .7, .26, .2), (1, .24, .3, .62, .22, .25), (2, .18, .17, .55, .2, .28), (3, .22, .26, .8, .28, .22),
+            (4, .2, .15, .5, .18, .3), (5, .24, .28, .66, .24, .26), (6, .19, .22, .58, .2, .24), (7, .21, .18, .72, .24, .2)]
+    for k, rr, tilt, L, tl, r in spec:
+        a = TAU * k / 8 + .2
+        dv = Vector((math.cos(a), math.sin(a), 0)); axis = (Z + dv * (tilt + .25)).normalized()
+        A.add(xtal(Vector((0, 0, .22)) + dv * rr, axis, r * .7, L, tl * .6, rot=a), 'crystal')
+    # 金の台座
+    A.add(lathe([(.0005, 0), (.88, 0), (.92, .025), (.92, .1), (.88, .13), (.8, .14), (.8, .2), (.72, .24), (.62, .27), (.0005, .28)], 128), 'gold')
+    A.add(lathe(loop(.81, .17, .018, 10), 128, closed=True), 'gold')
+    A.add(beads([Vector((math.cos(TAU * k / 44) * .925, math.sin(TAU * k / 44) * .925, .062)) for k in range(44)], .014), 'gold')
+    for k in range(12):
+        a = TAU * k / 12
+        A.add(plate(rrect(.075, .05, .012), .02, .008, stand(Vector((math.cos(a) * .93, math.sin(a) * .93, .065)), a)), 'gold_satin')
+    A.add(lathe([(.62, .26), (.66, .3), (.64, .36), (.56, .4), (.46, .41)], 112), 'gold_engr')
+    A.add(beads([Vector((math.cos(TAU * k / 32) * .655, math.sin(TAU * k / 32) * .655, .315)) for k in range(32)], .012), 'gold')
+    # 炎のように立ち上がる金のとげ（外側と内側の2列）
+    for k in range(14):
+        a = TAU * k / 14; dv = Vector((math.cos(a), math.sin(a), 0)); L = .62 if k % 2 else .48
+        A.add(blade(Vector((0, 0, .3)) + dv * .62, (Z * 1.0 + dv * .75), L, .07, .03, dv * .1), 'gold')
+    for k in range(10):
+        a = TAU * (k + .5) / 10; dv = Vector((math.cos(a), math.sin(a), 0)); L = .85 if k % 2 else .7
+        A.add(blade(Vector((0, 0, .34)) + dv * .48, (Z * 1.0 + dv * .38), L, .075, .03, dv * .08), 'gold')
+    return A.finish()
+
+# ====================== 真鍮の望遠鏡 ======================
+def telescope():
+    A = Acc('telescope'); R = Matrix.Rotation(math.pi / 2, 4, 'Y')
+    def L(prof, mat, segs=96, closed=False):
+        ob = lathe(prof, segs, closed=closed); ob.data.transform(R); A.add(ob, mat)
+    L([(.0005, .03), (.2, .045), (.36, .07), (.435, .1), (.435, .12), (.0005, .12)], 'lens', 96)
+    L([(.42, .1), (.445, .0), (.5, -.025), (.56, -.005), (.585, .05), (.575, .11), (.525, .15), (.535, .2), (.54, .3), (.505, .34), (.475, .37), (.48, .44), (.445, .48), (.41, .5)], 'gold', 128)
+    L([(.428, .1), (.428, .5)], 'gold_in', 96)
+    L([(.41, .5), (.405, 1.0), (.395, 1.5), (.385, 1.95)], 'leather', 112)
+    L([(.38, 1.91), (.41, 1.92), (.435, 1.955), (.435, 2.02), (.41, 2.05), (.425, 2.09), (.425, 2.14), (.395, 2.17), (.36, 2.18), (.31, 2.2)], 'gold', 112)
+    L([(.305, 2.19), (.305, 2.71)], 'gold_satin', 96)
+    L([(.3, 2.69), (.34, 2.71), (.355, 2.75), (.355, 2.82), (.33, 2.85), (.25, 2.86)], 'gold', 96)
+    L([(.245, 2.85), (.245, 3.24)], 'gold_satin', 96)
+    L([(.24, 3.22), (.29, 3.24), (.3, 3.29), (.29, 3.35), (.245, 3.38), (.225, 3.44), (.175, 3.47), (.12, 3.47), (.0005, 3.465)], 'gold', 96)
+    L([(.0005, 3.477), (.11, 3.473), (.11, 3.466), (.0005, 3.466)], 'lens', 48, closed=True)
+    L(loop(.41, .52, .018, 10), 'gold', 96, closed=True)
+    L(loop(.4, 1.25, .02, 10), 'gold', 96, closed=True)
+    L(loop(.388, 1.9, .018, 10), 'gold', 96, closed=True)
+    for z, r, n in ((.25, .545, 30), (1.99, .44, 26), (2.785, .36, 20), (3.295, .305, 16)):
+        A.add(beads([R @ Vector((r * math.cos(TAU * k / n), r * math.sin(TAU * k / n), z)) for k in range(n)], .014), 'gold')
+    # 吊り下げ金具
+    A.add(box(1.17, 1.33, -.05, .05, -.46, -.39), 'gold')
+    A.add(tube([Vector((1.25 + .075 * math.cos(TAU * i / 32), 0, -.53 + .075 * math.sin(TAU * i / 32))) for i in range(32)], .018, cyclic=True, bres=2), 'gold')
+    root = A.finish(); root.rotation_euler = (0, 0, .6)  # 対物レンズを斜め前へ向ける
+    return root
+
+# ====================== 時の砂時計 ======================
+def hourglass():
+    A = Acc('hourglass'); TOP = 2.6
+    plate_p = [(.0005, 0), (.8, 0), (.83, .02), (.83, .075), (.8, .095), (.76, .105), (.76, .15), (.72, .18), (.0005, .18)]
+    A.add(lathe(plate_p, 128), 'gold')
+    A.add(lathe_rev([(r, TOP - z) for r, z in plate_p], 128), 'gold')
+    for z in (.048, TOP - .048):
+        A.add(beads([Vector((math.cos(TAU * k / 48) * .835, math.sin(TAU * k / 48) * .835, z)) for k in range(48)], .012), 'gold')
+    for z in (.15, TOP - .15):
+        A.add(lathe(loop(.74, z, .016, 10), 128, closed=True), 'gold')
+    # ガラス（くびれた二つの球）
+    gp = [(.36, .18), (.44, .26), (.49, .4), (.49, .56), (.44, .74), (.33, .92), (.2, 1.07), (.1, 1.18), (.058, 1.26), (.052, 1.3)]
+    gp = gp + [(r, TOP - z) for r, z in reversed(gp[:-1])]
+    GP = [(q.x, q.y) for q in catmull([Vector(v) for v in gp], 6)]
+    A.add(lathe(GP, 96), 'glass')
+    g = lambda z: interp(GP, z)[0]
+    for z in (.2, TOP - .2):
+        A.add(lathe(loop(.37, z, .02, 10), 96, closed=True), 'gold')
+    # 砂（下に山、上はすり鉢状に残る）と落ちる砂の筋
+    zs = [.19 + (.62 - .19) * i / 7 for i in range(8)]
+    bot = [(.0005, .19)] + [(g(z) - .018, z) for z in zs] + [(.33, .7), (.2, .79), (.09, .85), (.0005, .87)]
+    A.add(lathe(bot, 72), 'sand')
+    zt = [1.36 + (1.62 - 1.36) * i / 6 for i in range(7)]
+    top = [(.0005, 1.36)] + [(g(z) - .018, z) for z in zt] + [(.17, 1.585), (.08, 1.55), (.0005, 1.53)]
+    A.add(lathe(top, 72), 'sand')
+    A.add(tube([Vector((0, 0, 1.38)), Vector((0, 0, .87))], .009, bres=1), 'sand')
+    # ろくろ挽きの柱（3本）と頭の飾り・脚
+    post = [(.0005, .17), (.075, .18), (.085, .24), (.06, .3), (.07, .36), (.05, .46), (.062, .6), (.045, .8), (.04, 1.0), (.055, 1.18), (.075, 1.27),
+            (.08, 1.3)]
+    post = post + [(r, TOP - z) for r, z in reversed(post[:-1])]
+    for k in range(3):
+        a = math.pi / 2 + k * TAU / 3; off = Vector((math.cos(a) * .64, math.sin(a) * .64, 0))
+        ob = lathe(post, 40); ob.data.transform(Matrix.Translation(off)); A.add(ob, 'gold')
+        kn = lathe([(.0005, TOP), (.05, TOP), (.065, TOP + .04), (.045, TOP + .08), (.03, TOP + .11), (.0005, TOP + .13)], 32)
+        kn.data.transform(Matrix.Translation(off)); A.add(kn, 'gold')
+        ft = lathe([(.0005, -.08), (.06, -.07), (.075, -.03), (.06, 0), (.0005, .001)], 32)
+        ft.data.transform(Matrix.Translation(off)); A.add(ft, 'gold')
+    return A.finish()
+
+# ====================== 蒼天のダイヤモンド ======================
+def diamond():
+    A = Acc('diamond')
+    g = gem_mesh(1.0, 1.0, 16); A.add(g, 'diamond')
+    return A.finish()
+
+roots = [crown(), chalice(), lamp(), book(), crystal(), telescope(), hourglass(), diamond()]
 keep = set()
 for r in roots:
     keep.add(r.name); keep.update(c.name for c in r.children)

@@ -172,9 +172,14 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 <script>
 {
 const T=[
- {id:'lamp',name:'黄金の魔法ランプ',rar:1,w:50,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
- {id:'chalice',name:'蒼玉の聖杯',rar:2,w:35,desc:'蒼玉をちりばめた聖杯。注いだ水は星の味がするという。'},
- {id:'crown',name:'紅玉の王冠',rar:3,w:15,desc:'紅玉と真珠で飾られた王の冠。宝物庫でいちばん稀なお宝。'}];
+ {id:'lamp',name:'黄金の魔法ランプ',rar:1,w:40,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
+ {id:'telescope',name:'真鍮の望遠鏡',rar:1,w:40,desc:'海の向こうの宝島まで見通せるという、航海士の望遠鏡。'},
+ {id:'chalice',name:'蒼玉の聖杯',rar:2,w:28,desc:'蒼玉をちりばめた聖杯。注いだ水は星の味がするという。'},
+ {id:'hourglass',name:'時の砂時計',rar:2,w:28,desc:'砂が落ちきるまで、時の流れがほんの少しゆっくりになる砂時計。'},
+ {id:'book',name:'蒼玉の魔導書',rar:2,w:26,desc:'表紙に蒼玉をはめた古い魔導書。ページをめくると星図が浮かび上がる。'},
+ {id:'crown',name:'紅玉の王冠',rar:3,w:14,desc:'紅玉と真珠で飾られた王の冠。歴代の王だけがかぶることを許された。'},
+ {id:'crystal',name:'星晶のクリスタル',rar:3,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
+ {id:'diamond',name:'蒼天のダイヤモンド',rar:4,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'}];
 const KEY='tekuteku-v1';
 const DEF={total:0,today:0,day:'',bank:0,chests:0,opened:0,col:{},interval:1000,sens:5,sel:null};
 let S={...DEF,col:{}};
@@ -466,19 +471,19 @@ vec3 engPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=normalize(dFdx(sp)),sy
 const AU=0xf2ae3c;
 /* 宝石：ガラスのように透き通る。ファセットごとに屈折した環境光をRGBで少しずらして拾い（分散）、
    奥まで見通せるような明るさときらめきを出す。表面は鏡面＋クリアコートで反射 */
-const gemX=(body,tint,glow=1.6)=>{const m=new THREE.MeshPhysicalMaterial({color:body,metalness:0,roughness:0,ior:1.72,specularIntensity:1,
+const gemX=(body,tint,glow=1.6,noise=0)=>{const m=new THREE.MeshPhysicalMaterial({color:body,metalness:0,roughness:0,ior:1.72,specularIntensity:1,
   clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.6,emissive:tint,emissiveIntensity:.12});
   const T=new THREE.Color(tint);
-  m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:T};sh.uniforms.uGlow={value:glow};
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uTint;uniform float uGlow;'+String.fromCharCode(10)+'void main() {')
+  m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:T};sh.uniforms.uGlow={value:glow};sh.uniforms.uN={value:noise};
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uTint;uniform float uGlow;uniform float uN;'+String.fromCharCode(10)+'void main() {')
       .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
-{vec3 gI=-normalize(vViewPosition);vec3 gr;
- vec3 dR=inverseTransformDirection(refract(gI,normal,1./1.66),viewMatrix);
- vec3 dG=inverseTransformDirection(refract(gI,normal,1./1.72),viewMatrix);
- vec3 dB=inverseTransformDirection(refract(gI,normal,1./1.79),viewMatrix);
+{vec3 gI=-normalize(vViewPosition);vec3 gr;vec3 gq=vViewPosition*3.5;vec3 gn=normalize(normal+uN*vec3(sin(gq.y*1.7+gq.z),sin(gq.z*1.3+gq.x*2.1),sin(gq.x*1.9+gq.y*.7)));
+ vec3 dR=inverseTransformDirection(refract(gI,gn,1./1.66),viewMatrix);
+ vec3 dG=inverseTransformDirection(refract(gI,gn,1./1.72),viewMatrix);
+ vec3 dB=inverseTransformDirection(refract(gI,gn,1./1.79),viewMatrix);
  gr.r=textureCubeUV(envMap,envMapRotation*dR,0.).r;gr.g=textureCubeUV(envMap,envMapRotation*dG,0.).g;gr.b=textureCubeUV(envMap,envMapRotation*dB,0.).b;
- vec3 dI=inverseTransformDirection(reflect(refract(gI,normal,1./1.72),-normal),viewMatrix);
+ vec3 dI=inverseTransformDirection(reflect(refract(gI,gn,1./1.72),-gn),viewMatrix);
  vec3 inner=textureCubeUV(envMap,envMapRotation*dI,0.).rgb;
  totalEmissiveRadiance+=(gr*.75+inner*.45)*uTint*uGlow;}
 #endif`)};
@@ -491,7 +496,13 @@ const MAT={
   velvet:new THREE.MeshPhysicalMaterial({color:0x9a0a1e,roughness:.85,sheen:1,sheenColor:new THREE.Color(0xff5068),sheenRoughness:.4,envMapIntensity:.7,side:THREE.DoubleSide}),
   ruby:gemX(0x3a0008,0xff3a55), sapphire:gemX(0x010628,0x2f5cff,2.2),
   pearl:new THREE.MeshPhysicalMaterial({color:0xf2ecf4,roughness:.2,clearcoat:1,iridescence:.7,iridescenceIOR:1.5,envMapIntensity:1.2}),
-  amethyst:gemX(0x14062e,0xa878ff,1.3)};
+  amethyst:gemX(0x14062e,0xa878ff,1.3),
+  crystal:Object.assign(gemX(0x0a0530,0x8a7dff,2.0,.13),{iridescence:.45,iridescenceIOR:1.7,iridescenceThicknessRange:[200,700]}),
+  lens:gemX(0x020830,0x3f6dff,2.0), diamond:gemX(0x041656,0x3a7cff,1.9,.09),
+  leather:engr(new THREE.MeshPhysicalMaterial({color:0x6e3a20,metalness:0,roughness:.6,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenColor:new THREE.Color(0x8a5030),side:THREE.DoubleSide}),2.6,.8,.55),
+  paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transmission:1,thickness:0,ior:1.5,specularIntensity:1,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.6,side:THREE.DoubleSide}),
+  sand:new THREE.MeshStandardMaterial({color:0xdcbc88,roughness:.95})};
 
 /* ---- 宝箱 ---- */
 const wood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#5b2c14';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -528,8 +539,9 @@ const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THRE
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','chalice','crown'];
-function useModels(src){for(const k of IDS)items[k]=fit(src[k],2.25,k==='lamp'?.6:.8)}
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond'];
+const WF={lamp:.6,telescope:.66,diamond:.7};
+function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25,WF[k]||.8)}
 const chest=buildChest();chest.scale.setScalar(1.15);chest.position.y=-.6;scene.add(chest);
 
 /* ---- 描画 ---- */
@@ -578,7 +590,7 @@ function unview(){stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.t
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set2d',g=>{
+new GLTFLoader().load('treasures.gltf.json?v=set3c',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     if(IDS.some(k=>!src[k]))throw new Error('model missing');
