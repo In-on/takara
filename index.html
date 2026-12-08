@@ -179,7 +179,8 @@ const T=[
  {id:'book',name:'蒼玉の魔導書',rar:2,w:26,desc:'表紙に蒼玉をはめた古い魔導書。ページをめくると星図が浮かび上がる。'},
  {id:'crown',name:'紅玉の王冠',rar:3,w:14,desc:'紅玉と真珠で飾られた王の冠。歴代の王だけがかぶることを許された。'},
  {id:'crystal',name:'星晶のクリスタル',rar:3,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
- {id:'diamond',name:'蒼天のダイヤモンド',rar:4,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'}];
+ {id:'diamond',name:'蒼天のダイヤモンド',rar:4,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'},
+ {id:'diamond_red',name:'紅炎のダイヤモンド',rar:4,w:5,desc:'夕焼けの炎を閉じ込めた大粒のダイヤモンド。蒼天のダイヤと対になる幻の宝石。'}];
 const KEY='tekuteku-v1';
 const DEF={total:0,today:0,day:'',bank:0,chests:0,opened:0,col:{},interval:1000,sens:5,sel:null};
 let S={...DEF,col:{}};
@@ -503,6 +504,7 @@ const MAT={
   crystal:clearGem(0xf0ecff,0x8a70ff,5,1.58,.35,.08,.6,{iridescence:.35,iridescenceIOR:1.7,iridescenceThicknessRange:[200,700]}),
   lens:gemX(0x020830,0x3f6dff,2.0),
   diamond:clearGem(0xd4eeff,0x8ccfff,4.5,1.6,.3,0,1.0,{specularIntensity:.7}),
+  diamond_red:clearGem(0xffd0d6,0xff6a80,3.5,1.6,.3,0,1.0,{specularIntensity:.7}),
   crystal_core:new THREE.MeshStandardMaterial({color:0x200840,roughness:.4,emissive:0xe070ff,emissiveIntensity:2.6}),
   leather:engr(new THREE.MeshPhysicalMaterial({color:0x6e3a20,metalness:0,roughness:.6,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenColor:new THREE.Color(0x8a5030),side:THREE.DoubleSide}),2.6,.8,.55),
   paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
@@ -544,8 +546,8 @@ const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THRE
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond'];
-const WF={lamp:.6,telescope:.66,diamond:.7};
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red'];
+const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25,WF[k]||.8)}
 const chest=buildChest();chest.scale.setScalar(1.15);chest.position.y=-.6;scene.add(chest);
 
@@ -598,6 +600,8 @@ requestAnimationFrame(loop);
 new GLTFLoader().load('treasures.gltf.json?v=set3g',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
+    /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */
+    if(src.diamond&&!src.diamond_red){const r=src.diamond.clone(true);r.traverse(o=>{if(o.isMesh)o.material=MAT.diamond_red});src.diamond_red=r}
     if(IDS.some(k=>!src[k]))throw new Error('model missing');
     useModels(src);ready()},
   e=>{const l=document.getElementById('loading');if(l&&e.loaded)l.textContent='3D宝物庫を準備中… '+(e.loaded/1048576).toFixed(1)+' MB'},
