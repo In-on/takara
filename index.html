@@ -464,17 +464,34 @@ vec3 engPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=normalize(dFdx(sp)),sy
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=engPerturb(-vViewPosition,normal,vec2(dFdx(eh),dFdy(eh))*uED,faceDirection);')};
   m.customProgramCacheKey=()=>'engr'+scale+depth;return m}
 const AU=0xf2ae3c;
-const gemX=(c,att)=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:0,transmission:1,thickness:.3,ior:1.77,dispersion:.3,
-  attenuationColor:new THREE.Color(att),attenuationDistance:.25,specularIntensity:1,envMapIntensity:2.6,emissive:att,emissiveIntensity:.55});
+/* 宝石：ガラスのように透き通る。ファセットごとに屈折した環境光をRGBで少しずらして拾い（分散）、
+   奥まで見通せるような明るさときらめきを出す。表面は鏡面＋クリアコートで反射 */
+const gemX=(body,tint,glow=1.6)=>{const m=new THREE.MeshPhysicalMaterial({color:body,metalness:0,roughness:0,ior:1.72,specularIntensity:1,
+  clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.6,emissive:tint,emissiveIntensity:.12});
+  const T=new THREE.Color(tint);
+  m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:T};sh.uniforms.uGlow={value:glow};
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uTint;uniform float uGlow;'+String.fromCharCode(10)+'void main() {')
+      .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+{vec3 gI=-normalize(vViewPosition);vec3 gr;
+ vec3 dR=inverseTransformDirection(refract(gI,normal,1./1.66),viewMatrix);
+ vec3 dG=inverseTransformDirection(refract(gI,normal,1./1.72),viewMatrix);
+ vec3 dB=inverseTransformDirection(refract(gI,normal,1./1.79),viewMatrix);
+ gr.r=textureCubeUV(envMap,envMapRotation*dR,0.).r;gr.g=textureCubeUV(envMap,envMapRotation*dG,0.).g;gr.b=textureCubeUV(envMap,envMapRotation*dB,0.).b;
+ vec3 dI=inverseTransformDirection(reflect(refract(gI,normal,1./1.72),-normal),viewMatrix);
+ vec3 inner=textureCubeUV(envMap,envMapRotation*dI,0.).rgb;
+ totalEmissiveRadiance+=(gr*.75+inner*.45)*uTint*uGlow;}
+#endif`)};
+  m.customProgramCacheKey=()=>'gem';return m};
 const MAT={
   gold:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.13,clearcoat:.4,clearcoatRoughness:.06,side:THREE.DoubleSide}),
   gold_satin:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.36,clearcoat:.6,clearcoatRoughness:.12,side:THREE.DoubleSide}),
   gold_engr:engr(new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.2,side:THREE.DoubleSide}),3.2,1.1,.52),
   gold_in:engr(new THREE.MeshPhysicalMaterial({color:0xd08a2c,metalness:1,roughness:.3,side:THREE.DoubleSide}),2.4,.5,.6),
   velvet:new THREE.MeshPhysicalMaterial({color:0x9a0a1e,roughness:.85,sheen:1,sheenColor:new THREE.Color(0xff5068),sheenRoughness:.4,envMapIntensity:.7,side:THREE.DoubleSide}),
-  ruby:gemX(0xff6a7c,0xff1430), sapphire:gemX(0x7d96ff,0x0b2ad8),
+  ruby:gemX(0x3a0008,0xff3a55), sapphire:gemX(0x010628,0x2f5cff,2.2),
   pearl:new THREE.MeshPhysicalMaterial({color:0xf2ecf4,roughness:.2,clearcoat:1,iridescence:.7,iridescenceIOR:1.5,envMapIntensity:1.2}),
-  amethyst:new THREE.MeshPhysicalMaterial({color:0x6a4cd0,roughness:.08,clearcoat:1,clearcoatRoughness:.03,specularIntensity:1,envMapIntensity:1.8,emissive:0x2a1070,emissiveIntensity:.35})};
+  amethyst:gemX(0x14062e,0xa878ff,1.3)};
 
 /* ---- 宝箱 ---- */
 const wood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#5b2c14';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -561,7 +578,7 @@ function unview(){stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.t
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set2b',g=>{
+new GLTFLoader().load('treasures.gltf.json?v=set2d',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     if(IDS.some(k=>!src[k]))throw new Error('model missing');

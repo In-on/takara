@@ -467,14 +467,6 @@ def lamp():
     dm = blob.modifiers.new('d', 'DECIMATE'); dm.ratio = .45
     A.add(to_mesh(blob, True), 'gold_engr')
     # 注ぎ口の先端（開いた口）
-    tip = Vector(sp_ctrl[-1]); tg = (Vector(sp_ctrl[-1]) - Vector(sp_ctrl[-2])).normalized()
-    Mt = frame(tip, tg, Vector((0, 1, 0)))
-    A.add(tube([Mt @ Vector((.062 * math.cos(TAU * i / 40), .062 * math.sin(TAU * i / 40), 0)) for i in range(40)], .014, cyclic=True), 'gold')
-    A.add(beads([Mt @ Vector((0, 0, -.025))], .048), 'gold_in')
-    for t in (.55, .8):
-        i = int(t * (nn - 1)); p = spath[i]; tgv = (spath[i + 1] - spath[i - 1]).normalized(); Mr = frame(p, tgv, Vector((0, 1, 0)))
-        rr = srad(t) + .006
-        A.add(tube([Mr @ Vector((rr * math.cos(TAU * j / 36), rr * math.sin(TAU * j / 36), 0)) for j in range(36)], .013, cyclic=True), 'gold')
     # 楕円体の表面
     def epos(th, z):
         cphi = max(-1, min(1, (z - zc) / rz)); r = rx * math.sqrt(1 - cphi * cphi)
