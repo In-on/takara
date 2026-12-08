@@ -318,8 +318,8 @@ const pmrem=new THREE.PMREMGenerator(renderer);
 function studioEnv(){const s=new THREE.Scene();
   s.add(new THREE.Mesh(new THREE.SphereGeometry(30,32,16),new THREE.MeshBasicMaterial({color:0x140906,side:THREE.BackSide})));
   const P=(w,h,col,k,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
-  P(10,5,0xfff0d8,5,0,12,6);P(3,14,0xffe2b8,4,12,1,3);P(3,14,0xffd0a0,3,-12,2,-2);
-  P(8,3,0xffffff,2.5,-5,5,11);P(14,3,0xff9a50,1.2,0,-10,0);P(4,4,0xfff4e0,3,4,4,-12);
+  P(16,10,0xfff0d8,4,0,12,4);P(10,6,0xffe0b0,2.5,-8,9,-6);P(10,6,0xffe0b0,2.5,8,9,-6);P(3,14,0xffe2b8,4,12,1,3);P(3,14,0xffd0a0,3,-12,2,-2);
+  P(8,3,0xffffff,2.5,-5,5,11);P(9,5,0xffe6c0,2.2,1,2,14);P(14,3,0xff9a50,1.2,0,-10,0);P(4,4,0xfff4e0,3,4,4,-12);
   return pmrem.fromScene(s,.02).texture}
 scene.environment=studioEnv();
 const camera=new THREE.PerspectiveCamera(32,1,0.1,100);camera.position.set(0,1.1,7.4);
@@ -465,13 +465,14 @@ vec3 engPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=normalize(dFdx(sp)),sy
   m.customProgramCacheKey=()=>'engr'+scale+depth;return m}
 const AU=0xf2ae3c;
 const gemX=(c,att)=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:0,transmission:1,thickness:.3,ior:1.77,dispersion:.3,
-  attenuationColor:new THREE.Color(att),attenuationDistance:.18,specularIntensity:1,envMapIntensity:2.6,emissive:att,emissiveIntensity:.35});
+  attenuationColor:new THREE.Color(att),attenuationDistance:.25,specularIntensity:1,envMapIntensity:2.6,emissive:att,emissiveIntensity:.55});
 const MAT={
   gold:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.13,clearcoat:.4,clearcoatRoughness:.06,side:THREE.DoubleSide}),
+  gold_satin:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.36,clearcoat:.6,clearcoatRoughness:.12,side:THREE.DoubleSide}),
   gold_engr:engr(new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.2,side:THREE.DoubleSide}),3.2,1.1,.52),
   gold_in:engr(new THREE.MeshPhysicalMaterial({color:0xd08a2c,metalness:1,roughness:.3,side:THREE.DoubleSide}),2.4,.5,.6),
-  velvet:new THREE.MeshPhysicalMaterial({color:0x5c0012,roughness:.92,sheen:1,sheenColor:new THREE.Color(0xff3a55),sheenRoughness:.45,envMapIntensity:.5,side:THREE.DoubleSide}),
-  ruby:gemX(0xff8090,0xf0102c), sapphire:gemX(0x7d96ff,0x0b2ad8),
+  velvet:new THREE.MeshPhysicalMaterial({color:0x9a0a1e,roughness:.85,sheen:1,sheenColor:new THREE.Color(0xff5068),sheenRoughness:.4,envMapIntensity:.7,side:THREE.DoubleSide}),
+  ruby:gemX(0xff6a7c,0xff1430), sapphire:gemX(0x7d96ff,0x0b2ad8),
   pearl:new THREE.MeshPhysicalMaterial({color:0xf2ecf4,roughness:.2,clearcoat:1,iridescence:.7,iridescenceIOR:1.5,envMapIntensity:1.2}),
   amethyst:new THREE.MeshPhysicalMaterial({color:0x6a4cd0,roughness:.08,clearcoat:1,clearcoatRoughness:.03,specularIntensity:1,envMapIntensity:1.8,emissive:0x2a1070,emissiveIntensity:.35})};
 

@@ -32,7 +32,7 @@ def get_mat(name, col, metal, rough):
 M = {k: get_mat(k, *v) for k, v in {
     'gold': ((1, .72, .3), 1, .15), 'gold_engr': ((1, .7, .28), 1, .3), 'gold_in': ((.9, .6, .25), 1, .3),
     'velvet': ((.35, 0, .03), 0, .9), 'ruby': ((.7, 0, .05), 0, 0), 'sapphire': ((0, .05, .6), 0, 0),
-    'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1)}.items()}
+    'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1), 'gold_satin': ((1, .72, .3), 1, .35)}.items()}
 
 # ---------- 基本ヘルパー ----------
 def link(ob):
@@ -85,7 +85,7 @@ def merge(objs):
     me = bpy.data.meshes.new('merged'); bm.to_mesh(me); bm.free()
     return link(bpy.data.objects.new('merged', me))
 
-DECI = {'gold': .5, 'gold_engr': .5, 'gold_in': .4, 'velvet': .6}
+DECI = {'gold_satin': .4, 'gold': .5, 'gold_engr': .5, 'gold_in': .4, 'velvet': .6}
 class Acc:
     """マテリアルごとにパーツを集め、最後に1メッシュへ結合する"""
     def __init__(s, name):
@@ -161,7 +161,7 @@ def tube(P, r, radii=None, cyclic=False, bres=2, caps=True):
 
 def plate(outline, depth, bevel, M4):
     cu = bpy.data.curves.new('p', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
-    cu.extrude = depth; cu.bevel_depth = bevel; cu.bevel_resolution = 3
+    cu.extrude = depth; cu.bevel_depth = bevel; cu.bevel_resolution = 2
     sp = cu.splines.new('POLY'); sp.points.add(len(outline) - 1)
     for k, p in enumerate(outline):
         sp.points[k].co = (p[0], p[1], 0, 1)
@@ -212,10 +212,13 @@ def gem_mesh(w, h, n=16):
     return clean(mk(V, F, smooth=False), recalc=True)
 
 BEZEL = [(0.9, -0.3), (1.1, -0.32), (1.2, -0.1), (1.19, 0.08), (1.1, 0.2), (0.96, 0.23)]
-def jewel(A, p, n, w, h, mat, up=Z, lift=None, prongs=6, bezel=True):
+def jewel(A, p, n, w, h, mat, up=Z, lift=None, prongs=6, bezel=True, cut=16, rot=0.0):
     s = min(w, h); lift = .22 * s if lift is None else lift
     Mx = frame(Vector(p) + Vector(n).normalized() * lift, n, up)
-    g = gem_mesh(w, h); g.matrix_world = Mx; A.add(g, mat)
+    g = gem_mesh(w, h, cut)
+    if rot:
+        g.data.transform(Matrix.Rotation(rot, 4, 'Z'))
+    g.matrix_world = Mx; A.add(g, mat)
     if bezel:
         b = lathe(BEZEL, 48, closed=True)
         b.data.transform(Matrix.Diagonal((w, h, s, 1))); b.matrix_world = Mx; A.add(b, 'gold')
@@ -249,97 +252,103 @@ def surf_tube(surf, pts2, off, r, radii=None, cyclic=False):
 
 # ====================== 王冠 ======================
 def crown():
-    A = Acc('crown'); R = 1.045; FRONT = -math.pi / 2
+    """参考画像の王冠：高い金の帯＋大きく膨らんだ赤いベルベットのドーム＋8本のアーチ＋支柱と十字架"""
+    A = Acc('crown'); R = 1.0; FRONT = -math.pi / 2; NA = 8; BT = .42
     d = lambda a: Vector((math.cos(a), math.sin(a), 0))
-    # 帯（彫刻面）・内壁・上下の縁
-    A.add(lathe([(R, .06), (R + .01, .15), (R, .24)], 144), 'gold_engr')
-    A.add(lathe([(.965, .0), (.965, .3)], 128), 'gold_in')
-    A.add(lathe([(.965, 0), (1.06, 0), (1.08, .014), (1.086, .034), (1.076, .054), (1.048, .066), (.965, .066)], 144, closed=True), 'gold')
-    A.add(lathe([(.965, .232), (1.048, .234), (1.076, .246), (1.086, .266), (1.08, .286), (1.06, .3), (.965, .3)], 144, closed=True), 'gold')
-    A.add(beads([d(TAU * k / 110) * 1.09 + Vector((0, 0, .034)) for k in range(110)], .0125), 'gold')
-    A.add(beads([d(TAU * k / 110) * 1.09 + Vector((0, 0, .266)) for k in range(110)], .0125), 'gold')
-    # 内側のベルベットの縁巻き（ひだ付き）
-    A.add(lathe(loop(.925, .06, .055, 16), 144, closed=True,
-                mod=lambda th, j, r, z: (r + .009 * math.sin(28 * th) * (r - .87) / .055, z)), 'velvet')
-    # ベルベットの帽子：アーチの間でふくらみ、細かなひだ
-    vR = lambda a: .955 * math.cos(a) * (1 + .1 * math.sin(2 * a))
-    vZ = lambda a: .24 + .8 * math.sin(a)
-    SH = vZ(math.pi / 2) + .1 - 1.235
-    NP = 44
-    prof = [(max(.0005, vR(i / (NP - 1) * math.pi / 2)), vZ(i / (NP - 1) * math.pi / 2)) for i in range(NP)]
+    # --- 金の帯（高さを確保し、上下に縁と粒の列） ---
+    A.add(lathe([(R, .07), (R + .014, .2), (R, .33)], 192), 'gold_engr')
+    A.add(lathe([(.955, 0), (.955, BT)], 128), 'gold_in')
+    A.add(lathe([(.955, 0), (1.03, 0), (1.05, .015), (1.058, .038), (1.047, .06), (1.012, .075), (.955, .075)], 192, closed=True), 'gold')
+    A.add(lathe([(.955, .325), (1.012, .325), (1.047, .34), (1.058, .365), (1.05, .39), (1.03, BT), (.955, BT)], 192, closed=True), 'gold')
+    A.add(beads([d(TAU * k / 120) * 1.062 + Vector((0, 0, .038)) for k in range(120)], .0125), 'gold')
+    A.add(beads([d(TAU * k / 120) * 1.062 + Vector((0, 0, .365)) for k in range(120)], .0125), 'gold')
+    # 帯の小さな宝石（赤い菱形と青い粒）と唐草
+    surf = lambda s, z: (d(s / R) * (R + .01) + Vector((0, 0, z)), d(s / R))
+    for k in range(24):
+        if k % 6 == 0:
+            continue
+        th = FRONT + k * TAU / 24
+        if k % 2:
+            jewel(A, d(th) * (R + .012) + Vector((0, 0, .2)), d(th), .032, .05, 'ruby', prongs=0, bezel=True, cut=4, rot=math.pi / 4 * 0)
+        else:
+            jewel(A, d(th) * (R + .012) + Vector((0, 0, .2)), d(th), .022, .022, 'sapphire', prongs=4)
+        for zz, sg in ((.13, 1), (.27, -1)):
+            c = (th + TAU / 48) * R
+            pts = c_spiral(c, zz, .03, 0 if sg > 0 else math.pi, 1.1, 16, sg)
+            A.add(surf_tube(surf, pts, .004, .006), 'gold')
+    # --- 赤いベルベット：帯の内側から立ち上がり、外へ大きく膨らんで頭頂へ丸く集まる ---
+    Rv, Zc, Hv, A0, NP = 1.0, .7, .72, -.55, 56
+    def vprof(a):
+        return Rv * max(.0005, math.cos(a)) ** .8, Zc + Hv * math.sin(a)
+    aa = [A0 + (math.pi / 2 - A0) * i / (NP - 1) for i in range(NP)]
     def vmod(th, j, r, z):
-        t = j / (NP - 1); f = math.sin(t * math.pi); s2 = math.sin(2 * (th - FRONT)) ** 2
-        fold = .024 * math.sin(36 * th + 3 * math.sin(5 * th)) * f * (1 - .6 * s2)
-        r2 = r * (1 + .12 * s2 * f - .02 * (1 - s2) * f) + fold * r
-        return r2, z + .05 * s2 * math.sin(t * math.pi) ** 1.5
-    A.add(lathe(prof, 200, mod=vmod), 'velvet')
-    # 4本のアーチ（中央の帯＋両側のレール＋紫の鋲）
-    for k in range(4):
-        th = FRONT + k * math.pi / 2; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
-        ctrl = [(1.035, .285)]
-        for i in range(1, 13):
-            a = i / 12 * math.pi / 2; t = a / (math.pi / 2)
-            r = vR(a) * (1 - .05 * math.sin(t * math.pi)); z = vZ(a)
-            nn = Vector((r, z - .24)).normalized()
-            ctrl.append((r + nn.x * .075, z + nn.y * .075))
-        ctrl[-1] = (0.0, ctrl[-1][1])
-        path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 12)
-        A.add(tube(path, .078, bres=4), 'gold')
+        a = aa[j]; puff = abs(math.sin(NA / 2 * (th - FRONT))) ** 1.4
+        fade = max(0.0, math.cos(max(0.0, a))) ** .6
+        crease = .014 * math.sin(3 * NA * (th - FRONT) + 2 * math.sin(5 * th)) * fade * puff
+        k = 1 + (-.12 + .13 * puff + crease) * fade
+        return r * k, z + .06 * puff * fade * max(0.0, math.sin(min(1.0, (a - A0) / (math.pi / 2 - A0)) * math.pi))
+    A.add(lathe([vprof(a) for a in aa], 256, mod=vmod), 'velvet')
+    A.add(lathe(loop(.915, .08, .06, 16), 192, closed=True,
+                mod=lambda th, j, r, z: (r + .01 * math.sin(28 * th) * (r - .855) / .06, z)), 'velvet')
+    # --- 8本のアーチ（ベルベットの谷に沿って頭頂で交わる） ---
+    a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .06
+    for k in range(NA):
+        th = FRONT + k * TAU / NA; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
+        ctrl = []
+        for i in range(15):
+            a = a_s + (math.pi / 2 - a_s) * i / 14
+            r, z = vprof(a); fade = max(0.0, math.cos(max(0.0, a))) ** .6; r *= 1 + .03 * fade
+            e = 1e-3; r2, z2 = vprof(a + e); n = Vector((z2 - z, -(r2 - r))).normalized()
+            ctrl.append((r + n.x * .065, z + n.y * .065))
+        ctrl[0] = (1.035, BT - .01); ctrl[-1] = (0.0, TOPZ)
+        path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 10)
+        A.add(tube(path, .058, bres=4), 'gold_satin')
         for sgn in (-1, 1):
-            A.add(tube([p + tv * (.088 * sgn) * min(1, p.xy.length * 4) for p in path], .026, bres=2), 'gold')
-        studs = resample(path, .085)[1:-1]
-        out = [p + (p - Vector((0, 0, .3))).normalized() * .074 for p in studs]
-        A.add(beads(out, .032, 12, 8), 'amethyst')
-    # 先端：百合紋（大4・小4）と小さな尖塔
+            A.add(tube([p + tv * (.07 * sgn) * min(1.0, p.xy.length * 3) for p in path[:-3]], .02, bres=2), 'gold')
+        studs = resample(path, .09)[1:-2]
+        out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * .064 for p in studs]
+        A.add(beads(out[0::2], .024, 12, 8), 'pearl')
+        A.add(beads(out[1::2], .026, 12, 8), 'amethyst')
+    # --- 帯の上の飾り（小さな百合紋の連なり） ---
     fl = catmull([(-.12, 0), (.12, 0), (.13, .035), (.17, .07), (.2, .13), (.18, .19), (.13, .2), (.1, .16), (.11, .12), (.08, .1),
                   (.05, .12), (.055, .2), (.04, .27), (0, .34), (-.04, .27), (-.055, .2), (-.05, .12),
-                  (-.08, .1), (-.11, .12), (-.1, .16), (-.13, .2), (-.18, .19), (-.2, .13), (-.17, .07), (-.13, .035)], 6, closed=True)
-    for k in range(8):
-        th = FRONT + k * math.pi / 4; big = k % 2 == 0; sc = 1.3 if big else 1.0
-        base = d(th) * 1.06 + Vector((0, 0, .298))
-        A.add(plate(fl, .016, .007, stand(base, th, sc)), 'gold')
-        Mx = stand(base, th, sc)
-        A.add(beads([Mx @ Vector((0, .355, 0))], .024 * sc), 'pearl')
-        A.add(beads([Mx @ Vector((x, .02, .02)) for x in (-.07, 0, .07)], .013 * sc), 'gold')
-        if big:
-            jewel(A, Mx @ Vector((0, .17, .02)), d(th), .05, .07, 'ruby', lift=.006, prongs=4)
-    for k in range(8):
-        th = FRONT + math.pi / 8 + k * math.pi / 4; base = d(th) * 1.058
-        sp = lathe([(.0005, .0), (.026, .0), (.018, .02), (.01, .07), (.005, .1), (.0005, .1)], 32)
-        sp.matrix_world = Matrix.Translation(base + Vector((0, 0, .29))); A.add(sp, 'gold')
-        A.add(beads([base + Vector((0, 0, .41))], .02), 'pearl')
-    # 正面の大きなルビーと台座
-    star = catmull([(0, -.25), (.05, -.14), (.1, -.1), (.17, -.06), (.21, 0), (.17, .06), (.1, .1), (.05, .14), (0, .27),
-                    (-.05, .14), (-.1, .1), (-.17, .06), (-.21, 0), (-.17, -.06), (-.1, -.1), (-.05, -.14)], 6, closed=True)
-    Mf = stand(d(FRONT) * 1.09 + Vector((0, 0, .2)), FRONT, 1.0)
-    A.add(plate(star, .02, .008, Mf), 'gold')
-    A.add(beads([Mf @ Vector((x, y, .03)) for x, y in ((0, -.22), (0, .24), (-.18, 0), (.18, 0))], .022), 'gold')
-    jewel(A, Mf @ Vector((0, 0, .028)), d(FRONT), .1, .145, 'ruby', lift=.016, prongs=8)
-    # 帯の宝石と唐草
-    surf = lambda s, z: (d(s / R) * R + Vector((0, 0, z)), d(s / R))
-    for k in range(8):
-        th = FRONT + k * math.pi / 4
-        if k:
-            jewel(A, d(th) * (R + .01) + Vector((0, 0, .15)), d(th), .058, .078, 'ruby')
-        jewel(A, d(th + math.pi / 8) * (R + .01) + Vector((0, 0, .15)), d(th + math.pi / 8), .03, .03, 'ruby', prongs=4)
-        for sgn in (-1, 1):
-            c = (th + math.pi / 16 * (1 if sgn > 0 else 3)) * R
-            pts, rad = s_scroll(c, .15, .15, .085)
-            if sgn < 0:
-                pts = [(2 * c - x, y) for x, y in pts]
-            A.add(surf_tube(surf, pts, .012, .0085, rad), 'gold')
-    # 頂上：宝珠と十字
-    A.add(lathe([(.0005, 1.215 + SH), (.08, 1.215 + SH), (.06, 1.235 + SH), (.07, 1.255 + SH), (.0005, 1.26 + SH)], 64), 'gold')
-    A.add(lathe([(max(.0005, .105 * math.sin(math.pi * i / 24)), 1.35 + SH - .105 * math.cos(math.pi * i / 24)) for i in range(25)], 64), 'gold_engr')
-    A.add(lathe(loop(.106, 1.35 + SH, .011, 10), 64, closed=True), 'gold')
-    mer = lathe(loop(.106, 0, .011, 10), 64, closed=True)
-    mer.matrix_world = Matrix.Translation((0, 0, 1.35 + SH)) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Rotation(FRONT, 4, 'X'); A.add(mer, 'gold')
-    cross = [(-.022, .022), (-.06, .13), (.06, .13), (.022, .022), (.13, .06), (.13, -.06), (.022, -.022), (.06, -.15), (-.06, -.15), (-.022, -.022), (-.13, -.06), (-.13, .06)]
-    Mc = stand(Vector((0, 0, 1.62 + SH)), FRONT, 1.0)
-    A.add(plate(cross, .02, .008, Mc), 'gold')
+                  (-.08, .1), (-.11, .12), (-.1, .16), (-.13, .2), (-.18, .19), (-.2, .13), (-.17, .07), (-.13, .035)], 4, closed=True)
+    for k in range(16):
+        th = FRONT + (k + .5) * TAU / 16
+        Mx = stand(d(th) * 1.035 + Vector((0, 0, BT - .01)), th, .55)
+        A.add(plate(fl, .02, .012, Mx), 'gold_satin')
+        if k % 2 == 0:
+            jewel(A, Mx @ Vector((0, .17, .03)), d(th), .018, .026, 'ruby', lift=.003, prongs=0)
+        A.add(beads([Mx @ Vector((0, .355, 0))], .014), 'gold')
+    for k in range(1, NA, 2):
+        th = FRONT + k * TAU / NA
+        Mx = stand(d(th) * 1.05 + Vector((0, 0, BT - .03)), th, .72)
+        A.add(plate(fl, .022, .012, Mx), 'gold_satin')
+        jewel(A, Mx @ Vector((0, .16, .03)), d(th), .026, .036, 'ruby', lift=.003, prongs=4)
+    # --- 四方の大きな紅玉（正面がいちばん大きい、細長い六角カット） ---
+    star = catmull([(0, -.27), (.05, -.15), (.1, -.1), (.18, -.06), (.22, 0), (.18, .06), (.1, .1), (.05, .15), (0, .29),
+                    (-.05, .15), (-.1, .1), (-.18, .06), (-.22, 0), (-.18, -.06), (-.1, -.1), (-.05, -.15)], 6, closed=True)
+    for k in range(4):
+        th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.0 if big else .8
+        Mf = stand(d(th) * 1.075 + Vector((0, 0, .24)), th, sc)
+        A.add(plate(star, .024, .012, Mf), 'gold_satin')
+        A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
+        A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
+        w, h = (.105, .165) if big else (.08, .125)
+        jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'ruby', lift=.022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
+    # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---
+    A.add(lathe([(max(.0005, .09 * math.sin(math.pi * i / 20)), TOPZ - .09 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
+    z0 = TOPZ + .08
+    A.add(lathe([(.0005, z0), (.07, z0), (.052, z0 + .03), (.058, z0 + .06), (.078, z0 + .09), (.062, z0 + .12), (.046, z0 + .15), (.062, z0 + .18), (.07, z0 + .2), (.0005, z0 + .205)], 64), 'gold_engr')
+    for k in range(4):
+        th = FRONT + k * math.pi / 2
+        jewel(A, d(th) * .075 + Vector((0, 0, z0 + .09)), d(th), .022, .03, 'sapphire' if k % 2 else 'ruby', lift=.003, prongs=0)
+    cross = [(-.025, .025), (-.06, .14), (.06, .14), (.025, .025), (.14, .06), (.14, -.06), (.025, -.025), (.065, -.17), (-.065, -.17), (-.025, -.025), (-.14, -.06), (-.14, .06)]
+    Mc = stand(Vector((0, 0, z0 + .205 + .17)), FRONT, 1.0)
+    A.add(plate(cross, .03, .012, Mc), 'gold_satin')
     for sgn in (1, -1):
-        jewel(A, Mc @ Vector((0, 0, .028 * sgn)), d(FRONT) * sgn, .026, .026, 'ruby', lift=.002, prongs=4)
-    A.add(beads([Mc @ Vector(p) for p in ((0, .15, 0), (.15, 0, 0), (-.15, 0, 0))], .02), 'pearl')
+        jewel(A, Mc @ Vector((0, 0, .04 * sgn)), d(FRONT) * sgn, .03, .03, 'ruby', lift=.002, prongs=4)
+    A.add(beads([Mc @ Vector(p) for p in ((0, .16, 0), (.16, 0, 0), (-.16, 0, 0))], .024), 'gold')
     return A.finish()
 
 # ====================== 聖杯 ======================
