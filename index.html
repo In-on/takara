@@ -181,25 +181,15 @@ const T=[
  {id:'crystal',name:'星晶のクリスタル',rar:3,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
  {id:'diamond',name:'蒼天のダイヤモンド',rar:4,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'},
  {id:'diamond_red',name:'紅炎のダイヤモンド',rar:4,w:5,desc:'夕焼けの炎を閉じ込めた大粒のダイヤモンド。蒼天のダイヤと対になる幻の宝石。'},
- {id:'coin_ship',name:'帆船の銅貨',rar:1,w:22,desc:'大海原を渡った帆船が刻まれた古い銅貨。港町でよく使われていた。'},
- {id:'coin_lion',name:'獅子の金貨',rar:2,w:14,desc:'王冠をいただく獅子の金貨。勇気ある者の手にだけ渡ると伝わる。'},
- {id:'coin_horse',name:'駿馬の銀貨',rar:1,w:20,desc:'駆ける駿馬を刻んだ銀貨。持ち主の足取りを軽くするという。'},
- {id:'coin_compass',name:'羅針の金貨',rar:2,w:14,desc:'羅針盤の星を刻んだ金貨。迷ったときに進む道を示してくれる。'},
- {id:'coin_sun',name:'太陽の古金貨',rar:2,w:14,desc:'微笑む太陽を刻んだ古い金貨。朝日にかざすと温かく光る。'},
- {id:'coin_dragon',name:'竜の古銭',rar:3,w:8,desc:'身をくねらせる竜を刻んだ古銭。竜の宝の山から出てきたという。'},
- {id:'ring',name:'紅玉の指輪',rar:3,w:8,desc:'大粒の紅玉をいただく黄金の指輪。はめると勇気が湧いてくる。'},
- {id:'necklace',name:'蒼玉の首飾り',rar:3,w:8,desc:'しずく形の蒼玉を下げた黄金の首飾り。海の女王の形見と伝わる。'},
- {id:'dagger',name:'紫晶の短剣',rar:3,w:7,desc:'紫水晶をはめた鍔と、淡く光る刃をもつ儀式の短剣。'},
  {id:'key_gold',name:'黄金の鍵',rar:2,w:12,desc:'蒼玉をはめた黄金の鍵。どこかの宝物庫の扉を開けるらしい。'},
  {id:'key_silver',name:'白銀の鍵',rar:2,w:12,desc:'紅玉をはめた白銀の鍵。月夜にだけ開く扉の鍵だという。'},
  {id:'key_helm',name:'舵輪の鍵',rar:2,w:12,desc:'船の舵輪をかたどった鍵。沈んだ海賊船の船長室を開ける。'},
- {id:'key_rhombus',name:'菱紋の鍵',rar:2,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'},
- {id:'padlock',name:'黄金の錠前',rar:3,w:8,desc:'紅玉と唐草で飾られた黄金の錠前。開ける鍵はまだ見つかっていない。'}];
+ {id:'key_rhombus',name:'菱紋の鍵',rar:2,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'}];
 const KEY='tekuteku-v1';
 const DEF={total:0,today:0,day:'',bank:0,chests:0,opened:0,col:{},interval:1000,sens:5,sel:null};
 let S={...DEF,col:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{}}catch(e){}
-const unlockAll=()=>{for(const t of T)if(!S.col[t.id])S.col[t.id]=1;if(!S.sel)S.sel='crown'};
+const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];for(const t of T)if(!S.col[t.id])S.col[t.id]=1;if(!T.some(t=>t.id===S.sel))S.sel='crown'};
 unlockAll();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -578,7 +568,7 @@ const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THRE
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','coin_ship','coin_lion','coin_horse','coin_compass','coin_sun','coin_dragon','ring','necklace','dagger','key_gold','key_silver','key_helm','key_rhombus','padlock'];
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus'];
 const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25,WF[k]||.8)}
 const chest=buildChest();chest.scale.setScalar(1.15);chest.position.y=-.6;scene.add(chest);
@@ -629,7 +619,7 @@ function unview(){stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.t
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set4c',g=>{
+new GLTFLoader().load('treasures.gltf.json?v=set5b',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */

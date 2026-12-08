@@ -299,7 +299,7 @@ def crown():
     A.add(lathe(loop(.915, .08, .06, 16), 192, closed=True,
                 mod=lambda th, j, r, z: (r + .01 * math.sin(28 * th) * (r - .855) / .06, z)), 'velvet')
     # --- 8本のアーチ（ベルベットの谷に沿って頭頂で交わる） ---
-    LIFT = .24  # アーチをベルベットから浮かせる高さ（肩で大きく離れ、頂点でベルベットに戻る）
+    LIFT = .28  # アーチをベルベットから浮かせる高さ（肩で大きく離れ、頂点でベルベットに戻る）
     a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .065
     for k in range(NA):
         th = FRONT + k * TAU / NA; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
@@ -308,9 +308,10 @@ def crown():
             t = i / 14; a = a_s + (math.pi / 2 - a_s) * t
             r, z = vprof(a); fade = max(0.0, math.cos(max(0.0, a))) ** .6; r *= 1 + .03 * fade
             e = 1e-3; r2, z2 = vprof(a + e); n = Vector((z2 - z, -(r2 - r))).normalized()
-            dip = math.cos(min(1.0, max(0.0, (t - .55) / .45)) * math.pi / 2) ** .8
-            off = .065 + LIFT * math.sin(t * math.pi / 2) ** 1.6 * dip
-            ctrl.append((r + n.x * off, z + n.y * off))
+            dip = math.cos(min(1.0, max(0.0, (t - .62) / .38)) * math.pi / 2) ** .7
+            off = .065 + LIFT * math.sin(t * math.pi / 2) ** 1.2 * dip
+            wide = .16 * math.sin(math.pi * min(1.0, t / .8)) ** .7  # 外側へ大きく開く
+            ctrl.append((r + n.x * off + wide, z + n.y * off))
         ctrl[0] = (1.035, BT - .01); ctrl[-1] = (0.0, TOPZ)
         path = catmull([dv * r + Vector((0, 0, z)) for r, z in ctrl], 10)
         A.add(tube(path, .058, bres=4), 'gold_satin')
@@ -419,7 +420,7 @@ def chalice():
     cal = [(.1, .96), (.16, .99), (.24, 1.04), (.31, 1.09), (.36, 1.14), (.37, 1.17), (.33, 1.19)]
     A.add(lathe(cal, 144, mod=lambda th, j, r, z: (r * (1 + .1 * (abs(math.cos(6 * (th - FRONT))) ** .6 - .4) * math.sin(j / 6 * math.pi)), z)), 'gold')
     # 柄と節（ノブ）
-    stem = [(.2, .38), (.12, .41), (.11, .44), (.135, .46), (.11, .48), (.1, .52), (.12, .55), (.17, .58), (.21, .62), (.222, .65), (.21, .68),
+    stem = [(.16, .38), (.12, .41), (.11, .44), (.135, .46), (.11, .48), (.1, .52), (.12, .55), (.17, .58), (.21, .62), (.222, .65), (.21, .68),
             (.17, .72), (.12, .75), (.1, .78), (.11, .82), (.13, .84), (.11, .86), (.095, .9), (.105, .97)]
     A.add(lathe(stem, 160, mod=lambda th, j, r, z: (r * (1 + (.07 * math.cos(6 * (th - FRONT)) if 7 <= j <= 11 else 0)), z)), 'gold_engr')
     for k in range(6):
@@ -427,7 +428,12 @@ def chalice():
         jewel(A, d(th) * .2 + Vector((0, 0, .65)), d(th), .028, .034, 'sapphire', prongs=4)
     A.add(lathe(loop(.135, .46, .014, 10), 96, closed=True), 'gold')
     A.add(lathe(loop(.13, .84, .014, 10), 96, closed=True), 'gold')
-    # 台座
+    # 台座（全体を小さめに：半径×0.78）
+    A0 = A
+    class Small:
+        def add(self, ob, m):
+            ob.data.transform(Matrix.Diagonal((.78, .78, 1, 1)) @ ob.matrix_world); ob.matrix_world = Matrix.Identity(4); A0.add(ob, m)
+    A = Small()
     FOOT = [(.2, .38), (.27, .33), (.36, .26), (.46, .2), (.56, .15), (.64, .12)]
     A.add(lathe(FOOT, 192), 'gold_engr')
     A.add(lathe([(.0005, 0), (.72, 0), (.737, .02), (.733, .05), (.712, .07), (.69, .09), (.665, .112), (.63, .13)], 144), 'gold')
@@ -450,7 +456,7 @@ def chalice():
                 t = i / 18; a = th + sgn * (.13 + .27 * t); rr = .47 + .05 * math.sin(t * math.pi * 2)
                 arc.append(d(a) * rr + Vector((0, 0, zf(rr) + .01)))
             A.add(tube(arc, .007, [.6 + .4 * math.sin(math.pi * i / 18) for i in range(19)], bres=1), 'gold')
-    return A.finish()
+    return A0.finish()
 
 # ====================== 魔法ランプ ======================
 def lamp():
@@ -1024,8 +1030,10 @@ def key_item(name, metal, bow):
     shaft = [(.0005, 0), (.055, 0), (.068, .025), (.06, .05), (.048, .07), (.046, .5), (.06, .52), (.068, .56), (.06, .6), (.046, .62), (.046, 1.18),
              (.064, 1.21), (.08, 1.25), (.064, 1.29), (.056, 1.31), (.056, 1.38), (.075, 1.41), (.085, 1.46), (.07, 1.5), (.05, 1.54)]
     A.add(lathe(shaft, 48), satin)
-    bit = [(.04, .1), (.36, .1), (.36, .19), (.27, .19), (.27, .25), (.36, .25), (.36, .44), (.22, .44), (.22, .35), (.13, .35), (.13, .44), (.04, .44)]
-    A.add(plate(bit, .035, .012, stand(Vector((0, 0, 0)), -math.pi / 2)), satin)
+    # 先端の歯：上下2枚に分かれたかたち（間にすき間）
+    for z0, z1 in ((.08, .22), (.31, .45)):
+        tooth = [(.03, z0), (.3, z0), (.3, z0 + .045), (.35, z0 + .045), (.35, z1 - .045), (.3, z1 - .045), (.3, z1), (.03, z1)]
+        A.add(plate(tooth, .04, .012, stand(Vector((0, 0, 0)), -math.pi / 2)), satin)
     bow(A, satin, Vector((0, 0, 1.78)))
     return A.finish()
 
@@ -1100,9 +1108,8 @@ def coins():
             coin('coin_compass', 'gold', em_compass, 4), coin('coin_sun', 'bronze', em_sun, 5), coin('coin_dragon', 'bronze', em_dragon, 6)]
 
 def wave3():
-    return coins() + [ring_item(), necklace(), dagger(),
-                      key_item('key_gold', 'gold', bow_quatrefoil('sapphire')), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
-                      key_item('key_helm', 'gold', bow_helm), key_item('key_rhombus', 'silver', bow_rhombus), padlock()]
+    return [key_item('key_gold', 'gold', bow_quatrefoil('sapphire')), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
+            key_item('key_helm', 'gold', bow_helm), key_item('key_rhombus', 'silver', bow_rhombus)]
 
 roots = [crown(), chalice(), lamp(), book(), crystal(), telescope(), hourglass(), diamond()] + wave3()
 keep = set()
