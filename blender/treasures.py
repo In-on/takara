@@ -34,7 +34,13 @@ M = {k: get_mat(k, *v) for k, v in {
     'velvet': ((.35, 0, .03), 0, .9), 'ruby': ((.7, 0, .05), 0, 0), 'sapphire': ((0, .05, .6), 0, 0),
     'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1), 'gold_satin': ((1, .72, .3), 1, .35),
     'leather': ((.35, .18, .1), 0, .6), 'paper': ((.9, .84, .7), 0, .8), 'glass': ((.9, .95, 1), 0, 0), 'sand': ((.85, .72, .5), 0, .9),
-    'crystal': ((.5, .4, 1), 0, 0), 'crystal_core': ((.6, .3, 1), 0, .4), 'lens': ((.1, .2, .8), 0, 0), 'diamond': ((.3, .5, 1), 0, 0)}.items()}
+    'crystal': ((.5, .4, 1), 0, 0), 'crystal_core': ((.6, .3, 1), 0, .4), 'lens': ((.1, .2, .8), 0, 0), 'diamond': ((.3, .5, 1), 0, 0),
+    'silver': ((.85, .86, .9), 1, .2), 'silver_engr': ((.8, .82, .86), 1, .3), 'silver_satin': ((.85, .86, .9), 1, .35),
+    'bronze_engr': ((.7, .45, .25), 1, .35), 'bronze_satin': ((.75, .5, .3), 1, .4), 'blade': ((.8, .78, 1), 1, .15), 'blade_dark': ((.4, .4, .5), 1, .3),
+    'enamel': ((.2, .4, .8), 0, .3), 'iron': ((.1, .08, .07), .6, .6), 'gem_white': ((1, 1, 1), 0, 0), 'ruby_big': ((.8, .05, .1), 0, 0),
+    'sapphire_big': ((.05, .15, .8), 0, 0),
+    'gold_field': ((1, .72, .3), 1, .3), 'silver_field': ((.85, .86, .9), 1, .3), 'bronze_field': ((.75, .5, .3), 1, .35),
+    'gold_relief': ((1, .72, .3), 1, .15), 'silver_relief': ((.85, .86, .9), 1, .15), 'bronze_relief': ((.75, .5, .3), 1, .2)}.items()}
 
 # ---------- 基本ヘルパー ----------
 def link(ob):
@@ -761,7 +767,344 @@ def diamond():
     g = gem_mesh(1.0, 1.0, 16); A.add(g, 'diamond')
     return A.finish()
 
-roots = [crown(), chalice(), lamp(), book(), crystal(), telescope(), hourglass(), diamond()]
+# ====================== 第3弾：コイン・装身具・鍵 ======================
+import random
+
+def flat(ob, z0, s):
+    ob.data.transform(Matrix.Translation((0, 0, z0)) @ Matrix.Diagonal((1, 1, s, 1)) @ Matrix.Translation((0, 0, -z0)))
+    return ob
+
+def blob(c, rx, ry, rz, rot=0.0, z0=0.0):
+    b = beads([Vector((0, 0, 0))], 1.0, 24, 14)
+    b.data.transform(Matrix.Translation((c[0], c[1], z0)) @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((rx, ry, rz, 1)))
+    return b
+
+def ftube(pts, r, z0, radii=None, sq=.55):
+    """浮き彫り用の平たいチューブ（コインの面に沿う）"""
+    ob = tube([Vector((x, y, z0)) for x, y in pts], r, radii, bres=2)
+    return flat(ob, z0, sq)
+
+def ridge_point(ang, r0, r, w, h, z0):
+    d = Vector((math.cos(ang), math.sin(ang), 0)); pp = Vector((-d.y, d.x, 0))
+    C = d * r0 + Vector((0, 0, z0 + h)); L = d * r0 + pp * w + Vector((0, 0, z0)); R = d * r0 - pp * w + Vector((0, 0, z0)); T = d * r + Vector((0, 0, z0))
+    return clean(mk([L, T, C, R], [(0, 1, 2), (1, 3, 2), (0, 3, 1)], smooth=False), recalc=True)
+
+def coin(name, metal, emblem, seed):
+    A = Acc(name); TH = .075; rnd = random.Random(seed)
+    body, satin, relief = metal + '_field', metal + '_relief', metal + '_relief'
+    prof = [(.0005, TH - .012), (.78, TH - .012), (.8, TH - .004), (.835, TH + .028), (.965, TH + .03), (.995, TH + .012), (1.0, 0),
+            (.995, -TH - .012), (.965, -TH - .03), (.835, -TH - .028), (.8, -TH + .004), (.78, -TH + .012), (.0005, -TH + .012)]
+    A.add(lathe(prof, 160, mod=lambda th, j, r, z: (r * (1 + .012 * math.sin(5 * th + seed) + .007 * math.sin(11 * th + 2 * seed)), z)), body)
+    for sz in (1, -1):
+        zf = sz * (TH - .012)
+        A.add(beads([Vector((.775 * math.cos(TAU * k / 72), .775 * math.sin(TAU * k / 72), zf)) for k in range(72)], .011), satin)
+        A.add(tube([Vector((.585 * math.cos(TAU * k / 96), .585 * math.sin(TAU * k / 96), zf + sz * .004)) for k in range(96)], .011, cyclic=True, bres=1), satin)
+        # 古代文字の帯
+        for g in range(24):
+            a = TAU * (g + .5) / 24; dvec = Vector((math.cos(a), math.sin(a), 0)); tv = Vector((-dvec.y, dvec.x, 0)); c = dvec * .68
+            if g % 6 == 0:
+                A.add(blob(c, .022, .022, .018, z0=zf), satin); continue
+            for _ in range(rnd.randint(2, 3)):
+                u0, v0, u1, v1 = [rnd.uniform(-.03, .03) for _ in range(4)]
+                pts = [c + tv * u0 + dvec * v0, c + tv * u1 + dvec * v1]
+                A.add(flat(tube([p + Vector((0, 0, zf)) for p in pts], .008, bres=1), zf, .6), satin)
+    zf = TH - .012
+    class Big:  # 浮き彫りを大きく・高く
+        def add(self, ob, m):
+            ob.data.transform(Matrix.Translation((0, 0, zf)) @ Matrix.Diagonal((1.12, 1.12, 1.9, 1)) @ Matrix.Translation((0, 0, -zf))); A.add(ob, m)
+    emblem(Big(), relief, zf)
+    # 裏面：八芒星の紋
+    zb = -(TH - .012)
+    for k in range(8):
+        ob = ridge_point(TAU * k / 8, 0, .4 if k % 2 == 0 else .26, .06, .05, 0)
+        ob.data.transform(Matrix.Translation((0, 0, zb)) @ Matrix.Diagonal((1, 1, -1, 1))); A.add(ob, relief)
+    A.add(blob((0, 0), .05, .05, .03, z0=zb), relief)
+    root = A.finish(); root.rotation_euler = (math.pi / 2, 0, 0)
+    return root
+
+def em_compass(A, m, z0):
+    for k in range(8):
+        big = k % 2 == 0
+        A.add(ridge_point(TAU * k / 8 + math.pi / 2, 0, .53 if big else .34, .09 if big else .065, .085 if big else .06, z0), m)
+    A.add(tube([Vector((.3 * math.cos(TAU * k / 64), .3 * math.sin(TAU * k / 64), z0 + .006)) for k in range(64)], .012, cyclic=True, bres=1), m)
+    A.add(blob((0, 0), .055, .055, .1, z0=z0), m)
+    for k in range(16):
+        a = TAU * (k + .5) / 16
+        A.add(blob((math.cos(a) * .47, math.sin(a) * .47), .014, .014, .012, z0=z0), m)
+
+def em_sun(A, m, z0):
+    for k in range(12):
+        a = TAU * k / 12 + math.pi / 2
+        A.add(ridge_point(a, .17, .55 if k % 2 == 0 else .46, .05, .05, z0), m)
+        b = a + TAU / 24; pts = []
+        for i in range(12):
+            t = i / 11; rr = .2 + .3 * t
+            pts.append((math.cos(b) * rr + math.cos(b + math.pi / 2) * .025 * math.sin(t * 9), math.sin(b) * rr + math.sin(b + math.pi / 2) * .025 * math.sin(t * 9)))
+        A.add(ftube(pts, .02, z0, [1 - .7 * i / 11 for i in range(12)]), m)
+    A.add(lathe([(.0005, z0 + .1), (.08, z0 + .095), (.15, z0 + .07), (.2, z0 + .03), (.215, z0)], 64), m)
+    hz = z0 + .085
+    for sx in (-1, 1):
+        A.add(blob((sx * .065, .045), .03, .016, .02, z0=hz), m)
+        A.add(blob((sx * .1, -.03), .025, .022, .012, z0=hz - .02), m)
+        A.add(flat(tube([Vector((sx * .1, .085, hz + .01)), Vector((sx * .04, .09, hz + .015))], .008, bres=1), hz, .6), m)
+    A.add(flat(tube([Vector((0, .04, hz + .02)), Vector((0, -.04, hz + .028))], .016, bres=1), hz, .7), m)
+    A.add(flat(tube([Vector((.06 * math.cos(a), -.08 + .025 * math.sin(a), hz)) for a in [math.pi + .5 + i * .22 for i in range(10)]], .011, bres=1), hz, .7), m)
+
+def em_ship(A, m, z0):
+    hull = [(-.5, .02), (-.4, -.17), (.33, -.17), (.48, -.03), (.56, .06), (.4, .0), (-.38, .0), (-.55, .1)]
+    A.add(plate([(q.x, q.y) for q in catmull([Vector(v) for v in hull], 3, closed=True)], .018, .018, Matrix.Translation((0, 0, z0 + .018))), m)
+    for y in (-.06, -.11):
+        A.add(ftube([(-.42, y), (.0, y - .01), (.4, y + .01)], .008, z0 + .04), m)
+    for mx, top in ((-.22, .5), (.03, .6), (.27, .45)):
+        A.add(ftube([(mx, 0), (mx, top)], .011, z0 + .03), m)
+        for y0, y1, wd in ((.07, top * .44, .095), (top * .52, top * .86, .075)):
+            ym = (y0 + y1) / 2
+            sail = [(mx - wd, y0), (mx, y0 + .025), (mx + wd, y0), (mx + wd * 1.15, ym), (mx + wd, y1), (mx, y1 + .02), (mx - wd, y1), (mx - wd * .85, ym)]
+            ob = plate([(q.x, q.y) for q in catmull([Vector(v) for v in sail], 3, closed=True)], .01, .01, Matrix.Translation((0, 0, z0 + .03)))
+            A.add(ob, m)
+            A.add(ftube([(mx - wd * 1.1, y1 + .01), (mx + wd * 1.1, y1 + .01)], .008, z0 + .03), m)
+        A.add(plate([(mx, top), (mx + .09, top - .025), (mx, top - .05)], .006, .004, Matrix.Translation((0, 0, z0 + .02))), m)
+    A.add(ftube([(.45, .04), (.62, .16)], .009, z0 + .03), m)
+    for j, y in enumerate((-.24, -.31, -.38)):
+        pts = [(x, y + .025 * math.sin(x * 14 + j)) for x in [-.5 + i * .05 for i in range(21)]]
+        A.add(ftube(pts, .012, z0), m)
+
+def em_lion(A, m, z0):
+    A.add(flat(blob((.0, -.02), .13, .24, .1, -.35, z0), z0, 1), m)
+    A.add(blob((.07, .13), .12, .12, .09, z0=z0), m)
+    A.add(blob((.08, .27), .17, .16, .08, z0=z0), m)
+    for k in range(14):
+        a = TAU * k / 14
+        A.add(blob((.08 + .15 * math.cos(a), .27 + .14 * math.sin(a)), .045, .045, .06, z0=z0), m)
+    A.add(blob((.15, .28), .09, .085, .12, z0=z0), m)
+    A.add(blob((.23, .25), .055, .045, .1, z0=z0), m)
+    for leg in ([(-.03, -.2), (-.07, -.33), (-.03, -.44), (.07, -.46)], [(.05, -.17), (.13, -.29), (.11, -.41), (.19, -.45)],
+                [(.12, .07), (.24, .05), (.32, .13), (.38, .11)], [(.12, .15), (.23, .23), (.31, .33), (.37, .3)]):
+        A.add(ftube(leg, .045, z0, [1, 1, .85, .75]), m)
+    tail = [(-.09, -.22), (-.25, -.3), (-.34, -.18), (-.3, -.02), (-.35, .1), (-.3, .18)]
+    A.add(ftube([(q.x, q.y) for q in catmull([Vector(v) for v in tail], 4)], .018, z0), m)
+    A.add(blob((-.3, .2), .04, .05, .05, z0=z0), m)
+    crown = [(-.08, 0), (.08, 0), (.09, .07), (.05, .035), (.03, .09), (0, .05), (-.03, .09), (-.05, .035), (-.09, .07)]
+    A.add(plate(crown, .01, .01, Matrix.Translation((.11, .4, z0 + .1))), m)
+
+def em_horse(A, m, z0):
+    A.add(blob((-.02, -.02), .25, .12, .1, .45, z0), m)
+    A.add(blob((.13, .1), .11, .11, .09, z0=z0), m)
+    A.add(ftube([(.12, .1), (.19, .24), (.24, .33)], .075, z0, [1, .85, .75]), m)
+    A.add(blob((.3, .34), .11, .055, .08, -.6, z0), m)
+    A.add(blob((.36, .27), .04, .035, .06, z0=z0), m)
+    A.add(ftube([(.24, .4), (.25, .47)], .016, z0, [1, .4]), m)
+    A.add(ftube([(.06, .18), (.11, .3), (.17, .41), (.22, .44)], .028, z0), m)
+    for leg in ([(.17, .03), (.28, .0), (.31, .1)], [(.13, .0), (.24, -.09), (.31, -.05)],
+                [(-.15, -.1), (-.18, -.25), (-.13, -.42)], [(-.06, -.1), (-.02, -.26), (-.07, -.42)]):
+        A.add(ftube(leg, .036, z0, [1, .9, .8]), m)
+    A.add(ftube([(q.x, q.y) for q in catmull([Vector(v) for v in [(-.24, .06), (-.34, .02), (-.4, -.1), (-.36, -.24)]], 4)], .032, z0), m)
+
+def em_dragon(A, m, z0):
+    path = [(.24, .28), (.08, .2), (-.12, .24), (-.27, .1), (-.18, -.06), (.06, -.04), (.24, -.16), (.18, -.33), (-.06, -.38), (-.26, -.3)]
+    P = catmull([Vector(v) for v in path], 6); n = len(P)
+    A.add(ftube([(q.x, q.y) for q in P], .075, z0, [max(.15, 1 - .9 * i / (n - 1)) for i in range(n)], .6), m)
+    A.add(beads([Vector((q.x, q.y + .06 * (1 - i / n), z0 + .03)) for i, q in enumerate(P[::4])], .016), m)
+    A.add(blob((.31, .3), .11, .065, .09, .3, z0), m)
+    A.add(blob((.38, .25), .06, .03, .06, -.3, z0), m)
+    for h in ([(.27, .35), (.2, .44), (.24, .5)], [(.32, .36), (.33, .46), (.38, .5)]):
+        A.add(ftube(h, .016, z0, [1, .6, .3]), m)
+    wing = [(-.05, .28), (-.02, .5), (-.1, .44), (-.14, .54), (-.2, .43), (-.27, .48), (-.28, .32)]
+    A.add(plate([(q.x, q.y) for q in catmull([Vector(v) for v in wing], 3, closed=True)], .012, .012, Matrix.Translation((0, 0, z0 + .02))), m)
+    for leg in ([(.02, .2), (.05, .08), (.12, .06)], [(.1, -.06), (.16, -.2), (.25, -.22)], [(-.2, -.02), (-.3, -.14), (-.24, -.2)]):
+        A.add(ftube(leg, .026, z0), m)
+
+# ---------- 指輪 ----------
+def ring_item():
+    A = Acc('ring')
+    sec = [(.8, -.14), (.86, -.17), (.93, -.15), (.96, -.08), (.965, .0), (.96, .08), (.93, .15), (.86, .17), (.8, .14), (.79, 0)]
+    def wid(th, j, r, z):
+        k = 1 + .55 * max(0.0, math.sin(th)) ** 3
+        return r + .04 * max(0.0, math.sin(th)) ** 4, z * k
+    band = lathe([(q.x, q.y) for q in catmull([Vector(v) for v in sec], 3, closed=True)], 160, mod=wid, closed=True)
+    band.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X')); A.add(band, 'gold_engr')
+    for sx in (-1, 1):
+        for a in (.62, .48):
+            p = Vector((sx * math.cos(a) * .99, 0, math.sin(a) * .99))
+            jewel(A, p, p.normalized(), .03, .03, 'gem_white', prongs=4)
+    A.add(lathe([(.0005, .9), (.14, .9), (.2, .96), (.27, 1.04), (.3, 1.1), (.29, 1.14), (.25, 1.15), (.0005, 1.15)], 96), 'gold')
+    A.add(beads([Vector((.29 * math.cos(TAU * k / 28), .24 * math.sin(TAU * k / 28), 1.1)) for k in range(28)], .014), 'gold')
+    g = gem_mesh(.32, .26, 16); g.data.transform(Matrix.Translation((0, 0, 1.2))); A.add(g, 'ruby_big')
+    for k in range(4):
+        a = TAU * k / 4 + math.pi / 4; c, s = math.cos(a), math.sin(a)
+        A.add(tube([Vector((c * .26, s * .21, 1.0)), Vector((c * .33, s * .27, 1.15)), Vector((c * .3, s * .24, 1.27)), Vector((c * .24, s * .19, 1.3))], .022, bres=2), 'gold')
+    root = A.finish(); root.rotation_euler = (.75, 0, .5)
+    return root
+
+# ---------- 首飾り ----------
+def pear_gem(w, h, n=24):
+    s = min(w, h); ch = .3 * s; pv = .8 * s
+    def ring(sc, z, off):
+        out = []
+        for k in range(n):
+            t = TAU * (k + off) / n
+            x = w * math.sin(t) * ((1 - math.cos(t)) / 2) ** .55; y = -h * math.cos(t) * .9 + h * .1
+            out.append((x * sc, y * sc, z))
+        return out
+    R = [ring(.6, ch, 0), ring(.85, ch * .5, .5), ring(1, 0, 0), ring(.5, -pv * .55, .5)]
+    V = []; idx = []
+    for rg in R:
+        idx.append(list(range(len(V), len(V) + n))); V += rg
+    cul = len(V); V.append((0, h * .05, -pv)); F = [tuple(idx[0])]
+    def zig(A_, B_):
+        for k in range(n):
+            F.append((A_[k], A_[(k + 1) % n], B_[k])); F.append((B_[k], A_[(k + 1) % n], B_[(k + 1) % n]))
+    zig(idx[0], idx[1]); zig(idx[2], idx[1]); zig(idx[2], idx[3])
+    for k in range(n):
+        F.append((idx[3][k], idx[3][(k + 1) % n], cul))
+    return clean(mk(V, F, smooth=False), recalc=True)
+
+def necklace():
+    A = Acc('necklace')
+    loopP = []
+    for i in range(400):
+        a = -math.pi / 2 + TAU * i / 400
+        loopP.append(Vector((.95 * math.cos(a), 0, .55 + .72 * math.sin(a))))
+    links = resample(loopP + [loopP[0]], .1)
+    for i, p in enumerate(links[:-1]):
+        if abs(p.x) < .1 and p.z < 0:
+            continue
+        q = links[i + 1]; tg = (q - p).normalized(); c = (p + q) / 2
+        up = Vector((0, 1, 0)) if i % 2 == 0 else tg.cross(Vector((0, 1, 0))).normalized()
+        side = tg.cross(up).normalized()
+        pts = [c + tg * .062 * math.cos(TAU * k / 20) + up * .036 * math.sin(TAU * k / 20) for k in range(20)]
+        A.add(tube(pts, .013, cyclic=True, bres=1), 'gold')
+    # ペンダント
+    top = Vector((0, 0, -.2))
+    A.add(tube([top + Vector((.05 * math.cos(TAU * k / 20), 0, .05 * math.sin(TAU * k / 20))) for k in range(20)], .016, cyclic=True, bres=1), 'gold')
+    jewel(A, Vector((0, -.02, -.33)), Vector((0, -1, 0)), .04, .055, 'sapphire', prongs=0)
+    A.add(plate([(q.x, q.y) for q in catmull([Vector(v) for v in [(0, .07), (.06, 0), (0, -.07), (-.06, 0)]], 3, closed=True)], .012, .008, stand(Vector((0, 0, -.33)), -math.pi / 2)), 'gold_satin')
+    PC = Vector((0, 0, -.72)); FR = -math.pi / 2
+    frame_o = []
+    for k in range(48):
+        t = TAU * k / 48; x = .3 * math.sin(t) * ((1 - math.cos(t)) / 2) ** .55; y = .38 * math.cos(t) * .9 + .38 * .1 * -1
+        frame_o.append((x, y))
+    A.add(plate([(x * 1.18, y * 1.13) for x, y in frame_o], .03, .015, stand(PC + Vector((0, .02, 0)), FR)), 'gold_engr')
+    A.add(tube([PC + Vector((x * 1.08, -.045, y * 1.05)) for x, y in frame_o], .014, cyclic=True, bres=1), 'gold')
+    A.add(beads([PC + Vector((x * 1.2, -.035, y * 1.15)) for x, y in frame_o[::4]], .014), 'gold')
+    g = pear_gem(.27, .34); g.data.transform(frame(PC + Vector((0, -.06, 0)), Vector((0, -1, 0))) @ Matrix.Rotation(math.pi, 4, 'Z')); A.add(g, 'sapphire_big')
+    jewel(A, PC + Vector((0, -.04, -.47)), Vector((0, -1, 0)), .03, .03, 'gem_white', prongs=0)
+    A.add(tube([Vector((0, 0, -.24)), Vector((0, 0, -.3))], .02, bres=1), 'gold')
+    return A.finish()
+
+# ---------- 短剣 ----------
+def dagger():
+    A = Acc('dagger')
+    def sec(z, w, t):
+        return [Vector((w, 0, z)), Vector((w * .35, t, z)), Vector((0, t * 1.15, z)), Vector((-w * .35, t, z)), Vector((-w, 0, z)), Vector((-w * .35, -t, z)), Vector((0, -t * 1.15, z)), Vector((w * .35, -t, z))]
+    A.add(poly_solid([sec(1.72, .2, .04), sec(1.3, .195, .042), sec(.8, .17, .04), sec(.4, .12, .033)], Vector((0, 0, 0))), 'blade')
+    for sy in (1, -1):
+        A.add(tube([Vector((0, sy * .05, z)) for z in (1.66, .5)], .012, bres=1), 'blade_dark')
+    guard = [(-.55, -.03), (-.5, -.07), (-.18, -.05), (-.08, -.11), (0, -.14), (.08, -.11), (.18, -.05), (.5, -.07), (.55, -.03), (.58, .06), (.52, .1),
+             (.5, .05), (.18, .06), (.08, .12), (0, .14), (-.08, .12), (-.18, .06), (-.5, .05), (-.52, .1), (-.58, .06)]
+    A.add(plate([(q.x, q.y) for q in catmull([Vector(v) for v in guard], 3, closed=True)], .06, .025, stand(Vector((0, 0, 1.8)), -math.pi / 2)), 'gold_engr')
+    for sy in (1, -1):
+        jewel(A, Vector((0, sy * .085, 1.8)), Vector((0, sy, 0)), .055, .055, 'amethyst', prongs=6)
+        for sx in (-1, 1):
+            jewel(A, Vector((sx * .5, sy * .085, 1.82)), Vector((0, sy, 0)), .025, .025, 'gem_white', prongs=0)
+            A.add(beads([Vector((sx * .3, sy * .08, 1.8))], .02), 'gold')
+    A.add(lathe([(.0005, 1.86), (.09, 1.86), (.075, 1.9), (.068, 2.0), (.07, 2.2), (.075, 2.36), (.09, 2.4), (.0005, 2.4)], 64), 'enamel')
+    A.add(tube([Vector((.074 * math.cos(a), .074 * math.sin(a), 1.92 + .42 * a / (TAU * 6))) for a in [TAU * 6 * i / 300 for i in range(301)]], .008, bres=1), 'silver')
+    for z in (1.88, 2.38):
+        A.add(lathe(loop(.085, z, .02, 10), 64, closed=True), 'gold')
+    A.add(lathe([(.0005, 2.4), (.08, 2.41), (.11, 2.45), (.12, 2.5), (.1, 2.56), (.06, 2.6), (.0005, 2.61)], 64), 'gold_satin')
+    for sy in (1, -1):
+        jewel(A, Vector((0, sy * .12, 2.5)), Vector((0, sy, 0)), .045, .045, 'sapphire', prongs=0)
+    root = A.finish(); root.rotation_euler = (0, -.75, 0)
+    return root
+
+# ---------- 鍵 ----------
+def key_item(name, metal, bow):
+    A = Acc(name); satin = metal if metal == 'gold' else 'silver'
+    shaft = [(.0005, 0), (.055, 0), (.068, .025), (.06, .05), (.048, .07), (.046, .5), (.06, .52), (.068, .56), (.06, .6), (.046, .62), (.046, 1.18),
+             (.064, 1.21), (.08, 1.25), (.064, 1.29), (.056, 1.31), (.056, 1.38), (.075, 1.41), (.085, 1.46), (.07, 1.5), (.05, 1.54)]
+    A.add(lathe(shaft, 48), satin)
+    bit = [(.04, .1), (.36, .1), (.36, .19), (.27, .19), (.27, .25), (.36, .25), (.36, .44), (.22, .44), (.22, .35), (.13, .35), (.13, .44), (.04, .44)]
+    A.add(plate(bit, .035, .012, stand(Vector((0, 0, 0)), -math.pi / 2)), satin)
+    bow(A, satin, Vector((0, 0, 1.78)))
+    return A.finish()
+
+def F2(c, x, z, y=0.0):
+    return c + Vector((x, y, z))
+
+def bow_quatrefoil(gem, spikes=False):
+    def f(A, m, c):
+        for k in range(4):
+            a = math.pi / 2 * k; o = Vector((math.cos(a) * .19, 0, math.sin(a) * .19))
+            A.add(tube([c + o + Vector((.15 * math.cos(TAU * i / 40), 0, .15 * math.sin(TAU * i / 40))) for i in range(40)], .032, cyclic=True, bres=2), m)
+            A.add(beads([c + o * 1.95], .022), m)
+        A.add(tube([c + Vector((.11 * math.cos(TAU * i / 32), 0, .11 * math.sin(TAU * i / 32))) for i in range(32)], .02, cyclic=True, bres=1), m)
+        jewel(A, c + Vector((0, -.02, 0)), Vector((0, -1, 0)), .07, .085, gem, prongs=4)
+        jewel(A, c + Vector((0, .02, 0)), Vector((0, 1, 0)), .07, .085, gem, prongs=0)
+        if spikes:
+            for k in range(4):
+                a = math.pi / 4 + math.pi / 2 * k; dv = Vector((math.cos(a), 0, math.sin(a)))
+                A.add(blade(c + dv * .25, dv, .14, .03, .015), m)
+    return f
+
+def bow_helm(A, m, c):
+    A.add(tube([c + Vector((.27 * math.cos(TAU * i / 48), 0, .27 * math.sin(TAU * i / 48))) for i in range(48)], .04, cyclic=True, bres=2), m)
+    A.add(tube([c + Vector((.21 * math.cos(TAU * i / 48), 0, .21 * math.sin(TAU * i / 48))) for i in range(48)], .015, cyclic=True, bres=1), m)
+    A.add(beads([c + Vector((.24 * math.cos(TAU * i / 24), -.035, .24 * math.sin(TAU * i / 24))) for i in range(24)], .012), m)
+    for k in range(8):
+        a = TAU * k / 8; dv = Vector((math.cos(a), 0, math.sin(a)))
+        if k == 6:
+            continue
+        A.add(tube([c + dv * .06, c + dv * .38], .018, bres=1), m)
+        A.add(beads([c + dv * .4], .042), m)
+    A.add(beads([c], .07), m)
+
+def bow_rhombus(A, m, c):
+    sq = lambda s: [c + Vector((s * math.cos(TAU * i / 4 + math.pi / 2), 0, s * math.sin(TAU * i / 4 + math.pi / 2))) for i in range(4)]
+    A.add(tube(sq(.3), .035, cyclic=True, bres=1), m)
+    A.add(tube(sq(.22), .016, cyclic=True, bres=1), m)
+    for p in sq(.3):
+        A.add(beads([p], .03), m)
+        A.add(tube([c, p], .014, bres=1), m)
+    A.add(blade(c + Vector((0, 0, .32)), Z, .12, .03, .015), m)
+    jewel(A, c + Vector((0, -.02, 0)), Vector((0, -1, 0)), .07, .07, 'sapphire', prongs=4)
+    jewel(A, c + Vector((0, .02, 0)), Vector((0, 1, 0)), .07, .07, 'sapphire', prongs=0)
+
+# ---------- 錠前 ----------
+def padlock():
+    A = Acc('padlock'); FR = -math.pi / 2
+    shape = [(-.6, .95), (.6, .95), (.68, .82), (.66, .3), (.6, .05), (.4, -.12), (0, -.18), (-.4, -.12), (-.6, .05), (-.66, .3), (-.68, .82)]
+    OL = [(q.x, q.y) for q in catmull([Vector(v) for v in shape], 6, closed=True)]
+    A.add(plate(OL, .22, .07, stand(Vector((0, 0, 0)), FR)), 'gold_engr')
+    yf = -.29
+    A.add(tube([Vector((x * .9, yf - .005, z * .9 + .03)) for x, z in OL], .018, cyclic=True, bres=1), 'gold')
+    for sy in (1, -1):
+        A.add(beads([Vector((x * .95, yf * sy, z * .95 + .02)) for x, z in OL[::6]], .018), 'gold')
+    kh = [(.12 * math.cos(math.radians(a)), .42 + .12 * math.sin(math.radians(a))) for a in range(-60, 241, 10)] + [(-.1, .04), (.1, .04)]
+    A.add(plate(kh, .01, .004, stand(Vector((0, yf - .006, 0)), FR)), 'iron')
+    A.add(tube([Vector((x * 1.22, yf - .012, (z - .3) * 1.12 + .3)) for x, z in kh], .016, cyclic=True, bres=1), 'gold')
+    dmd = [(0, .14), (.1, 0), (0, -.14), (-.1, 0)]
+    A.add(plate(dmd, .015, .01, stand(Vector((0, yf - .01, .78)), FR)), 'gold_satin')
+    jewel(A, Vector((0, yf - .03, .78)), Vector((0, -1, 0)), .075, .1, 'ruby_big', prongs=4, cut=6, rot=math.pi / 2)
+    for sx in (-1, 1):
+        sp = c_spiral(sx * .36, .55, .1, 0 if sx > 0 else math.pi, 1.3, 24, sx)
+        A.add(tube([Vector((x, yf - .006, z)) for x, z in sp], .012, bres=1), 'gold')
+        sp = c_spiral(sx * .3, .12, .08, math.pi / 2, 1.2, 22, -sx)
+        A.add(tube([Vector((x, yf - .006, z)) for x, z in sp], .011, bres=1), 'gold')
+    U = [Vector((-.4, 0, .95)), Vector((-.4, 0, 1.4))] + [Vector((-.4 * math.cos(math.pi * i / 24), 0, 1.4 + .4 * math.sin(math.pi * i / 24))) for i in range(1, 24)] + [Vector((.4, 0, 1.4)), Vector((.4, 0, .95))]
+    A.add(tube(U, .085, bres=4), 'gold')
+    return A.finish()
+
+def coins():
+    return [coin('coin_ship', 'bronze', em_ship, 1), coin('coin_lion', 'gold', em_lion, 2), coin('coin_horse', 'silver', em_horse, 3),
+            coin('coin_compass', 'gold', em_compass, 4), coin('coin_sun', 'bronze', em_sun, 5), coin('coin_dragon', 'bronze', em_dragon, 6)]
+
+def wave3():
+    return coins() + [ring_item(), necklace(), dagger(),
+                      key_item('key_gold', 'gold', bow_quatrefoil('sapphire')), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
+                      key_item('key_helm', 'gold', bow_helm), key_item('key_rhombus', 'silver', bow_rhombus), padlock()]
+
+roots = [crown(), chalice(), lamp(), book(), crystal(), telescope(), hourglass(), diamond()] + wave3()
 keep = set()
 for r in roots:
     keep.add(r.name); keep.update(c.name for c in r.children)
