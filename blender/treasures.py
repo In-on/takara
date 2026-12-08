@@ -277,7 +277,7 @@ def crown():
             pts = c_spiral(c, zz, .03, 0 if sg > 0 else math.pi, 1.1, 16, sg)
             A.add(surf_tube(surf, pts, .004, .006), 'gold')
     # --- 赤いベルベット：帯の内側から立ち上がり、外へ大きく膨らんで頭頂へ丸く集まる ---
-    Rv, Zc, Hv, A0, NP = 1.0, .7, .72, -.55, 56
+    Rv, Zc, Hv, A0, NP = 1.0, .66, .6, -.55, 56
     def vprof(a):
         return Rv * max(.0005, math.cos(a)) ** .8, Zc + Hv * math.sin(a)
     aa = [A0 + (math.pi / 2 - A0) * i / (NP - 1) for i in range(NP)]
@@ -291,7 +291,7 @@ def crown():
     A.add(lathe(loop(.915, .08, .06, 16), 192, closed=True,
                 mod=lambda th, j, r, z: (r + .01 * math.sin(28 * th) * (r - .855) / .06, z)), 'velvet')
     # --- 8本のアーチ（ベルベットの谷に沿って頭頂で交わる） ---
-    LIFT = .3  # アーチをベルベットから浮かせる高さ（肩で大きく離れ、頂点でベルベットに戻る）
+    LIFT = .24  # アーチをベルベットから浮かせる高さ（肩で大きく離れ、頂点でベルベットに戻る）
     a_s = math.asin((BT - .02 - Zc) / Hv); TOPZ = Zc + Hv + .065
     for k in range(NA):
         th = FRONT + k * TAU / NA; dv = d(th); tv = Vector((-math.sin(th), math.cos(th), 0))
