@@ -193,6 +193,18 @@ def frame(p, n, up=Z):
     m = Matrix((x, y, n)).transposed().to_4x4(); m.translation = Vector(p)
     return m
 
+def plate_h(outlines, depth, bevel, M4):
+    """穴あきの板（2つ目以降の輪郭が穴になる）"""
+    cu = bpy.data.curves.new('p', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
+    cu.extrude = depth; cu.bevel_depth = bevel; cu.bevel_resolution = 2
+    for outline in outlines:
+        sp = cu.splines.new('POLY'); sp.points.add(len(outline) - 1)
+        for k, p in enumerate(outline):
+            sp.points[k].co = (p[0], p[1], 0, 1)
+        sp.use_cyclic_u = True
+    ob = link(bpy.data.objects.new('p', cu)); ob.matrix_world = M4
+    return to_mesh(ob)
+
 def stand(p, ang, s=1.0):
     """XY平面の板を、外向き(角度ang)に立てる行列"""
     return Matrix.Translation(Vector(p)) @ Matrix.Rotation(ang + math.pi / 2, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Scale(s, 4)
@@ -1030,10 +1042,25 @@ def key_item(name, metal, bow):
     shaft = [(.0005, 0), (.055, 0), (.068, .025), (.06, .05), (.048, .07), (.046, .5), (.06, .52), (.068, .56), (.06, .6), (.046, .62), (.046, 1.18),
              (.064, 1.21), (.08, 1.25), (.064, 1.29), (.056, 1.31), (.056, 1.38), (.075, 1.41), (.085, 1.46), (.07, 1.5), (.05, 1.54)]
     A.add(lathe(shaft, 48), satin)
-    # 先端の歯：上下2枚に分かれたかたち（間にすき間）
-    for z0, z1 in ((.08, .22), (.31, .45)):
-        tooth = [(.03, z0), (.3, z0), (.3, z0 + .045), (.35, z0 + .045), (.35, z1 - .045), (.3, z1 - .045), (.3, z1), (.03, z1)]
-        A.add(plate(tooth, .04, .012, stand(Vector((0, 0, 0)), -math.pi / 2)), satin)
+    # 先端の歯：上下2枚に分かれ、それぞれに段の切り欠き・丸い透かし穴・縁取り・鋲
+    XY = stand(Vector((0, 0, 0)), -math.pi / 2)
+    for z0, z1 in ((.06, .23), (.31, .48)):
+        h = z1 - z0
+        tooth = [(.03, z0), (.3, z0), (.33, z0 + .03), (.37, z0 + .03), (.37, z0 + .3 * h), (.31, z0 + .3 * h), (.31, z0 + .5 * h),
+                 (.37, z0 + .5 * h), (.37, z1 - .03), (.33, z1 - .03), (.3, z1), (.23, z1), (.23, z1 - .22 * h), (.17, z1 - .22 * h),
+                 (.17, z1), (.03, z1)]
+        hole = [(.115 + .03 * math.cos(TAU * k / 20), z0 + .42 * h + .03 * math.sin(TAU * k / 20)) for k in range(20)]
+        A.add(plate_h([tooth, hole], .034, .01, XY), satin)
+        # 表裏の縁取り（細い盛り上がり）と鋲
+        for sy in (-1, 1):
+            rim = [(.06, z0 + .02), (.27, z0 + .02), (.27, z1 - .02), (.06, z1 - .02)]
+            A.add(tube([Vector((x, sy * .046, z)) for x, z in rim], .006, cyclic=True, bres=1), metal)
+            A.add(tube([Vector((.115 + .045 * math.cos(TAU * k / 24), sy * .046, z0 + .42 * h + .045 * math.sin(TAU * k / 24))) for k in range(24)],
+                       .006, cyclic=True, bres=1), metal)
+            A.add(beads([Vector((x, sy * .05, z)) for x, z in ((.24, z0 + .045), (.24, z1 - .045))], .013), metal)
+    # 歯の上下・あいだを締める細い輪
+    for z in (.05, .27, .495):
+        A.add(lathe(loop(.056, z, .011, 10), 48, closed=True), metal)
     bow(A, satin, Vector((0, 0, 1.78)))
     return A.finish()
 
