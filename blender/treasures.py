@@ -34,7 +34,7 @@ M = {k: get_mat(k, *v) for k, v in {
     'velvet': ((.35, 0, .03), 0, .9), 'ruby': ((.7, 0, .05), 0, 0), 'sapphire': ((0, .05, .6), 0, 0),
     'pearl': ((.9, .88, .92), 0, .3), 'amethyst': ((.35, .2, .7), 0, .1), 'gold_satin': ((1, .72, .3), 1, .35),
     'leather': ((.35, .18, .1), 0, .6), 'paper': ((.9, .84, .7), 0, .8), 'glass': ((.9, .95, 1), 0, 0), 'sand': ((.85, .72, .5), 0, .9),
-    'crystal': ((.5, .4, 1), 0, 0), 'lens': ((.1, .2, .8), 0, 0), 'diamond': ((.3, .5, 1), 0, 0)}.items()}
+    'crystal': ((.5, .4, 1), 0, 0), 'crystal_core': ((.6, .3, 1), 0, .4), 'lens': ((.1, .2, .8), 0, 0), 'diamond': ((.3, .5, 1), 0, 0)}.items()}
 
 # ---------- 基本ヘルパー ----------
 def link(ob):
@@ -662,12 +662,16 @@ def book():
 def crystal():
     A = Acc('crystal')
     A.add(xtal(Vector((0, 0, .2)), Z, .34, 1.35, .55, rot=.3), 'crystal')
+    # 中に見える光る芯（ガラス越しに透けて見える）
+    A.add(xtal(Vector((0, 0, .45)), Z, .13, .95, .3, rot=.8), 'crystal_core')
+    A.add(xtal(Vector((.06, -.04, .6)), (Z + Vector((.25, -.1, 0))).normalized(), .06, .5, .15, rot=.2), 'crystal_core')
     spec = [(0, .2, .2, .7, .26, .2), (1, .24, .3, .62, .22, .25), (2, .18, .17, .55, .2, .28), (3, .22, .26, .8, .28, .22),
             (4, .2, .15, .5, .18, .3), (5, .24, .28, .66, .24, .26), (6, .19, .22, .58, .2, .24), (7, .21, .18, .72, .24, .2)]
     for k, rr, tilt, L, tl, r in spec:
         a = TAU * k / 8 + .2
         dv = Vector((math.cos(a), math.sin(a), 0)); axis = (Z + dv * (tilt + .25)).normalized()
         A.add(xtal(Vector((0, 0, .22)) + dv * rr, axis, r * .7, L, tl * .6, rot=a), 'crystal')
+        A.add(xtal(Vector((0, 0, .26)) + dv * rr + axis * .06, axis, r * .26, L * .7, tl * .3, rot=a + .5), 'crystal_core')
     # 金の台座
     A.add(lathe([(.0005, 0), (.88, 0), (.92, .025), (.92, .1), (.88, .13), (.8, .14), (.8, .2), (.72, .24), (.62, .27), (.0005, .28)], 128), 'gold')
     A.add(lathe(loop(.81, .17, .018, 10), 128, closed=True), 'gold')
