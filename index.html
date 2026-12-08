@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>てくてく宝物庫</title>
+<meta name="claude:search" content="歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@700&display=swap">
+<style>
+/* VOICE: 宝物庫の夜。静かで豪華、ゲームらしい高揚感。
+   IDEA: 王家の宝物庫の展示台。歩くと宝箱が届き、開けると展示台にお宝が並ぶ。
+   PICTURE: 画面上部いっぱいの3Dステージ。金・紅玉・蒼玉が光を反射して回転する。
+   COLOUR and TYPE: 黒に近い深紅の地、金の主役、紅玉の差し色。Cinzel の数字、Zen Old Mincho の見出し。
+   LAYOUT: スマホは ステージ→歩数→コレクション→設定 の縦積み、広い画面はステージ左・歩数右。 */
+:root{color-scheme:dark;--bg:#120708;--panel:#1e0e0d;--line:#4b2b1b;--ink:#f7ecd6;--mut:#c2a985;--gold:#e8b14a;--gold2:#ffe2a3;--ruby:#d0142f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(130% 70% at 50% 0%,#3b1418 0%,#160809 55%,#0c0505 100%) fixed,var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px;margin:0 auto;padding:14px max(4vw,14px) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 14px}
+h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff1c7,#e8b14a 55%,#a86a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{font-size:14px;color:var(--gold2);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap;background:#ffffff08}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.stage{position:relative;aspect-ratio:1/1;max-height:80vh;width:100%;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#1a0a0b;box-shadow:0 30px 60px -30px #000,inset 0 0 0 1px #ffffff08}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 8px #000}
+.cap b{font:700 18px/1.3 "Zen Old Mincho",serif;color:var(--gold2)}
+.cap span{font-size:13px;color:var(--mut)}
+.stars{color:#ffc94d;letter-spacing:2px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.reveal{position:absolute;left:12px;right:12px;bottom:12px;padding:16px 18px;border-radius:16px;background:#120708cc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #e8b14a66;text-align:center;animation:rise .45s ease-out}
+.reveal[hidden]{display:none}
+.reveal .new{margin:0;font:700 13px/1 "Cinzel",serif;color:var(--ruby);letter-spacing:.1em}
+.reveal h3{margin:6px 0 2px;font:700 22px/1.3 "Zen Old Mincho",serif;color:var(--gold2)}
+.reveal p{margin:4px 0}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+.panel{background:linear-gradient(180deg,#24110f,#170a0a);border:1px solid var(--line);border-radius:22px;padding:20px}
+.lbl{font-size:14px;color:var(--mut);margin:0}
+.big{font:700 clamp(54px,12vw,76px)/1 "Cinzel",serif;margin:4px 0 2px;background:linear-gradient(180deg,#fff4d0,#f0b84c 60%,#a5661a);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;transition:transform .15s}
+.big.pulse{transform:scale(1.06)}
+.big small{font:700 18px "Zen Kaku Gothic New";color:var(--mut);-webkit-text-fill-color:var(--mut)}
+.meter{position:relative;height:16px;border-radius:99px;background:#0d0505;border:1px solid var(--line);margin:16px 0 6px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#9a5a14,#f0b84c,#ffe6a8);border-radius:99px;transition:width .4s}
+.next{margin:0 0 16px;font-size:15px}
+.next b{color:var(--gold2);white-space:nowrap}
+.btns{display:grid;gap:10px}
+button{font:700 16px/1.2 "Zen Kaku Gothic New",sans-serif;min-height:50px;border-radius:14px;border:1px solid var(--line);background:#2a1512;color:var(--ink);padding:10px 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+button.gold{background:linear-gradient(180deg,#ffe3a0,#e3a63d 55%,#b0701e);color:#2b1404;border-color:#ffe3a0}
+button.ruby{background:linear-gradient(180deg,#e8384f,#a40d24);border-color:#ff7385;color:#fff}
+button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.4)}
+button .n{display:inline-block;min-width:1.6em;margin-left:6px;padding:1px 7px;border-radius:99px;background:#00000030}
+.status{font-size:14px;color:var(--mut);margin:12px 0 0;min-height:1.4em}
+.status.on{color:#9fe3a3}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.stats div{background:#ffffff06;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats dt{font-size:13px;color:var(--mut)}.stats dd{margin:0;font:700 20px "Cinzel",serif;color:var(--gold2)}
+h2{font:700 24px/1.2 "Zen Old Mincho",serif;color:var(--gold2);margin:34px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{appearance:none;text-align:center;padding:10px 8px 12px;border-radius:16px;background:linear-gradient(180deg,#2a1311,#160909);border:1px solid var(--line);color:var(--ink);font-weight:400;min-height:0}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 30px -12px #e8b14a88}
+.card .im{aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 40%,#4a1a1f,#160809 70%);display:grid;place-items:center;overflow:hidden}
+.card img{width:100%;height:100%;object-fit:contain}
+.card.lock img{filter:brightness(0);opacity:.55}
+.card .nm{display:block;font:700 14px/1.35 "Zen Old Mincho",serif;margin-top:8px}
+.card .ct{display:block;font-size:13px;color:var(--mut)}
+details.panel{margin-top:28px}
+summary{cursor:pointer;font:700 18px "Zen Old Mincho",serif;color:var(--gold2);min-height:32px}
+.row{display:grid;gap:6px;margin:16px 0}
+.row label{font-size:14px;color:var(--mut)}
+select,input[type=range]{font-size:16px;width:100%}
+select{min-height:46px;border-radius:12px;background:#140909;color:var(--ink);border:1px solid var(--line);padding:0 12px}
+input[type=range]{accent-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1/1.02}}
+@media(max-width:600px){.reveal{padding:10px 12px;left:8px;right:8px;bottom:8px}.reveal h3{font-size:18px;margin:2px 0 0}.reveal p{margin:2px 0;font-size:13px}.reveal button{min-height:42px;margin-top:4px!important}}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none}.big{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="wrap">
+<header><h1>てくてく宝物庫</h1><span class="pill" id="pill">宝箱 0</span></header>
+<div class="main">
+  <section class="stage" id="stage">
+    <canvas id="c" aria-label="お宝の3D表示"></canvas>
+    <div id="loading">3D宝物庫を準備中…</div>
+    <div class="cap"><div><b id="capName">宝箱</b><br><span class="stars" id="capStars"></span></div><span id="capHint">ドラッグで回転</span></div>
+    <div class="reveal" id="reveal" hidden>
+      <p class="new" id="rvNew">NEW TREASURE</p>
+      <h3 id="rvName"></h3>
+      <p class="stars" id="rvStars"></p>
+      <p id="rvDesc"></p>
+      <button class="gold" id="rvOk" style="margin-top:8px">コレクションへ</button>
+    </div>
+  </section>
+  <section class="panel">
+    <p class="lbl">今日の歩数</p>
+    <p class="big" id="today">0 <small>歩</small></p>
+    <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
+    <p class="next" id="next">あと <b>1,000歩</b> で宝箱</p>
+    <div class="btns">
+      <button class="gold" id="openBtn" disabled>宝箱を開ける<span class="n" id="chestN">0</span></button>
+      <button id="startBtn">万歩計をスタート</button>
+    </div>
+    <p class="status" id="status">「万歩計をスタート」を押して、スマホを持って歩こう。</p>
+    <dl class="stats">
+      <div><dt>累計歩数</dt><dd id="total">0</dd></div>
+      <div><dt>開けた宝箱</dt><dd id="opened">0</dd></div>
+    </dl>
+  </section>
+</div>
+
+<h2>コレクション</h2>
+<div class="grid" id="grid"></div>
+
+<details class="panel">
+  <summary>設定</summary>
+  <div class="row"><label for="interval">宝箱がもらえる歩数</label>
+    <select id="interval"><option value="100">100歩ごと（お試し）</option><option value="500">500歩ごと</option><option value="1000">1,000歩ごと</option><option value="2000">2,000歩ごと</option><option value="5000">5,000歩ごと</option></select></div>
+  <div class="row"><label for="sens">歩数センサーの感度 <span id="sensV"></span></label>
+    <input type="range" id="sens" min="1" max="10" step="1"></div>
+  <div class="two"><button id="t100">テスト +100歩</button><button id="t1000">テスト +1,000歩</button></div>
+  <div class="row"><button class="ruby" id="reset">データをリセット</button></div>
+  <p class="note">歩数はこのページを開いて画面が点いている間だけ数えます（ブラウザの制限）。ポケットに入れる場合は画面ロックをオフに。センサーはHTTPSで公開したページで動きます。</p>
+</details>
+</div>
+
+<script>
+{
+const T=[
+ {id:'lamp',name:'黄金の魔法ランプ',rar:1,w:50,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
+ {id:'chalice',name:'蒼玉の聖杯',rar:2,w:35,desc:'蒼玉をちりばめた聖杯。注いだ水は星の味がするという。'},
+ {id:'crown',name:'紅玉の王冠',rar:3,w:15,desc:'紅玉と真珠で飾られた王の冠。宝物庫でいちばん稀なお宝。'}];
+const KEY='tekuteku-v1';
+const DEF={total:0,today:0,day:'',bank:0,chests:0,opened:0,col:{},interval:1000,sens:5,sel:null};
+let S={...DEF,col:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{}}catch(e){}
+const unlockAll=()=>{for(const t of T)if(!S.col[t.id])S.col[t.id]=1;if(!S.sel)S.sel='crown'};
+unlockAll();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const rollDay=()=>{const k=dayKey();if(S.day!==k){S.day=k;S.today=0}};
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let busy=false;
+rollDay();
+
+function addSteps(n){rollDay();S.total+=n;S.today+=n;S.bank+=n;
+  while(S.bank>=S.interval){S.bank-=S.interval;S.chests++}
+  save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
+
+function render(){
+  $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
+  $('bar').style.width=Math.min(100,S.bank/S.interval*100)+'%';
+  $('next').innerHTML='あと <b>'+fmt(S.interval-S.bank)+'歩</b> で宝箱';
+  $('chestN').textContent=S.chests;$('pill').textContent='宝箱 '+S.chests;
+  $('openBtn').disabled=S.chests<1||busy;
+  $('total').textContent=fmt(S.total);$('opened').textContent=fmt(S.opened);
+  const th=window.__thumbs||{};
+  $('grid').innerHTML=T.map(t=>{const c=S.col[t.id]||0;
+    return `<button class="card${c?'':' lock'}${S.sel===t.id?' sel':''}" data-id="${t.id}" ${c?'':'aria-disabled="true"'}>
+    <span class="im">${th[t.id]?`<img alt="" src="${th[t.id]}">`:''}</span>
+    <span class="nm">${c?esc(t.name):'？？？'}</span>
+    <span class="ct"><span class="stars">${'★'.repeat(t.rar)}</span> ${c?'×'+c:'未発見'}</span></button>`}).join('');
+}
+function caption(id){const t=T.find(x=>x.id===id);
+  $('capName').textContent=t?t.name:'宝箱';$('capStars').textContent=t?'★'.repeat(t.rar):'';
+  $('capHint').textContent=t?'ドラッグで回転':(S.chests?'宝箱が届いています':'歩いて宝箱を集めよう')}
+function select(id){S.sel=id;save();render();caption(id);window.Stage&&Stage.show(id)}
+
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b||busy)return;
+  if(S.col[b.dataset.id])select(b.dataset.id)});
+
+function pick(){let r=Math.random()*T.reduce((a,t)=>a+t.w,0);for(const t of T){if((r-=t.w)<0)return t}return T[0]}
+$('openBtn').addEventListener('click',()=>{
+  if(S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
+  const t=pick();S.chests--;S.opened++;const first=!S.col[t.id];S.col[t.id]=(S.col[t.id]||0)+1;save();render();
+  $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
+  const done=()=>{busy=false;S.sel=t.id;save();render();caption(t.id);
+    $('rvNew').textContent=first?'NEW TREASURE':'×'+S.col[t.id]+' 個目';
+    $('rvName').textContent=t.name;$('rvStars').textContent='★'.repeat(t.rar);$('rvDesc').textContent=t.desc;$('reveal').hidden=false};
+  if(window.Stage)Stage.openChest(t.id,done);else done();
+});
+$('rvOk').addEventListener('click',()=>{$('reveal').hidden=true});
+
+/* ---- 万歩計 ---- */
+let on=false,lp=9.8,base=9.8,above=false,last=0,streak=0,pend=0,got=false,wake=null;
+const thr=()=>2.6-S.sens*0.2;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;
+  const m=Math.hypot(a.x,a.y,a.z);lp+=(m-lp)*0.25;base+=(m-base)*0.02;const d=lp-base,t=performance.now(),th=thr();
+  if(!above&&d>th){above=true;const dt=t-last;
+    if(dt>280){if(dt>2000){streak=0;pend=0}last=t;streak++;
+      if(streak<4)pend++;else{addSteps(pend+1);pend=0}}}
+  else if(above&&d<th*0.3)above=false}
+const status=(s,ok)=>{const el=$('status');el.textContent=s;el.classList.toggle('on',!!ok)};
+async function lock(){try{if(on&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock()});
+$('startBtn').addEventListener('click',async()=>{
+  if(on){on=false;window.removeEventListener('devicemotion',onMotion);try{wake&&wake.release()}catch(e){}
+    $('startBtn').textContent='万歩計をスタート';status('一時停止中');return}
+  if(!window.isSecureContext){status('センサーはHTTPSで開いたページでのみ使えます。');return}
+  if(typeof DeviceMotionEvent==='undefined'){status('この端末・ブラウザは加速度センサーに対応していません。設定のテストボタンで遊べます。');return}
+  if(typeof DeviceMotionEvent.requestPermission==='function'){
+    try{if(await DeviceMotionEvent.requestPermission()!=='granted'){status('センサーの使用が許可されませんでした。');return}}
+    catch(e){status('センサーの許可を求められませんでした。もう一度押してください。');return}}
+  window.addEventListener('devicemotion',onMotion);on=true;got=false;lock();
+  $('startBtn').textContent='計測中（タップで停止）';status('計測中：スマホを持って歩こう',true);
+  setTimeout(()=>{if(on&&!got)status('センサーの値が届いていません。この表示環境では使えない可能性があります（設定のテストボタンで遊べます）。')},3000);
+});
+
+/* ---- 設定 ---- */
+$('interval').value=String(S.interval);
+$('interval').addEventListener('change',e=>{S.interval=+e.target.value;while(S.bank>=S.interval){S.bank-=S.interval;S.chests++}save();render()});
+const sensLbl=()=>$('sensV').textContent='（'+S.sens+'）';
+$('sens').value=S.sens;sensLbl();
+$('sens').addEventListener('input',e=>{S.sens=+e.target.value;sensLbl();save()});
+$('t100').addEventListener('click',()=>addSteps(100));
+$('t1000').addEventListener('click',()=>addSteps(1000));
+let armed=0;
+$('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
+    setTimeout(()=>e.target.textContent='データをリセット',4000);return}
+  S={...DEF,col:{},day:dayKey()};unlockAll();save();$('interval').value='1000';$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  render();caption(S.sel);window.Stage&&Stage.show(S.sel)});
+
+window.addEventListener('stage-ready',()=>{window.__thumbs=Stage.thumbs();render();if(!busy){caption(S.sel);Stage.show(S.sel)}});
+render();caption(S.sel);
+setTimeout(()=>{if(!window.Stage)$('loading').textContent='3D表示を読み込めませんでした（通信を確認してください）'},20000);
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const V2=(x,y)=>new THREE.Vector2(x,y), V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const canvas=document.getElementById('c'), stageEl=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+/* 宝飾撮影スタジオ風の環境光：暗い部屋に暖色のソフトボックスを配置 */
+function studioEnv(){const s=new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(30,32,16),new THREE.MeshBasicMaterial({color:0x140906,side:THREE.BackSide})));
+  const P=(w,h,col,k,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  P(10,5,0xfff0d8,5,0,12,6);P(3,14,0xffe2b8,4,12,1,3);P(3,14,0xffd0a0,3,-12,2,-2);
+  P(8,3,0xffffff,2.5,-5,5,11);P(14,3,0xff9a50,1.2,0,-10,0);P(4,4,0xfff4e0,3,4,4,-12);
+  return pmrem.fromScene(s,.02).texture}
+scene.environment=studioEnv();
+const camera=new THREE.PerspectiveCamera(32,1,0.1,100);camera.position.set(0,1.1,7.4);
+const controls=new OrbitControls(camera,canvas);
+canvas.style.touchAction='pan-y';
+Object.assign(controls,{enableDamping:true,enableZoom:false,enablePan:false,autoRotate:true,autoRotateSpeed:1.6,minPolarAngle:.75,maxPolarAngle:1.85});
+
+/* ---- 背景・ライト ---- */
+function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const bg=canvasTex(512,512,(g,w,h)=>{const r=g.createRadialGradient(256,210,10,256,256,380);
+  r.addColorStop(0,'#55202a');r.addColorStop(.5,'#200b0e');r.addColorStop(1,'#090304');g.fillStyle=r;g.fillRect(0,0,w,h)});
+scene.background=bg;
+const key=new THREE.DirectionalLight(0xfff0d0,1.0);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0xff8a5c,1.3);rim.position.set(-4,2.5,-3.5);scene.add(rim);
+const fill=new THREE.DirectionalLight(0x9db4ff,.3);fill.position.set(-3,1,4);scene.add(fill);
+const top=new THREE.SpotLight(0xffe2b0,5,14,.5,.6);top.position.set(0,6,1.5);scene.add(top);
+
+/* ---- 素材 ---- */
+const engrave=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;g.lineCap='round';
+  for(let i=0;i<80;i++){const x=rnd()*w,y=rnd()*h,r=12+rnd()*30,dir=rnd()<.5?1:-1;
+    for(const [col,off,lw] of [['#383838',2,5],['#dcdcdc',0,2.5]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+      for(let a=0;a<Math.PI*3.3;a+=.1){const rr=r*(1-a/(Math.PI*3.7)),px=x+off+Math.cos(a*dir)*rr,py=y+off+Math.sin(a*dir)*rr;a?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}}
+  for(let i=0;i<40;i++){g.strokeStyle='#d0d0d0';g.lineWidth=2;g.beginPath();g.moveTo(rnd()*w,rnd()*h);g.bezierCurveTo(rnd()*w,rnd()*h,rnd()*w,rnd()*h,rnd()*w,rnd()*h);g.stroke()}},false);
+engrave.wrapS=engrave.wrapT=THREE.RepeatWrapping;engrave.repeat.set(4,2);
+const gold=o=>new THREE.MeshPhysicalMaterial({color:0xe89a2c,metalness:1,roughness:.2,clearcoat:.35,clearcoatRoughness:.1,envMapIntensity:1.1,...o});
+const G=gold(), GE=gold({bumpMap:engrave,bumpScale:2.5,roughnessMap:engrave,roughness:.42});
+const gemMat=c=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,ior:2.2,envMapIntensity:1.5,flatShading:true,emissive:c,emissiveIntensity:.55});
+const RUBY=gemMat(0xa8001c), SAPH=gemMat(0x0b22b8);
+const PEARL=new THREE.MeshPhysicalMaterial({color:0x9c8cc4,roughness:.3,clearcoat:.6,iridescence:.5,iridescenceIOR:1.5,envMapIntensity:.9});
+const VELVET=new THREE.MeshPhysicalMaterial({color:0x6a0312,roughness:.85,sheen:1,sheenColor:new THREE.Color(0xc8203a),sheenRoughness:.45,envMapIntensity:.35});
+
+const GEM=(()=>{const g=new THREE.LatheGeometry([V2(.001,-.75),V2(1,0),V2(.96,.1),V2(.62,.34),V2(.001,.34)],8);g.rotateX(Math.PI/2);return g})();
+const BEZ=new THREE.TorusGeometry(1,.13,8,40);
+function jewel(mat,w,h,bez=true){const u=new THREE.Group();const m=new THREE.Mesh(GEM,mat);m.scale.set(w,h,w);u.add(m);
+  if(bez){const b=new THREE.Mesh(BEZ,G);b.scale.set(w*1.08,h*1.06,w);b.position.z=.02*w/.08;u.add(b)}return u}
+function onSurf(obj,ang,r,y,tilt=0){const g=new THREE.Group();obj.position.z=r;obj.rotation.x=tilt;g.add(obj);g.rotation.y=ang;g.position.y=y;return g}
+function studs(pts,rad,mat){const im=new THREE.InstancedMesh(new THREE.SphereGeometry(rad,14,10),mat,pts.length);const m=new THREE.Matrix4();
+  pts.forEach((p,i)=>{m.makeTranslation(p.x,p.y,p.z);im.setMatrixAt(i,m)});return im}
+const ring=(n,r,y,skip=()=>false)=>{const a=[];for(let i=0;i<n;i++){const t=i/n*Math.PI*2;if(!skip(t))a.push(V3(Math.sin(t)*r,y,Math.cos(t)*r))}return a};
+const lathe=(pts,mat,seg=128)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),seg),mat);
+function taperTube(curve,segs,radial,r0,r1,mat){const g=new THREE.TubeGeometry(curve,segs,1,radial,false),pos=g.attributes.position,v=V3(0,0,0),c=V3(0,0,0);
+  for(let i=0;i<=segs;i++){const t=i/segs;curve.getPointAt(t,c);const r=r0+(r1-r0)*Math.pow(t,.8);
+    for(let j=0;j<=radial;j++){const k=i*(radial+1)+j;v.fromBufferAttribute(pos,k).sub(c).multiplyScalar(r).add(c);pos.setXYZ(k,v.x,v.y,v.z)}}
+  g.computeVertexNormals();return new THREE.Mesh(g,mat)}
+const extrude=(shape,depth,mat)=>{const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:3,curveSegments:12});g.translate(0,0,-depth/2);return new THREE.Mesh(g,mat)};
+
+/* ---- 王冠 ---- */
+function buildCrown(){const g=new THREE.Group(),R=1;
+  g.add(lathe([[R-.04,0],[R+.03,0],[R+.065,.03],[R+.04,.06],[R+.04,.24],[R+.065,.27],[R+.03,.3],[R-.04,.3],[R-.04,0]],GE));
+  const vR=a=>(R-.05)*Math.cos(a)*(1+.12*Math.sin(2*a)), vY=a=>.22+1.0*Math.sin(a);
+  const vp=[];for(let i=0;i<=28;i++){const a=i/28*Math.PI/2;vp.push(V2(Math.max(.001,vR(a)),vY(a)))}
+  const vg=new THREE.LatheGeometry(vp,128),pos=vg.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),s2=Math.sin(2*Math.atan2(x,z))**2,f=Math.sin(Math.min(1,Math.max(0,(y-.22)/1.0))*Math.PI),k=1+.11*s2*f;
+    pos.setXYZ(i,x*k,y+.09*s2*f,z*k)}
+  vg.computeVertexNormals();g.add(new THREE.Mesh(vg,VELVET));
+  const ap=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI/2;ap.push(V3(0,vY(a)+.05*Math.sin(a)+.03,vR(a)+.06*Math.cos(a)))}
+  const arch=new THREE.CatmullRomCurve3([...ap,...ap.slice(0,-1).reverse().map(p=>V3(0,p.y,-p.z))]);
+  const pearls=[];
+  for(const rot of [0,Math.PI/2]){const m=new THREE.Mesh(new THREE.TubeGeometry(arch,180,.045,12),G);m.rotation.y=rot;g.add(m);
+    for(let t=.04;t<.97;t+=1/24){const p=arch.getPointAt(t),n=p.clone().sub(V3(0,.25,0)).normalize().multiplyScalar(.045);p.add(n).applyAxisAngle(V3(0,1,0),rot);pearls.push(p)}}
+  g.add(studs(pearls,.028,PEARL));
+  g.add(studs([...ring(64,R+.065,.03),...ring(64,R+.065,.275)],.018,PEARL));
+  const fl=new THREE.Shape();fl.moveTo(-.14,0);fl.quadraticCurveTo(-.17,.12,-.08,.16);fl.quadraticCurveTo(-.03,.13,-.035,.09);fl.quadraticCurveTo(-.07,.21,0,.32);
+  fl.quadraticCurveTo(.07,.21,.035,.09);fl.quadraticCurveTo(.03,.13,.08,.16);fl.quadraticCurveTo(.17,.12,.14,0);fl.lineTo(-.14,0);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,big=i%2===0,sc=big?1:.72,f=extrude(fl,.035,G);f.scale.setScalar(sc);
+    const u=new THREE.Group();u.add(f);if(big){const j=jewel(RUBY,.035,.045,false);j.position.set(0,.13,.03);u.add(j)}
+    const top=new THREE.Mesh(new THREE.SphereGeometry(.028,14,10),PEARL);top.position.set(0,.33*sc+.02,0);u.add(top);
+    g.add(onSurf(u,a,R+.02,.29))}
+  for(let i=1;i<16;i++)g.add(onSurf(jewel(RUBY,.04,.055),i/16*Math.PI*2,R+.045,.15));
+  const rh=new THREE.Shape();rh.moveTo(0,-.2);rh.lineTo(.15,0);rh.lineTo(0,.2);rh.lineTo(-.15,0);rh.lineTo(0,-.2);
+  const plate=new THREE.Group();plate.add(extrude(rh,.03,G));const big=jewel(RUBY,.075,.12);big.position.z=.04;plate.add(big);
+  g.add(onSurf(plate,0,R+.06,.15));
+  const y0=1.34;const orb=new THREE.Mesh(new THREE.SphereGeometry(.1,32,20),GE);orb.position.y=y0;g.add(orb);
+  const bar=(w,h,x,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),G);m.position.set(x,y,0);g.add(m)};
+  bar(.055,.32,0,y0+.24);bar(.22,.055,0,y0+.3);
+  g.add(studs([V3(0,y0+.41,0),V3(.12,y0+.3,0),V3(-.12,y0+.3,0)],.03,G));
+  return g}
+
+/* ---- 聖杯 ---- */
+function buildChalice(){const g=new THREE.Group();
+  const out=[[.001,0],[.62,0],[.67,.04],[.6,.09],[.5,.12],[.3,.2],[.17,.32],[.12,.45],[.2,.53],[.21,.58],[.13,.66],[.1,.78],[.14,.86],[.25,.93],[.45,1.01],[.6,1.14],[.68,1.4],[.73,1.72],[.78,1.8]];
+  g.add(lathe([...out,[.75,1.83],[.71,1.77],[.66,1.45],[.58,1.21],[.42,1.09],[.001,1.06]],GE));
+  const tor=(r,y,t)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,96),G);m.rotation.x=Math.PI/2;m.position.y=y;g.add(m)};
+  tor(.21,.555,.035);tor(.78,1.81,.03);tor(.705,1.56,.022);tor(.6,1.14,.03);tor(.64,.03,.03);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;g.add(onSurf(jewel(SAPH,.08,.13),a,.685,1.4,.18));
+    g.add(onSurf(jewel(SAPH,.032,.032,false),a+Math.PI/6,.72,1.68,.15))}
+  for(let i=0;i<6;i++)g.add(onSurf(jewel(SAPH,.04,.05),i/6*Math.PI*2+.3,.44,.15,-1.0));
+  g.add(studs(ring(28,.64,1.22),.018,PEARL));
+  return g}
+
+/* ---- 魔法ランプ ---- */
+function buildLamp(){const g=new THREE.Group();
+  g.add(lathe([[.001,0],[.5,0],[.53,.04],[.43,.1],[.2,.22],[.12,.32],[.17,.38],[.22,.44],[.001,.45]],GE));
+  const bp=[];for(let i=0;i<=40;i++){const t=i/40*Math.PI;bp.push([Math.max(.001,.75*Math.sin(t)),.82-.4*Math.cos(t)])}g.add(lathe(bp,GE));
+  g.add(lathe([[.001,1.17],[.34,1.17],[.37,1.23],[.28,1.28],[.31,1.35],[.27,1.43],[.17,1.51],[.1,1.57],[.14,1.62],[.06,1.68],[.03,1.82],[.001,1.9]],GE));
+  const tor=(r,y,t)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,96),G);m.rotation.x=Math.PI/2;m.position.y=y;g.add(m)};
+  tor(.755,.82,.022);tor(.36,1.2,.025);tor(.15,1.6,.02);
+  const sp=new THREE.CatmullRomCurve3([V3(.5,.86,0),V3(.95,.9,0),V3(1.35,1.04,0),V3(1.66,1.25,0),V3(1.86,1.4,0)]);
+  g.add(taperTube(sp,90,24,.25,.055,GE));
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(.06,.018,10,32),G),end=sp.getPointAt(1);lip.position.copy(end);lip.lookAt(end.clone().add(sp.getTangentAt(1)));g.add(lip);
+  const hc=new THREE.CatmullRomCurve3([V3(-.62,1.0,0),V3(-.98,1.24,0),V3(-1.22,1.08,0),V3(-1.2,.82,0),V3(-.98,.66,0),V3(-.68,.72,0)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(hc,80,.05,12),G));
+  const curl=new THREE.Mesh(new THREE.TorusGeometry(.075,.03,10,30,Math.PI*1.5),G);curl.position.set(-1.29,1.02,0);curl.rotation.z=-.6;g.add(curl);
+  for(const a of [0,Math.PI])g.add(onSurf(jewel(SAPH,.11,.16),a,.75,.82));
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(Math.abs(Math.cos(a))<.45)continue;g.add(onSurf(jewel(SAPH,.035,.045),a,.69,.99,-.69))}
+  for(let i=0;i<6;i++)g.add(onSurf(jewel(SAPH,.03,.04,false),i/6*Math.PI*2+.5,.3,1.33,-.5));
+  return g}
+
+/* ---- Blenderモデル用マテリアル ---- */
+const filigree=(()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  g.fillStyle='#2c2c2c';g.fillRect(0,0,S,S);
+  for(let i=0;i<12000;i++){const v=28+rnd()*44|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(rnd()*S,rnd()*S,2,2)}
+  const paths=[];
+  for(let i=0;i<18;i++){const cx=rnd()*S,cy=rnd()*S,r0=16+rnd()*24,d=rnd()<.5?1:-1,a0=rnd()*6.28,sp=[],tl=[];
+    for(let t=0;t<=1.001;t+=.02){const a=a0+d*t*Math.PI*3.2,r=r0*(1-.82*t);sp.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
+    for(let t=0;t<=1.001;t+=.05){const a=a0-d*t*1.8,r=r0*(1+t*2.4);tl.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
+    paths.push(tl.reverse().concat(sp))}
+  const leaves=[];for(let i=0;i<46;i++)leaves.push([rnd()*S,rnd()*S,rnd()*6.28,5+rnd()*6]);
+  const wrap=f=>{for(const ox of [-S,0,S])for(const oy of [-S,0,S])f(ox,oy)};
+  const draw=(w,col)=>{g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';
+    for(const p of paths)wrap((ox,oy)=>{g.beginPath();p.forEach(([x,y],k)=>k?g.lineTo(x+ox,y+oy):g.moveTo(x+ox,y+oy));g.stroke()});
+    for(const [x,y,a,r] of leaves)wrap((ox,oy)=>{g.beginPath();g.ellipse(x+ox,y+oy,Math.max(.5,r*1.7*w/9),Math.max(.5,r*.7*w/9),a,0,6.29);g.fill()})};
+  draw(14,'#141414');
+  for(let k=0;k<7;k++){const v=95+k*26;draw(10*(1-k/7.5),`rgb(${v},${v},${v})`)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.colorSpace=THREE.NoColorSpace;return t})();
+function engr(m,scale,depth,dark){
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uEng:{value:filigree},uES:{value:scale},uED:{value:depth},uDark:{value:dark}});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;varying vec3 vON;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D uEng;uniform float uES,uED,uDark;varying vec3 vOP;varying vec3 vON;
+float engH(){vec3 w=pow(abs(normalize(vON)),vec3(4.));w/=(w.x+w.y+w.z);vec3 p=vOP*uES;
+  return texture2D(uEng,p.yz).r*w.x+texture2D(uEng,p.xz).r*w.y+texture2D(uEng,p.xy).r*w.z;}
+vec3 engPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=normalize(dFdx(sp)),sy=normalize(dFdy(sp));vec3 r1=cross(sy,sn),r2=cross(sn,sx);
+  float det=dot(sx,r1)*fd;vec3 g=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*sn-g);}`)
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat eh=engH();float em=smoothstep(.18,.62,eh);diffuseColor.rgb*=mix(uDark,1.,em);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(1.-em)*.3,0.,1.);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=engPerturb(-vViewPosition,normal,vec2(dFdx(eh),dFdy(eh))*uED,faceDirection);')};
+  m.customProgramCacheKey=()=>'engr'+scale+depth;return m}
+const AU=0xf2ae3c;
+const gemX=(c,att)=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:0,transmission:1,thickness:.3,ior:1.77,dispersion:.3,
+  attenuationColor:new THREE.Color(att),attenuationDistance:.18,specularIntensity:1,envMapIntensity:2.6,emissive:att,emissiveIntensity:.35});
+const MAT={
+  gold:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.13,clearcoat:.4,clearcoatRoughness:.06,side:THREE.DoubleSide}),
+  gold_engr:engr(new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.2,side:THREE.DoubleSide}),3.2,1.1,.52),
+  gold_in:engr(new THREE.MeshPhysicalMaterial({color:0xd08a2c,metalness:1,roughness:.3,side:THREE.DoubleSide}),2.4,.5,.6),
+  velvet:new THREE.MeshPhysicalMaterial({color:0x5c0012,roughness:.92,sheen:1,sheenColor:new THREE.Color(0xff3a55),sheenRoughness:.45,envMapIntensity:.5,side:THREE.DoubleSide}),
+  ruby:gemX(0xff8090,0xf0102c), sapphire:gemX(0x7d96ff,0x0b2ad8),
+  pearl:new THREE.MeshPhysicalMaterial({color:0xf2ecf4,roughness:.2,clearcoat:1,iridescence:.7,iridescenceIOR:1.5,envMapIntensity:1.2}),
+  amethyst:new THREE.MeshPhysicalMaterial({color:0x6a4cd0,roughness:.08,clearcoat:1,clearcoatRoughness:.03,specularIntensity:1,envMapIntensity:1.8,emissive:0x2a1070,emissiveIntensity:.35})};
+
+/* ---- 宝箱 ---- */
+const wood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#5b2c14';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<900;i++){g.strokeStyle=`rgba(${rnd()<.5?'30,10,0':'140,70,30'},${.15+rnd()*.25})`;g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*8-4,w*.7,y+rnd()*8-4,w,y);g.stroke()}
+  g.fillStyle='#1d0a03';for(let y=0;y<h;y+=128)g.fillRect(0,y,w,5)});
+const WOOD=new THREE.MeshPhysicalMaterial({map:wood,bumpMap:wood,bumpScale:1.5,roughness:.55,clearcoat:.35,clearcoatRoughness:.3});
+function buildChest(){const g=new THREE.Group(),W=1.7,H=.9,D=1.1,T=.08;
+  const box=(w,h,d,x,y,z,m=WOOD)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
+  box(W,T,D,0,-H/2+T/2,0);box(W,H,T,0,0,D/2-T/2);box(W,H,T,0,0,-D/2+T/2);box(T,H,D,W/2-T/2,0,0);box(T,H,D,-W/2+T/2,0,0);
+  for(const x of [-.6,.6])box(.1,H+.02,D+.03,x,0,0,G);
+  box(W+.03,.07,D+.03,0,H/2-.035,0,G);box(W+.03,.07,D+.03,0,-H/2+.035,0,G);
+  const lockP=box(.28,.3,.05,0,.1,D/2+.02,G);
+  const kh=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.06,16),new THREE.MeshStandardMaterial({color:0x100604}));kh.rotation.x=Math.PI/2;kh.position.set(0,.12,D/2+.04);g.add(kh);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(W-.2,D-.2),new THREE.MeshBasicMaterial({color:0xffd27a}));glow.rotation.x=-Math.PI/2;glow.position.y=H/2-.12;g.add(glow);
+  const sh=new THREE.Shape();sh.moveTo(-D/2,0);sh.absarc(0,0,D/2,Math.PI,0,true);sh.lineTo(-D/2,0);
+  const lidG=new THREE.ExtrudeGeometry(sh,{depth:W,bevelEnabled:false,curveSegments:32});lidG.translate(0,0,-W/2);lidG.rotateY(Math.PI/2);
+  const pivot=new THREE.Group();pivot.position.set(0,H/2,-D/2);g.add(pivot);
+  const lid=new THREE.Group();lid.position.z=D/2;pivot.add(lid);lid.add(new THREE.Mesh(lidG,WOOD));
+  const bandG=new THREE.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:true,bevelThickness:.01,bevelSize:.02,bevelSegments:2,curveSegments:32});bandG.translate(0,0,-.05);bandG.rotateY(Math.PI/2);bandG.scale(1,1.04,1.04);
+  for(const x of [-.6,.6]){const b=new THREE.Mesh(bandG,G);b.position.x=x;lid.add(b)}
+  const j=jewel(RUBY,.07,.09);j.position.set(0,.18,D/2+.02);lid.add(j);
+  const light=new THREE.PointLight(0xffc870,0,6,1.5);light.position.y=.2;g.add(light);
+  g.userData={pivot,light};return g}
+
+/* ---- 演出パーツ ---- */
+const shadowTex=canvasTex(256,256,(g)=>{const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(0,0,0,.75)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,256,256)});
+const starTex=canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,250,220,1)');r.addColorStop(.15,'rgba(255,220,140,.6)');r.addColorStop(1,'rgba(255,200,100,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+  g.fillStyle='rgba(255,250,220,.9)';g.beginPath();g.moveTo(64,0);g.lineTo(68,60);g.lineTo(128,64);g.lineTo(68,68);g.lineTo(64,128);g.lineTo(60,68);g.lineTo(0,64);g.lineTo(60,60);g.closePath();g.fill()});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.18;scene.add(floor);
+const sparks=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  const a=Math.random()*Math.PI*2,r=.6+Math.random()*1.1;s.position.set(Math.cos(a)*r,-.9+Math.random()*2.2,Math.sin(a)*r);s.userData={ph:Math.random()*6.28,sp:1+Math.random()*2,sz:.08+Math.random()*.14};scene.add(s);sparks.push(s)}
+const burst=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));scene.add(burst);
+
+function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
+  const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
+const items={};
+const IDS=['lamp','chalice','crown'];
+function useModels(src){for(const k of IDS)items[k]=fit(src[k],2.25,k==='lamp'?.6:.8)}
+const chest=buildChest();chest.scale.setScalar(1.15);chest.position.y=-.6;scene.add(chest);
+
+/* ---- 描画 ---- */
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(V2(256,256),.38,.45,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
+function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stageEl);resize();
+
+let current=null,anim=null;
+function show(id){anim=null;current=items[id]?id:null;for(const k in items){items[k].visible=k===current;items[k].scale.setScalar(1);items[k].position.set(0,0,0)}
+  chest.visible=!current;chest.position.set(0,-.6,0);chest.rotation.set(0,0,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
+  floor.visible=true;burst.material.opacity=0;bloom.strength=.38;controls.autoRotate=true}
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3), seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+function openChest(id,cb){show(null);for(const k in items)items[k].visible=false;
+  camera.position.set(0,1.1,7.4);controls.target.set(0,0,0);controls.autoRotate=false;controls.update();
+  chest.rotation.y=0;anim={id,cb,t0:performance.now()}}
+function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,it=items[anim.id];
+  chest.position.y=-.6+3*(1-ease(seg(t,0,.55)));
+  chest.rotation.z=t>.6&&t<1.4?Math.sin(t*42)*.05*Math.sin(seg(t,.6,1.4)*Math.PI):0;
+  const o=ease(seg(t,1.4,2.0));pivot.rotation.x=-1.95*o;light.intensity=o*25*(1-seg(t,3,3.7));
+  const bl=seg(t,1.4,1.8)*(1-seg(t,2.6,3.6));bloom.strength=.38+1.1*bl;burst.material.opacity=bl;burst.scale.setScalar(.5+5*bl);burst.position.set(0,.1,0);
+  if(t>1.7){it.visible=true;const r=ease(seg(t,1.7,3.0)),f=ease(seg(t,3.0,3.7));it.scale.setScalar(.1+.6*r+.3*f);it.position.y=-.3+1.4*r-1.4*f+(1-f)*0;it.rotation.y=t*2.2}
+  chest.position.y-=4*ease(seg(t,3.0,3.7));
+  if(t>3.75){const {id,cb}=anim;show(id);items[id].rotation.y=0;cb&&cb()}}
+const clock=new THREE.Clock();
+function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
+  if(anim)stepAnim(now);else if(!current){chest.position.y=-.6+Math.sin(t*1.6)*.04}
+  for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
+  controls.update();composer.render()}
+
+function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
+  const cam=new THREE.PerspectiveCamera(32,camera.aspect,.1,100);cam.position.set(0,.9,6.6);cam.lookAt(0,0,0);
+  scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);renderer.setClearColor(0,0);
+  for(const k in items){for(const j in items)items[j].visible=j===k;items[k].rotation.y=-.5;renderer.render(scene,cam);
+    const w=canvas.width,h=canvas.height,s=Math.min(w,h)*.82;x.clearRect(0,0,256,256);x.drawImage(canvas,(w-s)/2,(h-s)/2,s,s,0,0,256,256);out[k]=c2.toDataURL('image/png');items[k].rotation.y=0}
+  scene.background=bgS;chest.visible=cs;sparks.forEach(s=>s.visible=true);show(current);return out}
+
+function ready(){window.Stage={show,openChest,thumbs};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
+requestAnimationFrame(loop);
+/* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
+new GLTFLoader().load('treasures.gltf.json',g=>{
+    g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
+    const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
+    if(IDS.some(k=>!src[k]))throw new Error('model missing');
+    useModels(src);ready()},
+  e=>{const l=document.getElementById('loading');if(l&&e.loaded)l.textContent='3D宝物庫を準備中… '+(e.loaded/1048576).toFixed(1)+' MB'},
+  err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});
+</script>
+</body>
+</html>
