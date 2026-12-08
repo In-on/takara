@@ -329,10 +329,10 @@ def crown():
         A.add(tube(path, .058, bres=4), 'gold_satin')
         for sgn in (-1, 1):
             A.add(tube([p + tv * (.07 * sgn) * min(1.0, p.xy.length * 3) for p in path[:-3]], .02, bres=2), 'gold')
-        studs = resample(path, .09)[1:-2]
-        out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * .064 for p in studs]
-        A.add(beads(out[0::2], .024, 12, 8), 'pearl')
-        A.add(beads(out[1::2], .026, 12, 8), 'amethyst')
+        studs = resample(path, .18)[1:-1]  # 粒は大きめ・数は半分
+        out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * .074 for p in studs]
+        A.add(beads(out[0::2], .036, 14, 10), 'pearl')
+        A.add(beads(out[1::2], .038, 14, 10), 'amethyst')
     # --- 帯の上の飾り（小さな百合紋の連なり） ---
     fl = catmull([(-.12, 0), (.12, 0), (.13, .035), (.17, .07), (.2, .13), (.18, .19), (.13, .2), (.1, .16), (.11, .12), (.08, .1),
                   (.05, .12), (.055, .2), (.04, .27), (0, .34), (-.04, .27), (-.055, .2), (-.05, .12),

@@ -794,7 +794,7 @@ function unview(){viewing=false;stageEl.insertBefore(canvas,stageEl.firstChild);
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set7',g=>{
+new GLTFLoader().load('treasures.gltf.json?v=set8',g=>{
     g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */
