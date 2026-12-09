@@ -8,7 +8,8 @@ for k, v in {'coin_gold': ((1, .7, .25), 1, .18), 'coin_gold_field': ((.9, .6, .
     M[k] = get_mat(k, *v)
 UVKEEP |= {'coin_gold', 'coin_gold_field', 'coin_silver', 'coin_silver_field', 'coin_gold_relief', 'coin_silver_relief'}
 
-ZS = 1.45                      # 厚みの倍率（しっかりした厚み）
+ZS = .9                        # 厚みの倍率（薄めのコイン）
+RZ = .6                        # 中央の模様・地の星の浮き出しの高さの倍率（薄いコインに合わせる）
 ZF = .062 * ZS                 # 地（フィールド）の高さ
 
 def planar_uv(ob):
@@ -27,9 +28,9 @@ def cadd(A, ob, mat):
 def xf(ob, Mx):
     ob.data.transform(Mx); ob.data.update(); return ob
 
-def faceM(s):
-    """面の上（ローカル z＝0 が地の表面）→ コイン座標。裏面は Y 軸まわりに 180° 回し、裏から見ても同じ向きに読める"""
-    T = Matrix.Translation((0, 0, ZF))
+def faceM(s, rz=None):
+    """面の上（ローカル z＝0 が地の表面）→ コイン座標。裏面は Y 軸まわりに 180° 回し、裏から見ても同じ向きに読める。rz：浮き出しの高さの倍率"""
+    T = Matrix.Translation((0, 0, ZF)) @ Matrix.Diagonal((1, 1, RZ if rz is None else rz, 1))
     return T if s > 0 else Matrix.Rotation(math.pi, 4, 'Y') @ T
 
 def star_mesh(tips, valley, h, rot=0.0):
@@ -74,7 +75,7 @@ def coin_body(A, metal):
         cadd(A, lathe(prof, 180), mat)
         cadd(A, lathe([(r, -zz) for r, zz in reversed(prof)], 180), mat)
     for s in (1, -1):
-        Mx = faceM(s)
+        Mx = faceM(s, 1)
         def on(z_):                                       # 縁の高さ（地からの相対）へ
             return Mx @ Matrix.Translation((0, 0, (z_ - .062) * ZS))
         # 外の帯の大きな星（8つ）と、その間の打ち出しの粒
