@@ -78,7 +78,31 @@ def holly_leaf_mesh(L, W, n=4, droop=.1, wave=.3, seed=0):
     vein = tube(rib, .0075 * L / .3, radii=radii, bres=2)
     return ob, vein
 
-def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0, lean=0.0, droop=.1, sink=0.0, lsc=1.0):
+def drape(obs, under, n, margin=.006, reach=.18, it=14):
+    """葉を下の面（リボン・箱）の上へそっと乗せる：n の向きに上から光線を当て、面より下に入った所を持ち上げる。
+    持ち上げ量はメッシュの上でなめらかに広げ、折れ目を作らない"""
+    from mathutils.bvhtree import BVHTree
+    V = []; P = []
+    for o in under:
+        b = len(V); V += [v.co.copy() for v in o.data.vertices]; P += [[b + i for i in pl.vertices] for pl in o.data.polygons]
+    if not P: return
+    T = BVHTree.FromPolygons(V, P)
+    for ob in obs:
+        vs = ob.data.vertices; L = [0.0] * len(vs)
+        for i, v in enumerate(vs):
+            o_ = v.co + n * reach; h, _, _, dist = T.ray_cast(o_, -n, reach + .05)
+            if h is not None:
+                need = (h - v.co).dot(n) + margin
+                if need > 0: L[i] = need
+        nb = [[] for _ in vs]
+        for e in ob.data.edges:
+            a, b = e.vertices; nb[a].append(b); nb[b].append(a)
+        L0 = L[:]
+        for _ in range(it):
+            L = [max(L0[i], sum(L[j] for j in nb[i]) / len(nb[i])) if nb[i] else L0[i] for i in range(len(L))]
+        for i, v in enumerate(vs): v.co = v.co + n * L[i]
+
+def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0, lean=0.0, droop=.1, sink=0.0, lsc=1.0, under=None):
     """ヒイラギの葉と赤い実。葉の付け根は実の下に集め（結び目に差し込む）、lean で葉先を結び目の面へ寄せる"""
     up = Vector(up).normalized(); fw = Vector(fw).normalized(); sd = up.cross(fw).normalized()
     angs = [(-38, 0), (38, 1), (178, 2)] if n_leaf == 3 else [(-32, 0), (32, 1)]
@@ -92,7 +116,8 @@ def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0, lean=0.0, droop=.1,
         ob, vein = holly_leaf_mesh(L * lsc, .125 * sc * lsc, 4, droop, .32, k)
         for o in (ob, vein):
             for v in o.data.vertices: v.co = Mx @ v.co
-            A.add(o, 'holly')
+        if under: drape([ob, vein], under, fw)                        # リボンや箱を貫かず、上に乗せる
+        for o in (ob, vein): A.add(o, 'holly')
     # 実：大きさに少し差をつけ、互いに寄せて、先に黒い萼（がく）の点
     sz = (.046, .042, .04)
     pts = []
@@ -101,7 +126,6 @@ def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0, lean=0.0, droop=.1,
         pts.append((c + fw * (sz[k] * .8 - sink * .5) * sc + (sd * math.cos(an) + up * math.sin(an)) * .043 * sc, sz[k] * sc))
     for q, r in pts:
         A.add(beads([q], r, 20, 14), 'berry')
-        A.add(beads([q + fw * r * .97], r * .16, 8, 6), 'berry_tip')
 
 def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
     """布のリボン帯：横断面はゆるく反った弧（cup）。UV：u＝長さ、v＝横。notch=True で先端をV字に切る"""
@@ -301,7 +325,8 @@ def gift_box():
         tail_flat=True, tail_frame=(Vector((1, 0, 0)), Z, Vector((0, -1, 0))),
         tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
     # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
-    holly_cluster(A, c + bfw * .062, bup, bfw, 3, 3, 1.0, lean=-.16, droop=.16, sink=.012, lsc=1.3)   # 結び目の上に沿わせ、浮かせない
+    holly_cluster(A, c + bfw * .062, bup, bfw, 3, 3, 1.0, lean=-.16, droop=.16, sink=.012, lsc=1.0,
+                  under=A.parts.get('ribbon', []) + A.parts.get('gift_paper', []))   # 結び目の上に沿わせ、浮かせない
     return hero(A.finish(), .32, -.55)
 
 # ====================== 聖夜の金の鐘 ======================
