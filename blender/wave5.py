@@ -89,7 +89,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -127,6 +127,8 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
         for sg in (1, -1):
             path = catmull([P(sg * .03, -.04, -.02)] + [P(sg * x, z, y) for x, z, y in tail], 12)
             def wd(t, p, tg, sg=sg):
+                if tail_flat:                  # 箱のふたに寝かせてぴったり沿わせる（幅は水平）
+                    return tg.cross(up).normalized()
                 base = tg.cross(fw).normalized()
                 tw = .55 * math.sin(t * math.pi * 1.2) * sg
                 return base * math.cos(tw) + fw * math.sin(tw)
@@ -203,8 +205,8 @@ def gift_box():
         path = [ax * (r + (oo if r > 0 else -oo if r < 0 else 0)) + Z * (z + (oo if z > .5 else -oo)) for r, z in loop]
         A.add(solidify(strip(path, wv, .1, cyclic=True, uscale=1.2), .01, 0), 'ribbon')
     # 蝶結び（少し斜め）と、手前へ垂れる端
-    c = Vector((0, 0, .95))
-    def avoid(p, m=.03):
+    c = Vector((0, 0, .935))                     # 結び目の下側がふたのリボンに付く高さ
+    def avoid(p, m=.006):
         for hx, z0, z1 in ((.535 + .02, .6, .86 + .02), (.5 + .02, 0, .66)):
             H = hx + m; top = z1 + m
             if abs(p.x) < H and abs(p.y) < H and z0 - m < p.z < top:
@@ -215,8 +217,10 @@ def gift_box():
                 else: p.z = top
         return p
     bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.18, sc=1.0, yaw=.55, rise=.12, tail_fixed=True, avoid=avoid,
-        tail=[(.1, -.06, -.13), (.18, -.07, -.25), (.24, -.075, -.35)])         # 端は短く、ふたの上だけ
-    holly_cluster(A, c + Vector((.052, -.085, .04)), Z, Vector((.52, -.85, .35)), 3, 3, 1.0)
+        tail_flat=True,
+        tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
+    # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
+    holly_cluster(A, c + Vector((0, -.01, .075)), Vector((.35, .94, .3)), Vector((-.1, -.25, 1)), 3, 3, 1.0)
     return hero(A.finish(), .32, -.55)
 
 # ====================== 聖夜の金の鐘 ======================
