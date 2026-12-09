@@ -851,21 +851,12 @@ const giftTex=rep(canvasTex(1024,1024,(g,w,h)=>{const r=RND(51);const gr=g.creat
   const pts=[[.25,.25,1],[.75,.3,.8],[.3,.72,.85],[.72,.75,1.1],[.52,.5,.55],[.08,.5,.5],[.92,.55,.5],[.5,.06,.5],[.5,.95,.5]];
   for(const [x,y,s] of pts){flakeDraw(g,x*w,y*h,95*s,'#e9be52',10*s);flakeDraw(g,x*w,y*h,95*s,'#fff0a8',3*s)}
   for(let i=0;i<46;i++){const x=r()*w,y=r()*h;if(pts.some(([a,b])=>Math.hypot(a*w-x,b*h-y)<120))continue;starDraw(g,x,y,8+r()*12,'#f2cd62')}}));
-/* リボン：布の赤（グログランの細かな畝）に、同色の菱形の織り柄と小さな金の星。縁は太い金糸と細い金糸の二本線。u＝長さ、v＝横 */
-const ribbonArt=(g,w,h,mode)=>{const r=RND(53),B=mode==='bump';g.fillStyle=B?'#808080':'#c4141c';g.fillRect(0,0,w,h);
-  if(!B){for(let x=0;x<w;x+=3){g.fillStyle=`rgba(${r()<.5?'90,0,6':'255,90,90'},${.05+r()*.07})`;g.fillRect(x,0,1.5,h)}
-    const e=g.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(60,0,0,.3)');e.addColorStop(.2,'rgba(0,0,0,0)');e.addColorStop(.8,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(60,0,0,.3)');g.fillStyle=e;g.fillRect(0,0,w,h)}
-  else for(let x=0;x<w;x+=3){g.fillStyle='rgba(255,255,255,.3)';g.fillRect(x,0,1.5,h)}
-  /* 菱形の織り柄（同系色で控えめ）と、菱形の中の小さな金の星 */
-  const cy=h/2,dw=32,dh=26;
-  for(let x=0;x<=w;x+=64){g.beginPath();g.moveTo(x,cy-dh);g.lineTo(x+dw,cy);g.lineTo(x,cy+dh);g.lineTo(x-dw,cy);g.closePath();
-    g.fillStyle=B?'rgba(255,255,255,.18)':'rgba(150,0,14,.45)';g.fill();g.lineWidth=2;g.strokeStyle=B?'rgba(255,255,255,.5)':'rgba(255,120,120,.35)';g.stroke();
-    starDraw(g,x,cy,9,B?'#ffffff':'#e9bd55');
-    g.fillStyle=B?'#ffffff':'#e0b04a';for(const d of [-1,1]){g.beginPath();g.arc(x+32,cy+d*15,2.2,0,6.29);g.fill()}}
-  /* 縁：太い金糸と、内側の細い金糸 */
-  for(const [y,t] of [[.07,6],[.93,6],[.17,2],[.83,2]]){g.fillStyle=B?'#d0d0d0':'#d9a943';g.fillRect(0,h*y-t/2,w,t);
-    if(!B&&t>3)for(let x=0;x<w;x+=4){g.fillStyle='rgba(120,80,10,.45)';g.fillRect(x,h*y-t/2,1.5,t)}}};
-const ribbonTex=rep(canvasTex(512,128,(g,w,h)=>ribbonArt(g,w,h,'color')));
+/* リボン：布の赤（グログランの細かな畝と織りむら）＋両縁の金糸。u＝長さ、v＝横 */
+const ribbonTex=rep(canvasTex(512,128,(g,w,h)=>{const r=RND(53);g.fillStyle='#c4141c';g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=3){g.fillStyle=`rgba(${r()<.5?'90,0,6':'255,90,90'},${.05+r()*.07})`;g.fillRect(x,0,1.5,h)}
+  for(let i=0;i<400;i++){g.fillStyle=`rgba(${r()<.5?'80,0,0':'255,120,110'},${.04+r()*.05})`;g.fillRect(r()*w,r()*h,2+r()*6,1)}
+  const e=g.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(60,0,0,.35)');e.addColorStop(.14,'rgba(0,0,0,0)');e.addColorStop(.86,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(60,0,0,.35)');g.fillStyle=e;g.fillRect(0,0,w,h);
+  for(const y of [.08,.92]){g.fillStyle='#d9a943';g.fillRect(0,h*y-3,w,6);for(let x=0;x<w;x+=4){g.fillStyle='rgba(120,80,10,.5)';g.fillRect(x,h*y-3,1.5,6)}}}));
 /* ケープの布：深い青のビロードに白い雪の結晶ときらめき */
 const capeTex=rep(canvasTex(1024,512,(g,w,h)=>{const r=RND(57);g.fillStyle='#1d3fb4';g.fillRect(0,0,w,h);
   for(let i=0;i<300;i++){const x=r()*w,y=r()*h,s=20+r()*80;const q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,r()<.55?'rgba(8,20,90,.3)':'rgba(90,130,255,.22)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-s,y-s,2*s,2*s)}
@@ -889,9 +880,9 @@ const giftArt=(g,w,h,mode)=>{const r=RND(51);
   if(mode==='bump'){const q=RND(61);for(let i=0;i<14000;i++){g.fillStyle=`rgba(${q()<.5?'0,0,0':'255,255,255'},.05)`;g.fillRect(q()*w,q()*h,2,2)}}};
 const giftBump=rep(canvasTex(1024,1024,(g,w,h)=>giftArt(g,w,h,'bump'),false)),giftOrm=rep(canvasTex(1024,1024,(g,w,h)=>giftArt(g,w,h,'orm'),false));
 /* リボン：細かい織り目の凹凸と、金線だけ金属 */
-const ribbonBump=rep(canvasTex(512,128,(g,w,h)=>ribbonArt(g,w,h,'bump'),false));
-const ribbonOrm=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='rgb(0,175,0)';g.fillRect(0,0,w,h);g.fillStyle='rgb(0,110,150)';
-  for(const [y,t] of [[.07,6],[.93,6],[.17,2],[.83,2]])g.fillRect(0,h*y-t/2,w,t);for(let x=0;x<=w;x+=64)starDraw(g,x,h/2,9,'rgb(0,110,150)')},false));
+const ribbonBump=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=3){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,0,1.5,h)}
+  for(const y of [.08,.92]){g.fillStyle='#b8b8b8';g.fillRect(0,h*y-3,w,6)}},false));
+const ribbonOrm=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='rgb(0,175,0)';g.fillRect(0,0,w,h);for(const y of [.08,.92]){g.fillStyle='rgb(0,120,140)';g.fillRect(0,h*y-3,w,6)}},false));
 /* 氷：細かなひびと擦り傷（凹凸）、ひびの部分だけ光を散らす（粗さ） */
 const iceCrack=(g,w,h,mode)=>{const r=RND(71);g.fillStyle=mode==='bump'?'#c8c8c8':'rgb(0,10,0)';g.fillRect(0,0,w,h);
   g.lineCap='round';g.lineJoin='round';
@@ -1126,7 +1117,7 @@ requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set17',g=>{
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set18',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
