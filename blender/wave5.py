@@ -122,23 +122,41 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                 for v, q in zip(vs, co): v.co = avoid(q + Vector((0, 0, f * g(q))))
         A.add(ob, 'ribbon')
     for sg in (1, -1):
-        N = 80 if w0 is None else 160; path = []
-        TH = lambda t: TAU * t
-        for k in range(N + 1):
-            th = TH(k / N); u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の折り返し
-            s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
-            x = .04 + (span - .04) * u
-            sy = s if w0 is None else s * (.575 + .425 * math.tanh(s * 4))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
-            y = -dep * sy + (.04 if w0 is None else -.02) * u                                # 手前の層は前へ、奥の層は後ろへ
-            z = rise * u ** 1.3 + (.1 if w0 is None else .015) * s                         # 手前の層は上、奥の層は下にずれて重なる
-            path.append(P(sg * x, z, y))
+        if w0 is not None:
+            # 箱の上の蝶結び：上の層・下の層を結び目から外へ平行にのばし、外端を半円の曲線1本でつなぐ（折れ・段差・くぼみなし）
+            Df, Db = dep * .62, .03                               # 手前（上）の層・奥（下）の層の離れ量
+            r = (Df + Db) / 2; xe = span - r; yc = (Db - Df) / 2
+            path = []; uu = []
+            def lay(t, sgn):                                      # t：結び目0→外端1、外端で x 方向に平行（接線が曲線と一致）
+                b_ = math.sin(t * math.pi / 2)
+                y = (-Df if sgn > 0 else Db) * b_ - .02 * t
+                return .04 + (xe - .04) * t, rise * (1 - (1 - t) ** 2), y
+            NA, NB = 70, 40
+            for k in range(NA):                                   # 上の層（外へ）
+                t = k / NA; x, z, y = lay(t, 1); path.append(P(sg * x, z, y)); uu.append(t)
+            for k in range(NB + 1):                               # 外端の半円
+                ph = math.pi * k / NB
+                path.append(P(sg * (xe + r * math.sin(ph)), rise, yc - .02 - r * math.cos(ph))); uu.append(1.0)
+            for k in range(NA - 1, -1, -1):                       # 下の層（結び目へ戻る）
+                t = k / NA; x, z, y = lay(t, -1); path.append(P(sg * x, z, y)); uu.append(t)
+            M = len(path) - 1
+            def ww(t):
+                u = uu[min(M, max(0, round(t * M)))]
+                return w0 + (w - w0) * u ** .55                   # 結び目の高さと同じ幅から広げる
+        else:
+            N = 80; path = []
+            for k in range(N + 1):
+                th = TAU * k / N; u = (1 - math.cos(th)) / 2      # 0：結び目 → 1：外の折り返し
+                s = math.sin(th) * u ** .5                        # ＋：手前の層、－：奥の層
+                x = .04 + (span - .04) * u
+                y = -dep * s + .04 * u                            # 手前の層は前へ、奥の層は後ろへ
+                z = rise * u ** 1.3 + .1 * s                      # 手前の層は上、奥の層は下にずれて重なる
+                path.append(P(sg * x, z, y))
+            def ww(t):
+                u = (1 - math.cos(TAU * t)) / 2
+                return w * (.22 + .78 * u ** .5)                  # 結び目で絞る
         def wd(t, p, tg):
             return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
-        def ww(t):
-            u = (1 - math.cos(TH(t))) / 2
-            if w0 is not None:                                    # 結び目の高さと同じ幅から広げ、段差なくつなぐ
-                return w0 + (w - w0) * u ** .55
-            return w * (.22 + .78 * u ** .5)                      # 結び目で絞る
         put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9), soft=w0 is not None)
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
     kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
