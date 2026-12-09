@@ -851,11 +851,12 @@ const giftTex=rep(canvasTex(1024,1024,(g,w,h)=>{const r=RND(51);const gr=g.creat
   const pts=[[.25,.25,1],[.75,.3,.8],[.3,.72,.85],[.72,.75,1.1],[.52,.5,.55],[.08,.5,.5],[.92,.55,.5],[.5,.06,.5],[.5,.95,.5]];
   for(const [x,y,s] of pts){flakeDraw(g,x*w,y*h,95*s,'#e9be52',10*s);flakeDraw(g,x*w,y*h,95*s,'#fff0a8',3*s)}
   for(let i=0;i<46;i++){const x=r()*w,y=r()*h;if(pts.some(([a,b])=>Math.hypot(a*w-x,b*h-y)<120))continue;starDraw(g,x,y,8+r()*12,'#f2cd62')}}));
-/* リボン：赤いサテン（横方向に光沢）＋両縁の金線。u＝長さ、v＝横 */
-const ribbonTex=rep(canvasTex(512,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
-  gr.addColorStop(0,'#5e0408');gr.addColorStop(.12,'#b0101a');gr.addColorStop(.35,'#e8303a');gr.addColorStop(.5,'#ff6a6e');gr.addColorStop(.65,'#e02a34');gr.addColorStop(.88,'#a80e18');gr.addColorStop(1,'#5e0408');g.fillStyle=gr;g.fillRect(0,0,w,h);
-  for(const y of [.07,.93]){g.fillStyle='#e6b54a';g.fillRect(0,h*y-4,w,8);g.fillStyle='rgba(255,240,170,.8)';g.fillRect(0,h*y-1.5,w,2)}
-  const r=RND(53);for(let i=0;i<60;i++){g.strokeStyle=`rgba(255,200,200,${.04+r()*.06})`;g.lineWidth=1;const y=h*(.15+r()*.7);g.beginPath();g.moveTo(0,y);g.lineTo(w,y+r()*4-2);g.stroke()}}));
+/* リボン：布の赤（グログランの細かな畝と織りむら）＋両縁の金糸。u＝長さ、v＝横 */
+const ribbonTex=rep(canvasTex(512,128,(g,w,h)=>{const r=RND(53);g.fillStyle='#c4141c';g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=3){g.fillStyle=`rgba(${r()<.5?'90,0,6':'255,90,90'},${.05+r()*.07})`;g.fillRect(x,0,1.5,h)}
+  for(let i=0;i<400;i++){g.fillStyle=`rgba(${r()<.5?'80,0,0':'255,120,110'},${.04+r()*.05})`;g.fillRect(r()*w,r()*h,2+r()*6,1)}
+  const e=g.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(60,0,0,.35)');e.addColorStop(.14,'rgba(0,0,0,0)');e.addColorStop(.86,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(60,0,0,.35)');g.fillStyle=e;g.fillRect(0,0,w,h);
+  for(const y of [.08,.92]){g.fillStyle='#d9a943';g.fillRect(0,h*y-3,w,6);for(let x=0;x<w;x+=4){g.fillStyle='rgba(120,80,10,.5)';g.fillRect(x,h*y-3,1.5,6)}}}));
 /* ケープの布：深い青のビロードに白い雪の結晶ときらめき */
 const capeTex=rep(canvasTex(1024,512,(g,w,h)=>{const r=RND(57);g.fillStyle='#1d3fb4';g.fillRect(0,0,w,h);
   for(let i=0;i<300;i++){const x=r()*w,y=r()*h,s=20+r()*80;const q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,r()<.55?'rgba(8,20,90,.3)':'rgba(90,130,255,.22)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-s,y-s,2*s,2*s)}
@@ -879,9 +880,9 @@ const giftArt=(g,w,h,mode)=>{const r=RND(51);
   if(mode==='bump'){const q=RND(61);for(let i=0;i<14000;i++){g.fillStyle=`rgba(${q()<.5?'0,0,0':'255,255,255'},.05)`;g.fillRect(q()*w,q()*h,2,2)}}};
 const giftBump=rep(canvasTex(1024,1024,(g,w,h)=>giftArt(g,w,h,'bump'),false)),giftOrm=rep(canvasTex(1024,1024,(g,w,h)=>giftArt(g,w,h,'orm'),false));
 /* リボン：細かい織り目の凹凸と、金線だけ金属 */
-const ribbonBump=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){g.fillStyle=y%4?'rgba(255,255,255,.22)':'rgba(0,0,0,.22)';g.fillRect(0,y,w,1)}
-  for(const y of [.07,.93]){g.fillStyle='#d0d0d0';g.fillRect(0,h*y-4,w,8)}},false));
-const ribbonOrm=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='rgb(0,64,0)';g.fillRect(0,0,w,h);for(const y of [.07,.93]){g.fillStyle='rgb(0,90,150)';g.fillRect(0,h*y-4,w,8)}},false));
+const ribbonBump=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=3){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,0,1.5,h)}
+  for(const y of [.08,.92]){g.fillStyle='#b8b8b8';g.fillRect(0,h*y-3,w,6)}},false));
+const ribbonOrm=rep(canvasTex(512,128,(g,w,h)=>{g.fillStyle='rgb(0,175,0)';g.fillRect(0,0,w,h);for(const y of [.08,.92]){g.fillStyle='rgb(0,120,140)';g.fillRect(0,h*y-3,w,6)}},false));
 /* 氷：細かなひびと擦り傷（凹凸）、ひびの部分だけ光を散らす（粗さ） */
 const iceCrack=(g,w,h,mode)=>{const r=RND(71);g.fillStyle=mode==='bump'?'#c8c8c8':'rgb(0,10,0)';g.fillRect(0,0,w,h);
   g.lineCap='round';g.lineJoin='round';
@@ -907,12 +908,12 @@ Object.assign(MAT,{
   cape_lining:new THREE.MeshPhysicalMaterial({color:0x182c86,roughness:.8,sheen:.6,sheenColor:new THREE.Color(0x5070e0),side:THREE.DoubleSide}),
   fur:new THREE.MeshPhysicalMaterial({color:0xffffff,map:furTex,bumpMap:furTex,bumpScale:5,roughness:.95,sheen:1,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6,emissive:0x2a3040,emissiveIntensity:.5})});
 Object.assign(MAT,{
-  ice:new THREE.MeshPhysicalMaterial({color:0x7aa6ff,emissive:0x1f4cff,emissiveIntensity:.8,roughness:1,roughnessMap:iceRough,bumpMap:iceBump,bumpScale:1.2,metalness:0,
+  ice:new THREE.MeshPhysicalMaterial({color:0x5f9bff,emissive:0x1448ff,emissiveIntensity:.55,roughness:1,roughnessMap:iceRough,bumpMap:iceBump,bumpScale:1.2,metalness:0,
     transmission:.42,thickness:.8,ior:1.31,dispersion:.3,attenuationColor:new THREE.Color(0x6a94ff),attenuationDistance:1.4,clearcoat:1,clearcoatRoughness:.02,
     iridescence:.35,iridescenceIOR:1.3,iridescenceThicknessRange:[200,600],specularIntensity:1,specularColor:new THREE.Color(0xeaf3ff),envMapIntensity:2.4,flatShading:true}),
   gift_paper:new THREE.MeshPhysicalMaterial({map:giftTex,bumpMap:giftBump,bumpScale:2.2,roughness:1,roughnessMap:giftOrm,metalness:1,metalnessMap:giftOrm,clearcoat:.55,clearcoatRoughness:.18,envMapIntensity:1.3}),
-  ribbon:new THREE.MeshPhysicalMaterial({map:ribbonTex,bumpMap:ribbonBump,bumpScale:.6,roughness:1,roughnessMap:ribbonOrm,metalness:1,metalnessMap:ribbonOrm,clearcoat:.85,clearcoatRoughness:.08,
-    sheen:.6,sheenColor:new THREE.Color(0xff7080),envMapIntensity:1.3,side:THREE.DoubleSide}),
+  ribbon:new THREE.MeshPhysicalMaterial({map:ribbonTex,bumpMap:ribbonBump,bumpScale:1.2,roughness:1,roughnessMap:ribbonOrm,metalness:1,metalnessMap:ribbonOrm,
+    sheen:.7,sheenColor:new THREE.Color(0xff8a8a),sheenRoughness:.55,side:THREE.DoubleSide}),
   cape_cloth:new THREE.MeshPhysicalMaterial({map:capeTex,bumpMap:clothBump,bumpScale:1.4,roughness:.62,sheen:1,sheenColor:new THREE.Color(0x7a9cff),sheenRoughness:.3,side:THREE.DoubleSide}),
   cape_lining:new THREE.MeshPhysicalMaterial({color:0x182c86,bumpMap:clothBump,bumpScale:1.2,roughness:.8,sheen:.6,sheenColor:new THREE.Color(0x5070e0),side:THREE.DoubleSide}),
   /* 鐘：鏡のように磨いた金（他のお宝の金とは別） */
@@ -925,6 +926,8 @@ function furShells(mesh,N=14,len=.045,dens=150){const out=[];
         .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n{vec3 q=vBase*${dens.toFixed(1)};vec3 c=floor(q);float h=fh(c);vec3 d=fract(q)-.5;if(h<${(f*.92).toFixed(3)}||dot(d,d)>${(.25*(1.-f*.7)).toFixed(3)})discard;}`)};
     const sh=new THREE.Mesh(mesh.geometry,m);sh.renderOrder=1;out.push(sh)}
   out.forEach(s=>mesh.add(s))}
+/* 氷：縁ほど青白く光る（フレネル）。面の中央は澄んだ青のまま */
+MAT.ice.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+String.fromCharCode(10)+'{float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);totalEmissiveRadiance+=vec3(.55,.78,1.)*fr*1.1;}')};
 /* 冬の宝物を表示している間だけ、輪郭を浮かせる白い逆光をカメラの反対側から当てる */
 const rimW=new THREE.DirectionalLight(0xe2ecff,0);scene.add(rimW);scene.add(rimW.target);
 const WINTER=new Set(['snowflake','gift_box','bell','snow_cape']);
@@ -1055,7 +1058,7 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion','snowflake','gift_box','bell','snow_cape'];
-const WF={lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78};
+const WF={snowflake:.6,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1114,7 +1117,7 @@ requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set13',g=>{
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set14',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
