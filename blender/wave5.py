@@ -105,16 +105,21 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             if not soft:
                 for v in vs: v.co = avoid(v.co)
             else:
-                # 当たった所だけを押すと折れ目（段差）ができるので、押し出し量をまわりへなめらかに広げて帯ごと持ち上げる
-                co = [v.co.copy() for v in vs]; dl = [avoid(p) - p for p in co]
-                hit = [(co[i], dl[i]) for i in range(len(co)) if dl[i].length > 1e-6]
-                if hit:
-                    for i, v in enumerate(vs):
-                        best = Vector(); bl = 0.0
-                        for q, d in hit:
-                            wgt = math.exp(-(co[i] - q).length_squared / .006); L = d.length * wgt
-                            if L > bl: bl = L; best = d * wgt
-                        v.co = co[i] + best
+                # 当たった所だけを押すとくぼみ・折れ線ができるので、輪全体を結び目から外へ向かってなめらかに持ち上げる（形は崩さない）
+                co = [v.co.copy() for v in vs]
+                def tt(q): return min(max((abs((q - c).dot(sd)) / sc - .04) / (span - .04), 0.0), 1.0)
+                def g(q):                                         # 結び目 0 → 輪の外端 1 のなめらかな重み
+                    t = tt(q); return t * t * (3 - 2 * t)
+                f = 0.0
+                for _ in range(4):                                # 持ち上げた後もふたに当たらなくなるまで量を増やす
+                    hit = 0.0
+                    for q in co:
+                        if tt(q) < .35: continue                  # 結び目の際は下の一括処理で（ここで持ち上げ量を決めると輪全体が浮く）
+                        q2 = q + Vector((0, 0, f * g(q))); dz = avoid(q2).z - q2.z
+                        if dz > 1e-6: hit = max(hit, dz / g(q))
+                    if hit <= 0: break
+                    f += hit
+                for v, q in zip(vs, co): v.co = avoid(q + Vector((0, 0, f * g(q))))
         A.add(ob, 'ribbon')
     for sg in (1, -1):
         N = 80 if w0 is None else 160; path = []
@@ -123,8 +128,8 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             th = TH(k / N); u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の折り返し
             s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
             x = .04 + (span - .04) * u
-            sy = s if w0 is None else s * (.75 + .25 * math.tanh(s * 4))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
-            y = -dep * sy + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
+            sy = s if w0 is None else s * (.575 + .425 * math.tanh(s * 4))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
+            y = -dep * sy + (.04 if w0 is None else -.02) * u                                # 手前の層は前へ、奥の層は後ろへ
             z = rise * u ** 1.3 + (.1 if w0 is None else .015) * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
         def wd(t, p, tg):
