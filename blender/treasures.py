@@ -358,7 +358,7 @@ def crown():
                     (-.05, .15), (-.1, .1), (-.18, .06), (-.22, 0), (-.18, -.06), (-.1, -.1), (-.05, -.15)], 6, closed=True)
     for k in range(4):
         th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.36 if big else .8
-        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .365 if big else .24)), th, sc)
+        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .265 if big else .24)), th, sc)   # 正面はアーチの付け根に被らないよう低め
         A.add(plate(star, .024, .012, Mf), 'gold_satin')
         A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
         A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
