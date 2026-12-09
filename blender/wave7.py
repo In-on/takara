@@ -205,7 +205,47 @@ def crystal_sword():
     A.add(spike((0, -.68, 0), (0, -1, 0), .07, .05, .05), 'gold')
     for s in (1, -1):
         A.add(rhomb((0, -.6, s * .04), .035, .05, .025 if s > 0 else .005, .005 if s > 0 else .025), 'sapphire_big')
-    return hero(A.finish(), math.pi / 2, 0)
+    root = hero(A.finish(), math.pi / 2, 0)
+    root.rotation_euler[2] = .62                                # 切っ先が左上、柄が右下へ斜めに傾く（面の中で回す）
+    return root
+
+def necklace_loop(A, y0, W=.6, H=.72, D=.75, n=120):
+    """ペンダントの金具から左右へ上がり、首の後ろ（奥）を回って戻る、切れ目のない鎖"""
+    P = []
+    for k in range(n + 1):
+        a = TAU * k / n; u = (1 - math.cos(a)) / 2
+        P.append((W * math.sin(a) * (1 - .25 * u), y0 + H * u ** .6, -D * u))
+    link = .085; Q = resample(P, link * .78)
+    if (Q[-1] - Vector(P[-1])).length > link * .3: Q.append(Vector(P[-1]))
+    for i in range(len(Q) - 1):
+        a, b = Vector(Q[i]), Vector(Q[i + 1]); c = (a + b) / 2; d = (b - a).normalized()
+        side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+        nrm = side.cross(d).normalized() if i % 2 == 0 else side
+        w2 = nrm.cross(d).normalized()
+        ring = [c + d * (link * .62 * math.cos(TAU * k / 14)) + w2 * (.026 * math.sin(TAU * k / 14)) for k in range(14)]
+        A.add(tube(ring, .012, cyclic=True, bres=1), 'gold')
+
+def gold_back(A, outline, z, h=.5):
+    """裏の金：輪郭に沿って面取りした、ゆるい山形（宝石形を金で裏返したもの）"""
+    g = facet_gem(outline, .3, .02, .45)
+    A.add(xf(g, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi, 4, 'Y') @ Matrix.Diagonal((1, 1, h, 1))), 'gold')
+
+def bail(A, y):
+    A.add(tube([(.055 * math.sin(TAU * k / 20), y + .055 * math.cos(TAU * k / 20), 0) for k in range(20)], .016, cyclic=True, bres=1), 'gold')
+
+def curved_feather(L, W, bend):
+    """根元から外へ伸び、先が上へ反る羽根（先はとがる）"""
+    N = 14; C = []; T = []
+    for i in range(N + 1):
+        t = i / N; C.append(Vector((L * t, L * bend * t * t))); 
+    for i in range(N + 1):
+        a = C[min(i + 1, N)] - C[max(i - 1, 0)]; T.append(Vector((-a.y, a.x)).normalized())
+    up = []; lo = []
+    for i in range(N + 1):
+        t = i / N; w = W * (math.sin(math.pi * min(1, t * 1.15)) ** .55 if t < .87 else (1 - t) / .13 * .45) * (1.15 - .35 * t) + .012
+        up.append(C[i] + T[i] * w * .5); lo.append(C[i] - T[i] * w * .35)
+    return [tuple(p) for p in lo] + [tuple(p) for p in up[::-1]], C
 
 # ====================== 翼のペンダント ======================
 def wing_pendant():
@@ -213,30 +253,31 @@ def wing_pendant():
     gem_o = []
     for k in range(40):
         t = TAU * k / 40; c_ = math.cos(t)
-        y = .2 * c_ if c_ > 0 else .27 * c_                      # 下を長く
+        y = .2 * c_ if c_ > 0 else .28 * c_
         gem_o.append((-.135 * math.sin(t) * abs(math.sin(t)) ** .45, y + .01))
-    g = facet_gem(gem_o, .3, .6, .55); A.add(xf(g, Matrix.Translation((0, 0, .035))), 'sapphire_big')
-    frame_o = offset(gem_o, .03)
-    A.add(sweep(frame_o, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
-    A.add(spike((0, -.3, 0), (0, -1, 0), .1, .07, .05), 'gold')                         # 下の先
-    A.add(plate(offset(gem_o, .045), .03, .012, Matrix.Translation((0, 0, -.045))), 'gold')    # 裏の金
-    A.add(rhomb((0, 0, -.09), .1, .22, .001, .05), 'gold')
-    # 翼：大きさの違う羽根を扇のように重ねる
-    def feather(L, W):
-        return catmull([(0, -W * .5), (L * .55, -W * .55), (L, -W * .05), (L * .62, W * .45), (0, W * .5)], 6, closed=True)
+    A.add(xf(facet_gem(gem_o, .3, .6, .55), Matrix.Translation((0, 0, .035))), 'sapphire_big')
+    fo = offset(gem_o, .03)
+    A.add(sweep(fo, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
+    A.add(spike((0, -.3, 0), (0, -1, 0), .1, .07, .05), 'gold')
+    A.add(spike((0, .23, 0), (0, 1, 0), .06, .07, .05), 'gold')
+    gold_back(A, offset(gem_o, .045), -.04)
+    # 翼：先が上へ反る羽根を4枚、下の短い羽根を手前に重ねる
     for sx in (1, -1):
-        for k, (ang, L, W, z) in enumerate(((-8, .26, .09, .0), (14, .34, .1, .014), (36, .4, .1, .028), (58, .42, .1, .042))):
-            a = math.radians(ang) if sx > 0 else math.pi - math.radians(ang)
-            Mw = Matrix.Translation((sx * .13, -.02 + k * .02, z)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(1 if sx > 0 else 1, 4)
-            fo = feather(L, W) if sx > 0 else [(x, -y) for x, y in feather(L, W)][::-1]
-            A.add(plate(fo, .02, .012, Mw), 'gold')
-            A.add(tube([Mw @ Vector((t * L * .85, 0, .034)) for t in (0.05, .5, .95)], .007, bres=1), 'gold')
-    # 上の金具：菱形の飾りと輪
-    A.add(rhomb((0, .27, .0), .05, .065, .04), 'gold')
-    A.add(tube([(0, .37 + .05 * math.sin(TAU * k / 20), .05 * math.cos(TAU * k / 20)) for k in range(20)], .014, cyclic=True, bres=1), 'gold')
-    # 鎖：輪から左右上へ
-    for sx in (1, -1):
-        chain(A, [(0, .41, 0), (sx * .12, .55, 0), (sx * .3, .76, 0), (sx * .44, .96, 0), (sx * .52, 1.12, 0)])
+        for k, (ang, L, W, bend) in enumerate(((-28, .24, .12, .22), (-10, .31, .13, .26), (8, .37, .14, .28), (26, .41, .14, .3))):
+            a = math.radians(ang); R2 = Matrix.Rotation(a, 2)
+            o, C = curved_feather(L, W, bend)
+            base = Vector((.11, .02 + k * .035))
+            o = [tuple(base + R2 @ Vector(p)) for p in o]; C = [base + R2 @ c for c in C]
+            if sx < 0:
+                o = [(-x, y) for x, y in o][::-1]; C = [Vector((-c.x, c.y)) for c in C]
+            z = .02 - k * .014
+            A.add(plate(o, .022, .012, Matrix.Translation((0, 0, z - .011))), 'gold')
+            A.add(tube([(c.x, c.y, z + .02) for c in C[1:12]], .006, bres=1), 'gold')
+    # 上の金具：小さな蒼玉の菱形と輪
+    A.add(rhomb((0, .32, 0), .05, .065, .035), 'gold')
+    A.add(rhomb((0, .32, .03), .028, .04, .02, .002), 'sapphire_big')
+    bail(A, .43)
+    necklace_loop(A, .47)
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== ハートのペンダント ======================
@@ -250,18 +291,19 @@ def heart_pendant():
     A.add(xf(facet_gem(ho, .3, .6, .5), Matrix.Translation((0, 0, .03))), 'ruby_big')
     fo = offset(ho, .03)
     A.add(sweep(fo, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
-    A.add(plate(offset(ho, .045), .03, .012, Matrix.Translation((0, 0, -.045))), 'gold')
-    # 炎のようなとげ（上と左右）
-    for ang, L in ((150, .13), (125, .17), (100, .12), (80, .12), (55, .17), (30, .13), (180, .11), (0, .11), (205, .09), (-25, .09), (-90, .12)):
-        if L <= 0: continue
+    gold_back(A, offset(ho, .045), -.04)
+    # 炎のようなとげ：上の山から外へ反り、横にも小さく
+    for ang, L, lift in ((150, .15, .5), (128, .18, .6), (105, .12, .5), (75, .12, .5), (52, .18, .6), (30, .15, .5),
+                         (180, .12, .3), (0, .12, .3), (207, .1, .2), (-27, .1, .2), (-90, .13, 0)):
         a = math.radians(ang); d = Vector((math.cos(a), math.sin(a)))
         best = max(fo, key=lambda p: V2(p).dot(d))
-        A.add(spike((best[0] - d.x * .02, best[1] - d.y * .02, 0), (d.x, d.y + (.35 if ang != -90 else 0), 0), L, .085, .06), 'gold')
-    # 上の小さな冠と金具
-    
-    A.add(tube([(0, .25 + .05 * math.sin(TAU * k / 20), .05 * math.cos(TAU * k / 20)) for k in range(20)], .014, cyclic=True, bres=1), 'gold')
-    for sx in (1, -1):
-        chain(A, [(0, .29, 0), (sx * .14, .42, 0), (sx * .34, .62, 0), (sx * .5, .82, 0), (sx * .55, 1.0, 0)])
+        A.add(spike((best[0] - d.x * .02, best[1] - d.y * .02, 0), (d.x, d.y + lift, 0), L, .085, .06), 'gold')
+    # 上の小さな冠（3本のとげ）と金具
+    A.add(rhomb((0, .13, .01), .055, .06, .045), 'gold')
+    for sx, L in ((-1, .07), (0, .1), (1, .07)):
+        A.add(spike((sx * .035, .15, .0), (sx * .45, 1, 0), L, .04, .035), 'gold')
+    bail(A, .3)
+    necklace_loop(A, .34)
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== 紅玉の指輪 ======================
