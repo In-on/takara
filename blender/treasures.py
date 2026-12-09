@@ -1034,71 +1034,107 @@ def dagger():
 
 # ---------- 鍵 ----------
 def key_item(name, metal, bow):
+    """太く重厚なアンティークの鍵：段付きの軸（中ほどは溝彫り＋ねじり紐）、大きな歯（段の切り欠き・透かし穴・縁取り・鋲）、
+    飾りの多い持ち手（宝石・唐草）。図鑑では少し斜めから見せる"""
     A = Acc(name); satin = metal if metal == 'gold' else 'silver'
-    shaft = [(.0005, 0), (.055, 0), (.068, .025), (.06, .05), (.048, .07), (.046, .5), (.06, .52), (.068, .56), (.06, .6), (.046, .62), (.046, 1.18),
-             (.064, 1.21), (.08, 1.25), (.064, 1.29), (.056, 1.31), (.056, 1.38), (.075, 1.41), (.085, 1.46), (.07, 1.5), (.05, 1.54)]
-    A.add(lathe(shaft, 48), satin)
-    # 先端の歯：上下2枚に分かれた細身の歯。段の切り欠き・丸い透かし穴・縁取り・鋲
-    XY = stand(Vector((0, 0, 0)), -math.pi / 2); T = .016; F = T + .009
-    for z0, z1 in ((.08, .2), (.3, .42)):
-        h = z1 - z0
-        tooth = [(.03, z0), (.27, z0), (.29, z0 + .02), (.32, z0 + .02), (.32, z0 + .32 * h), (.275, z0 + .32 * h), (.275, z0 + .52 * h),
-                 (.32, z0 + .52 * h), (.32, z1 - .02), (.29, z1 - .02), (.27, z1), (.21, z1), (.21, z1 - .2 * h), (.165, z1 - .2 * h),
-                 (.165, z1), (.03, z1)]
-        hc = (.11, z0 + .45 * h)
-        hole = [(hc[0] + .02 * math.cos(TAU * k / 20), hc[1] + .02 * math.sin(TAU * k / 20)) for k in range(20)]
-        A.add(plate_h([tooth, hole], T, .006, XY), satin)
-        for sy in (-1, 1):
-            rim = [(.055, z0 + .014), (.245, z0 + .014), (.245, z1 - .014), (.055, z1 - .014)]
-            A.add(tube([Vector((x, sy * F, z)) for x, z in rim], .004, cyclic=True, bres=1), metal)
-            A.add(tube([Vector((hc[0] + .031 * math.cos(TAU * k / 24), sy * F, hc[1] + .031 * math.sin(TAU * k / 24))) for k in range(24)],
-                       .004, cyclic=True, bres=1), metal)
-            A.add(beads([Vector((x, sy * (F + .002), z)) for x, z in ((.22, z0 + .032), (.22, z1 - .032))], .009), metal)
-    for z in (.07, .255, .435):
-        A.add(lathe(loop(.05, z, .008, 10), 48, closed=True), metal)
-    bow(A, satin, Vector((0, 0, 1.78)))
-    return A.finish()
+    shaft = [(.0005, -.05), (.05, -.05), (.085, -.02), (.09, .02), (.075, .06), (.065, .09), (.062, .5), (.08, .52), (.097, .56), (.08, .6), (.064, .62),
+             (.064, 1.12), (.082, 1.15), (.102, 1.2), (.082, 1.25), (.07, 1.27), (.092, 1.32), (.112, 1.38), (.092, 1.44), (.072, 1.48), (.078, 1.53), (.104, 1.57), (.085, 1.61), (.05, 1.64)]
+    def flute(th, j, r, z):
+        k = max(0.0, min(1.0, (z - .66) / .04, (1.08 - z) / .04))
+        return r * (1 + .09 * k * math.cos(8 * th)), z
+    A.add(lathe(shaft, 64, flute), satin)
+    # ねじり紐（2本のらせん）を溝彫りの上下に
+    for z0 in (.64, 1.1):
+        for ph in (0, math.pi):
+            pts = []
+            for i in range(90):
+                an = TAU * i / 90; tw = an * 9 + ph
+                pts.append(Vector(((.07 + .011 * math.cos(tw)) * math.cos(an), (.07 + .011 * math.cos(tw)) * math.sin(an), z0 + .011 * math.sin(tw))))
+            A.add(tube(pts, .011, cyclic=True, bres=1), metal)
+    A.add(beads([Vector((.1 * math.cos(TAU * k / 12), .1 * math.sin(TAU * k / 12), 1.38)) for k in range(12)], .016), metal)
+    A.add(beads([Vector((.088 * math.cos(TAU * k / 10), .088 * math.sin(TAU * k / 10), .56)) for k in range(10)], .014), metal)
+    # 歯：1枚の大きな板。段の切り欠き・丸と菱形の透かし穴・両面の縁取りと鋲
+    XY = stand(Vector((0, 0, 0)), -math.pi / 2); T = .034; F = T + .006
+    bit = [(.04, .04), (.3, .04), (.35, .09), (.35, .15), (.28, .15), (.28, .2), (.37, .2), (.37, .3), (.3, .3), (.3, .35), (.37, .35), (.37, .42), (.32, .47), (.04, .47)]
+    hc = (.16, .3); hole = [(hc[0] + .045 * math.cos(TAU * k / 24), hc[1] + .045 * math.sin(TAU * k / 24)) for k in range(24)]
+    dm = [(.16, .19), (.195, .145), (.16, .1), (.125, .145)]
+    A.add(plate_h([bit, hole, dm], T, .01, XY), satin)
+    for sy in (-1, 1):
+        rim = [(.07, .07), (.27, .07), (.27, .12), (.24, .12), (.24, .44), (.07, .44)]
+        A.add(tube([Vector((x, sy * F, z)) for x, z in rim], .006, cyclic=True, bres=1), metal)
+        A.add(tube([Vector((hc[0] + .06 * math.cos(TAU * k / 28), sy * F, hc[1] + .06 * math.sin(TAU * k / 28))) for k in range(28)], .006, cyclic=True, bres=1), metal)
+        A.add(beads([Vector((x, sy * (F + .003), z)) for x, z in ((.32, .08), (.33, .25), (.33, .39), (.21, .42), (.21, .08))], .013), metal)
+    A.add(beads([Vector((0, 0, -.06))], .06, 16, 12), metal)
+    bow(A, satin, Vector((0, 0, 1.98)))
+    return hero(A.finish(), .08, -.5)
 
 def F2(c, x, z, y=0.0):
     return c + Vector((x, y, z))
 
+def xz_spiral(c, cx, cz, r0, a0, turns, d, r, m, A):
+    """持ち手の面（XZ）に置く唐草の渦巻き"""
+    sp = c_spiral(cx, cz, r0, a0, turns, 26, d)
+    A.add(tube([c + Vector((x, 0, z)) for x, z in sp], r, radii=[1 - .55 * k / 25 for k in range(26)], bres=2), m)
+
 def bow_quatrefoil(gem, spikes=False):
     def f(A, m, c):
         for k in range(4):
-            a = math.pi / 2 * k; o = Vector((math.cos(a) * .19, 0, math.sin(a) * .19))
-            A.add(tube([c + o + Vector((.15 * math.cos(TAU * i / 40), 0, .15 * math.sin(TAU * i / 40))) for i in range(40)], .032, cyclic=True, bres=2), m)
-            A.add(beads([c + o * 1.95], .022), m)
-        A.add(tube([c + Vector((.11 * math.cos(TAU * i / 32), 0, .11 * math.sin(TAU * i / 32))) for i in range(32)], .02, cyclic=True, bres=1), m)
-        jewel(A, c + Vector((0, -.02, 0)), Vector((0, -1, 0)), .07, .085, gem, prongs=4)
-        jewel(A, c + Vector((0, .02, 0)), Vector((0, 1, 0)), .07, .085, gem, prongs=0)
+            a = math.pi / 2 * k; o = Vector((math.cos(a) * .22, 0, math.sin(a) * .22))
+            A.add(tube([c + o + Vector((.17 * math.cos(TAU * i / 48), 0, .17 * math.sin(TAU * i / 48))) for i in range(48)], .046, cyclic=True, bres=3), m)
+            A.add(tube([c + o + Vector((.17 * math.cos(TAU * i / 48), -.04, .17 * math.sin(TAU * i / 48))) for i in range(48)], .01, cyclic=True, bres=1), m)
+            A.add(tube([c + o + Vector((.17 * math.cos(TAU * i / 48), .04, .17 * math.sin(TAU * i / 48))) for i in range(48)], .01, cyclic=True, bres=1), m)
+            A.add(beads([c + o * 1.98], .036, 14, 10), m)
+            A.add(beads([c + o * 2.18], .02), m)
+            # 葉の間の唐草
+            b = math.pi / 4 + math.pi / 2 * k
+            xz_spiral(A=A, c=c, cx=math.cos(b) * .2, cz=math.sin(b) * .2, r0=.06, a0=b + math.pi, turns=1.1, d=1, r=.014, m=m)
+        A.add(tube([c + Vector((.13 * math.cos(TAU * i / 40), 0, .13 * math.sin(TAU * i / 40))) for i in range(40)], .03, cyclic=True, bres=2), m)
+        A.add(beads([c + Vector((.13 * math.cos(TAU * i / 16), -.03, .13 * math.sin(TAU * i / 16))) for i in range(16)], .012), m)
+        jewel(A, c + Vector((0, -.03, 0)), Vector((0, -1, 0)), .095, .115, gem, prongs=6)
+        jewel(A, c + Vector((0, .03, 0)), Vector((0, 1, 0)), .095, .115, gem, prongs=0)
         if spikes:
             for k in range(4):
                 a = math.pi / 4 + math.pi / 2 * k; dv = Vector((math.cos(a), 0, math.sin(a)))
-                A.add(blade(c + dv * .25, dv, .14, .03, .015), m)
+                A.add(blade(c + dv * .3, dv, .17, .04, .02), m)
     return f
 
 def bow_helm(A, m, c):
-    A.add(tube([c + Vector((.27 * math.cos(TAU * i / 48), 0, .27 * math.sin(TAU * i / 48))) for i in range(48)], .04, cyclic=True, bres=2), m)
-    A.add(tube([c + Vector((.21 * math.cos(TAU * i / 48), 0, .21 * math.sin(TAU * i / 48))) for i in range(48)], .015, cyclic=True, bres=1), m)
-    A.add(beads([c + Vector((.24 * math.cos(TAU * i / 24), -.035, .24 * math.sin(TAU * i / 24))) for i in range(24)], .012), m)
+    """舵輪：太い外輪と内輪、8本のスポーク（7本は外へ握りが伸びる）、中心に紅玉"""
+    R = .3
+    A.add(tube([c + Vector((R * math.cos(TAU * i / 64), 0, R * math.sin(TAU * i / 64))) for i in range(64)], .055, cyclic=True, bres=3), m)
+    for sy in (-1, 1):
+        A.add(tube([c + Vector((R * math.cos(TAU * i / 64), sy * .05, R * math.sin(TAU * i / 64))) for i in range(64)], .012, cyclic=True, bres=1), m)
+    A.add(tube([c + Vector((.2 * math.cos(TAU * i / 48), 0, .2 * math.sin(TAU * i / 48))) for i in range(48)], .022, cyclic=True, bres=2), m)
+    A.add(beads([c + Vector((R * math.cos(TAU * (i + .5) / 16), -.055, R * math.sin(TAU * (i + .5) / 16))) for i in range(16)], .016), m)
     for k in range(8):
         a = TAU * k / 8; dv = Vector((math.cos(a), 0, math.sin(a)))
+        A.add(tube([c + dv * .08, c + dv * .3], .026, bres=2), m)
         if k == 6:
             continue
-        A.add(tube([c + dv * .06, c + dv * .38], .018, bres=1), m)
-        A.add(beads([c + dv * .4], .042), m)
-    A.add(beads([c], .07), m)
+        # 握り：くびれのある挽き物
+        for t, rr in ((.37, .03), (.42, .045), (.48, .035), (.53, .05)):
+            A.add(beads([c + dv * t], rr, 14, 10), m)
+    A.add(beads([c], .11, 20, 14), m)
+    jewel(A, c + Vector((0, -.09, 0)), Vector((0, -1, 0)), .065, .065, 'ruby', prongs=6)
+    jewel(A, c + Vector((0, .09, 0)), Vector((0, 1, 0)), .065, .065, 'ruby', prongs=0)
 
 def bow_rhombus(A, m, c):
+    """菱形：太い外枠と細い内枠、角に玉、内側に唐草、頂に尖り飾り、中心に蒼玉"""
     sq = lambda s: [c + Vector((s * math.cos(TAU * i / 4 + math.pi / 2), 0, s * math.sin(TAU * i / 4 + math.pi / 2))) for i in range(4)]
-    A.add(tube(sq(.3), .035, cyclic=True, bres=1), m)
-    A.add(tube(sq(.22), .016, cyclic=True, bres=1), m)
-    for p in sq(.3):
-        A.add(beads([p], .03), m)
-        A.add(tube([c, p], .014, bres=1), m)
-    A.add(blade(c + Vector((0, 0, .32)), Z, .12, .03, .015), m)
-    jewel(A, c + Vector((0, -.02, 0)), Vector((0, -1, 0)), .07, .07, 'sapphire', prongs=4)
-    jewel(A, c + Vector((0, .02, 0)), Vector((0, 1, 0)), .07, .07, 'sapphire', prongs=0)
+    A.add(tube(sq(.36), .048, cyclic=True, bres=2), m)
+    for sy in (-1, 1):
+        A.add(tube([p + Vector((0, sy * .045, 0)) for p in sq(.36)], .011, cyclic=True, bres=1), m)
+    A.add(tube(sq(.25), .022, cyclic=True, bres=1), m)
+    for i, p in enumerate(sq(.36)):
+        A.add(beads([p + (p - c).normalized() * .03], .05, 16, 12), m)
+        A.add(tube([c + (p - c) * .25, p], .018, bres=1), m)
+        a = TAU * i / 4 + math.pi / 2 + math.pi / 4
+        for d in (1, -1):
+            xz_spiral(A=A, c=c, cx=math.cos(a) * .17 + d * math.cos(a + math.pi / 2) * .04, cz=math.sin(a) * .17 + d * math.sin(a + math.pi / 2) * .04, r0=.045, a0=a, turns=1, d=d, r=.011, m=m)
+    A.add(blade(c + Vector((0, 0, .42)), Z, .16, .045, .022), m)
+    A.add(tube(sq(.12), .014, cyclic=True, bres=1), m)
+    jewel(A, c + Vector((0, -.03, 0)), Vector((0, -1, 0)), .09, .09, 'sapphire', prongs=4)
+    jewel(A, c + Vector((0, .03, 0)), Vector((0, 1, 0)), .09, .09, 'sapphire', prongs=0)
 
 # ---------- 錠前 ----------
 def padlock():

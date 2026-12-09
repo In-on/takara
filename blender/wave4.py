@@ -49,8 +49,8 @@ def lathe_uv(prof, segs=96, mod=None, vscale=1.0, vz=None):
             u, v = uvl.data[li].uv; j = round(v * (len(prof) - 1)); uvl.data[li].uv = (u, prof[j][1] / vz if vz else L[j] / L[-1] * vscale)
     return ob
 
-def solidify(ob, t, offset=-1.0):
-    m = ob.modifiers.new('s', 'SOLIDIFY'); m.thickness = t; m.offset = offset; m.use_even_offset = True
+def solidify(ob, t, offset=-1.0, even=True):
+    m = ob.modifiers.new('s', 'SOLIDIFY'); m.thickness = t; m.offset = offset; m.use_even_offset = even
     return to_mesh(ob)
 
 def hero(root, tilt, yaw):
@@ -58,99 +58,148 @@ def hero(root, tilt, yaw):
     return root
 
 # ====================== 海賊帽子 ======================
+def ell(c, rx, ry, rz, seg=40, ring=24):
+    """楕円体のメッシュ"""
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=ring, radius=1)
+    for v in bm.verts:
+        v.co = Vector((c[0] + v.co.x * rx, c[1] + v.co.y * ry, c[2] + v.co.z * rz))
+    me = bpy.data.meshes.new('e'); bm.to_mesh(me); bm.free(); set_smooth(me, True)
+    return link(bpy.data.objects.new('e', me))
+
+def boolop(ob, tool, op='DIFFERENCE'):
+    bo = ob.modifiers.new('bool', 'BOOLEAN'); bo.operation = op; bo.object = tool; bo.solver = 'EXACT'
+    ob = to_mesh(ob); d = tool.data; bpy.data.objects.remove(tool)
+    if d.users == 0: bpy.data.meshes.remove(d)
+    return ob
+
 def pirate_hat():
-    """三角帽（トリコーン）：黒に近い焦げ茶の革、金の縁、正面にドクロと交差した骨、後ろに赤い羽根"""
-    A = Acc('pirate_hat'); CR = .56; FRONT = -math.pi / 2
-    er = lambda th: Vector((math.cos(th), math.sin(th), 0))
-    # --- 山（クラウン）：丸く盛り上がり、上に浅いくぼみとしわ ---
+    """海賊船長の三角帽：横に大きく張り出した3つの角、正面は高く立ち上がった板。
+    縁は金の玉縁・ねじり紐・金の帯と鋲。正面に立体のドクロと交差した骨、後ろへ大きく広がる赤い羽根"""
+    A = Acc('pirate_hat'); CR = .5
+    # --- 山（クラウン）：正面の板の後ろから頭がのぞく。上面は前後にくぼむ ---
     def cmod(th, j, r, z):
-        k = 1 + .025 * math.sin(3 * th + z * 5) + .012 * math.sin(11 * th + 1.3) * min(1, z / .2)
-        return r * k, z - .05 * max(0.0, math.cos(th - FRONT)) ** 2 * max(0.0, (z - .7) / .25) + .02 * math.sin(2 * th) * max(0.0, z - .55)
-    crown = [(CR + .005, -.06), (CR + .01, .12), (CR * .995, .32), (CR * .965, .5), (CR * .9, .66), (CR * .76, .8), (CR * .54, .89), (CR * .27, .94), (.0005, .95)]
+        k = 1 + .02 * math.sin(3 * th + z * 5) + .01 * math.sin(11 * th + 1.3) * min(1, z / .2)
+        return r * k * (1 + .06 * math.sin(th) ** 2), z - .07 * math.cos(th) ** 2 * max(0.0, (z - .6) / .3)
+    crown = [(CR + .005, -.06), (CR + .01, .12), (CR * .99, .34), (CR * .955, .54), (CR * .88, .7), (CR * .74, .83), (CR * .52, .91), (CR * .26, .95), (.0005, .96)]
     A.add(solidify(lathe_uv(crown, 128, cmod), .02), 'hat_leather')
-    # 帽子の中の赤い裏地
     A.add(lathe([(.0005, -.045), (CR * .985, -.045), (CR * .99, .03)], 96), 'velvet')
-    # --- つば：3方向で上へ反り返り、角が3つ尖る ---
-    C0 = FRONT + math.pi / 3  # 角は正面の左右と後ろ
-    def corner(th):
-        return max(0.0, math.cos(3 * (th - C0))) ** 9
-    NT, NS = 240, 18
-    def brim(th, s):
-        """断面：短い平らな張り出し → 小さく曲がる → まっすぐ立ち上がる板（角では低く寝て長く突き出す）"""
-        c = corner(th); l1 = .09; rb = .11; al = 1.42 - .72 * c; Lp = .52 + .3 * c
-        l2 = rb * al; T = l1 + l2 + Lp; u = s * T
-        if u < l1:
-            ph = 0.0; d = u; h = 0.0
-        elif u < l1 + l2:
-            ph = (u - l1) / rb; d = l1 + rb * math.sin(ph); h = rb * (1 - math.cos(ph))
-        else:
-            ph = al; t = u - l1 - l2; d = l1 + rb * math.sin(al) + t * math.cos(al); h = rb * (1 - math.cos(al)) + t * math.sin(al)
-        wav = .014 * math.sin(7 * th + 1) * s + .008 * math.sin(17 * th) * s * s
-        return er(th) * (CR + d) + Z * (h + wav), ph
-    P = [[brim(TAU * i / NT, j / (NS - 1))[0] for j in range(NS)] for i in range(NT)]
-    A.add(solidify(grid_uv(P, cu=True, uscale=6, vscale=1), .026, 0), 'hat_leather')
-    # --- 金の縁：外側の帯＋縁の玉縁＋鋲 ---
-    def nrm(th, s):
-        _, ph = brim(th, s); return (er(th) * math.sin(ph) - Z * math.cos(ph)).normalized()
-    band = [[brim(TAU * i / NT, s)[0] + nrm(TAU * i / NT, s) * .016 for s in (.86, .9, .95, 1.0)] for i in range(NT)]
-    A.add(solidify(grid_uv(band, cu=True), .008, 0), 'gold_satin')
-    band_in = [[brim(TAU * i / NT, s)[0] - nrm(TAU * i / NT, s) * .016 for s in (1.0, .95, .91)] for i in range(NT)]
-    A.add(solidify(grid_uv(band_in, cu=True), .008, 0), 'gold_satin')
-    A.add(tube([brim(TAU * i / NT, 1.0)[0] for i in range(NT)], .021, cyclic=True, bres=2), 'gold')
-    studs = [brim(TAU * (i + .5) / 72, .93)[0] + nrm(TAU * (i + .5) / 72, .93) * .03 for i in range(72)]
-    A.add(beads(studs, .013, 8, 6), 'gold')
-    # 縁の下の縫い目（短い糸目を一周）と、山の付け根の縫い目
+    # --- つばの縁（上から見ると三角形）：左右前方と後ろが尖る。正面の板がいちばん高い ---
+    cor = [Vector((-1.36, -.28, .36)), Vector((1.36, -.28, .36)), Vector((0, 1.0, .44))]
+    mid = [Vector((0, -.74, .98)), Vector((.68, .46, .74)), Vector((-.68, .46, .74))]
+    NE = 200; R = []
+    for (a, b), m in zip(((0, 1), (1, 2), (2, 0)), mid):
+        P0, P2 = cor[a], cor[b]; Q = m * 2 - (P0 + P2) / 2
+        for k in range(NE):
+            t = k / NE
+            # 角のすぐ脇は縁が少し反り上がる
+            R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)))
+    NR = len(R)
+    def S(i, s):
+        """つばの断面：山の付け根 → 平らに張り出す → 丸く折れて縁へ立ち上がる"""
+        r = R[i % NR]; th = math.atan2(r.y, r.x)
+        b = Vector((CR * math.cos(th), CR * math.sin(th), 0)); rp = Vector((r.x, r.y, 0))
+        k1 = b + (rp - b) * .4; k2 = rp + Z * (r.z * .5)
+        u = 1 - s
+        return b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
+    NS = 24
+    P = [[S(i, j / (NS - 1)) for j in range(NS)] for i in range(NR)]
+    A.add(solidify(grid_uv(P, cu=True, uscale=7, vscale=1), .032, 0, False), 'hat_leather')
+    def N(i, s):
+        du = S(i + 1, s) - S(i - 1, s); ds = S(i, min(s + .02, 1)) - S(i, max(s - .02, 0))
+        return du.cross(ds).normalized()
+    SG = -1 if N(NE // 2, .7).y > 0 else 1   # 外側（正面の板の表）を向く符号
+    def NO(i, s): return N(i, s) * SG
+    def TS(i, s): return (S(i, min(s + .02, 1)) - S(i, max(s - .02, 0))).normalized()
+    # --- 金の縁飾り ---
+    band = [[S(i, s) + NO(i, s) * .019 for s in (.9, .93, .965, 1.0)] for i in range(NR)]
+    A.add(solidify(grid_uv(band, cu=True), .008, 0, False), 'gold_satin')
+    band_in = [[S(i, s) - NO(i, s) * .019 for s in (1.0, .965, .93)] for i in range(NR)]
+    A.add(solidify(grid_uv(band_in, cu=True), .008, 0, False), 'gold_satin')
+    A.add(tube([R[i] + TS(i, 1) * .006 for i in range(NR)], .022, cyclic=True, bres=3), 'gold')
+    # ねじり紐（2本のらせん）
+    for ph0 in (0, math.pi):
+        pts = []
+        for i in range(NR):
+            ph = ph0 + TAU * i / 5; c = S(i, .88) + NO(i, .88) * .024
+            pts.append(c + NO(i, .88) * .008 * math.cos(ph) + TS(i, .88) * .009 * math.sin(ph))
+        A.add(tube(pts, .0075, cyclic=True, bres=1), 'gold')
+    # つばの裏（平らな部分の下面）は赤い裏地
+    lin = [[S(i, s) + NO(i, s) * .019 for s in [k / 10 * .32 for k in range(11)]] for i in range(NR)]
+    A.add(grid_uv(lin, cu=True), 'velvet')
+    # 角の先の金の玉飾り
+    for i in (0, NE, 2 * NE):
+        A.add(beads([R[i] + TS(i, 1) * .03], .05, 16, 12), 'gold')
+        A.add(beads([R[i] + TS(i, 1) * .085], .026, 12, 8), 'gold')
+    # 縫い目（つばの表と山の付け根）
     st = []
-    for i in range(170):
-        t0 = TAU * i / 170; t1 = t0 + TAU / 170 * .55
-        st.append([brim(t, .8)[0] + nrm(t, .8) * .015 for t in (t0, t1)])
+    for i in range(0, NR, 3):
+        st.append([S(i, .8) + NO(i, .8) * .018, S(i + 1, .8) + NO(i + 1, .8) * .018])
     A.add(merge([tube(seg, .0055, bres=1) for seg in st]), 'rope')
-    seam = [er(TAU * i / 150) * (CR * 1.004) + Z * .12 for i in range(150)]
+    seam = [Vector((math.cos(TAU * i / 150), math.sin(TAU * i / 150), 0)) * (CR * 1.004) + Z * .12 for i in range(150)]
     A.add(merge([tube([seam[i], seam[i] + (seam[(i + 1) % 150] - seam[i]) * .55], .005, bres=1) for i in range(150)]), 'rope')
-    # --- 正面のドクロ（立体的にふくらませ、目・鼻は穴） ---
-    s0 = .66; p0, _ = brim(FRONT, s0); n0 = nrm(FRONT, s0)
-    Ms = frame(p0 + n0 * .012, n0, Z)
-    skull = catmull([(0, .14), (.075, .125), (.112, .07), (.112, .01), (.086, -.035), (.07, -.06), (.062, -.1), (.042, -.128), (0, -.134),
-                     (-.042, -.128), (-.062, -.1), (-.07, -.06), (-.086, -.035), (-.112, .01), (-.112, .07), (-.075, .125)], 5, closed=True)
-    eye = lambda cx: [(cx + .034 * math.cos(TAU * k / 18), .002 + .03 * math.sin(TAU * k / 18) - .006 * max(0, math.sin(TAU * k / 18))) for k in range(18)]
-    nose = [(0, -.03), (.019, -.066), (-.019, -.066)]
-    sk = plate_h([[(x, y) for x, y in skull], eye(.045), eye(-.045), nose], .018, .016, Ms @ Matrix.Scale(1.2, 4))
-    A.add(sk, 'bone')
-    A.add(plate([(x * .8, y * .8) for x, y in skull], .004, .002, Ms @ Matrix.Scale(1.2, 4) @ Matrix.Translation((0, 0, -.006))), 'iron')
-    for x in (-.03, -.01, .01, .03):  # 歯のすき間
-        A.add(plate(rrect(.004, .018, .003, 2), .006, .002, Ms @ Matrix.Scale(1.2, 4) @ Matrix.Translation((x, -.108, .03))), 'iron')
-    # 交差した骨（骨頭は2つの玉）
+    # --- 正面のドクロ（ふくらんだ頭骨とあご、くぼんだ目と鼻、歯） ---
+    i0, s0 = NE // 2, .71
+    print('SKULL AT', S(i0, s0), NO(i0, s0))
+    Ms = frame(S(i0, s0) + NO(i0, s0) * .012, NO(i0, s0), TS(i0, s0)) @ Matrix.Scale(1.3, 4)
+    sk = ell((0, .035, 0), .135, .128, .085)
+    sk = boolop(sk, ell((0, -.075, -.004), .088, .062, .066), 'UNION')
+    for x in (-.052, .052):
+        sk = boolop(sk, ell((x, .002, .08), .04, .044, .05, 24, 14))
+    sk = boolop(sk, plate([(0, -.022), (.022, -.066), (-.022, -.066)], .2, 0, Matrix.Translation((0, 0, -.02))))
+    for x in (-.048, -.024, 0, .024, .048):
+        sk = boolop(sk, plate(rrect(.0035, .024, .0015, 2), .2, 0, Matrix.Translation((x, -.112, -.02))))
+    sk = boolop(sk, plate(rrect(.07, .003, .0015, 2), .2, 0, Matrix.Translation((0, -.1, -.02))))
+    sk.data.transform(Ms); A.add(sk, 'bone')
+    dk = ell((-.052, .002, .03), .036, .04, .03, 16, 10); dk2 = ell((.052, .002, .03), .036, .04, .03, 16, 10); dk3 = ell((0, -.05, .03), .02, .02, .025, 12, 8)
+    for o in (dk, dk2, dk3): o.data.transform(Ms)
+    A.add(merge([dk, dk2, dk3]), 'iron')
+    # 交差した骨（両端は2つ玉の骨頭）
     for sg in (1, -1):
-        a = math.radians(38) * sg; dv = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-dv.y, dv.x, 0))
-        e1 = dv * .25 + Vector((0, -.03, 0)); e2 = -dv * .25 + Vector((0, -.03, 0))
-        A.add(tube([Ms @ (Matrix.Scale(1.2, 4) @ (e1.lerp(e2, t) + Vector((0, 0, .006)))) for t in (0, .5, 1)], .016, bres=3), 'bone')
+        a = math.radians(36) * sg; dv = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-dv.y, dv.x, 0)); c0 = Vector((0, -.05, -.005))
+        e1 = c0 + dv * .25; e2 = c0 - dv * .25
+        bn = tube([e1.lerp(e2, t) for t in (0, .5, 1)], .027, radii=[1, .8, 1], bres=3); bn.data.transform(Ms); A.add(bn, 'bone')
         for e in (e1, e2):
-            out = e + (e - Vector((0, -.03, 0))).normalized() * .012
-            A.add(beads([Ms @ (Matrix.Scale(1.2, 4) @ (out + side * ss * .02 + Vector((0, 0, .008)))) for ss in (1, -1)], .026, 12, 9), 'bone')
-    # --- 赤い羽根（大きな羽根2枚。ぎざぎざの羽枝と軸、先は垂れる） ---
-    def feather(ctrl, W, n=46, seed=0):
-        sp = catmull(ctrl, 8); sp = resample(sp, sum((b - a).length for a, b in zip(sp, sp[1:])) / n)
-        rows = []
+            out = e + (e - c0).normalized() * .014
+            kb = beads([out + side * ss * .027 for ss in (1, -1)], .035, 14, 10); kb.data.transform(Ms); A.add(kb, 'bone')
+    # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
+    import random
+    def plume(ctrl, W, seed=0):
+        rnd = random.Random(seed)
+        sp = catmull(ctrl, 8); sp = resample(sp, sum((b - a).length for a, b in zip(sp, sp[1:])) / 70)
+        n = len(sp); rows = []; ribs = []; RV = []; RF = []; RUV = []
         for i, p in enumerate(sp):
-            t = i / (len(sp) - 1); tg = (sp[min(i + 1, len(sp) - 1)] - sp[max(i - 1, 0)]).normalized()
+            t = i / (n - 1); tg = (sp[min(i + 1, n - 1)] - sp[max(i - 1, 0)]).normalized()
             side = tg.cross(Z); side = side.normalized() if side.length > 1e-4 else Vector((1, 0, 0)); up = side.cross(tg).normalized()
-            w = W * math.sin(math.pi * min(1.0, .1 + t * .95)) ** .55
-            row = []
-            for u in (-1, -.66, -.33, 0, .33, .66, 1):
-                jag = 1 - .22 * abs(math.sin(t * 23 + seed + (u > 0) * 1.7)) ** 3 - (.35 if (abs(math.sin(t * 7.3 + seed * 2 + u)) > .985) else 0)
-                ww = w * (jag if abs(u) > .9 else 1)
-                row.append(p + side * u * ww - up * (u * u) * ww * .45 + up * .012 * math.sin(t * 40 + u * 3))
-            rows.append(row)
+            env = math.sin(math.pi * min(1.0, .06 + t * .98)) ** .6
+            rows.append([p + side * u * W * .45 * env - up * u * u * W * .12 * env for u in (-1, -.5, 0, .5, 1)])
+            for sd in (-1, 1):
+                for layer in range(3):
+                    if t < .04: continue
+                    a = math.radians(rnd.uniform(25, 50)); L = W * env * rnd.uniform(.75, 1.15) * (1 - .15 * layer)
+                    d = (side * sd * math.cos(a) + tg * math.sin(a)).normalized()
+                    lift = up * rnd.uniform(-.25, .25) + up * (.25 - .2 * layer)
+                    base = len(RV)
+                    for j in range(7):
+                        q = j / 6
+                        c = p + d * L * q + lift * L * q - up * L * .55 * q * q + tg * L * .25 * q * q
+                        wv = .011 * (1 - .8 * q)
+                        RV += [c - tg * wv, c + tg * wv]; RUV += [(.5 + sd * .5 * q, t), (.5 + sd * .5 * q, t + .01)]
+                    for j in range(6):
+                        k = base + 2 * j; RF.append((k, k + 2, k + 3, k + 1))
         A.add(grid_uv(rows), 'feather')
-        A.add(tube(sp[:-2], .009, radii=[1 - .7 * k / len(sp) for k in range(len(sp) - 2)], bres=2), 'feather')
-    th = math.radians(28); b = er(th) * (CR * .86) + Z * .4
-    feather([b, b + Vector((.02, .1, .25)), b + Vector((.12, .28, .48)), b + Vector((.32, .5, .6)), b + Vector((.58, .66, .56)), b + Vector((.82, .74, .38))], .21)
-    th = math.radians(20); b = er(th) * (CR * .9) + Z * .44
-    feather([b, b + Vector((.08, .06, .2)), b + Vector((.3, .16, .38)), b + Vector((.58, .3, .42)), b + Vector((.84, .4, .3)), b + Vector((1.0, .46, .12))], .19, seed=5)
-    th = math.radians(42); b = er(th) * (CR * .8) + Z * .38
-    feather([b, b + Vector((-.04, .14, .22)), b + Vector((-.02, .36, .4)), b + Vector((.1, .58, .48)), b + Vector((.26, .78, .4)), b + Vector((.36, .9, .22))], .16, seed=3)
-    # 羽根の根元を留める金の飾り
-    A.add(beads([er(math.radians(33)) * (CR * .97) + Z * .42], .045, 14, 10), 'gold')
+        A.add(mk_uv(RV, RF, RUV, True, False), 'feather')
+        A.add(tube(sp[:-2], .011, radii=[1 - .75 * k / n for k in range(n - 2)], bres=2), 'feather')
+    er = lambda th: Vector((math.cos(th), math.sin(th), 0))
+    b = er(math.radians(35)) * (CR * .92) + Z * .66
+    plume([b, b + Vector((0, .04, .28)), b + Vector((.06, .16, .6)), b + Vector((.18, .4, .84)), b + Vector((.36, .7, .9)), b + Vector((.56, .94, .74))], .26, 1)
+    b = er(math.radians(22)) * (CR * .94) + Z * .62
+    plume([b, b + Vector((.06, .04, .24)), b + Vector((.22, .12, .5)), b + Vector((.46, .3, .66)), b + Vector((.72, .52, .6)), b + Vector((.9, .66, .4))], .22, 7)
+    # 羽根の根元の金のロゼット（中央にルビー）
+    rc = er(math.radians(30)) * (CR * 1.0) + Z * .62; rn = er(math.radians(30))
+    Mr = frame(rc, rn)
+    A.add(beads([Mr @ Vector((.055 * math.cos(TAU * k / 12), .055 * math.sin(TAU * k / 12), 0)) for k in range(12)], .018, 10, 7), 'gold')
+    A.add(beads([Mr @ Vector((0, 0, .005))], .05, 18, 12), 'gold')
+    A.add(beads([Mr @ Vector((0, 0, .035))], .03, 16, 10), 'ruby')
     return hero(A.finish(), .2, -.42)
 
 # ====================== 青花の壺 ======================
@@ -197,8 +246,12 @@ def treasure_map():
         return h
     # 縁のすり切れ：奥・手前の縁が不規則に欠ける
     ef = [(rnd.uniform(5, 40), rnd.uniform(0, 6), rnd.uniform(.004, .02)) for _ in range(10)]
+    notch = [(rnd.uniform(0, 4.5), rnd.choice((-1, 1)), rnd.uniform(.012, .035), rnd.uniform(.015, .04)) for _ in range(22)]
     def edge(l, side):
-        return HD - sum(a * (1 + math.sin(f * l + p + side * 1.7)) for f, p, a in ef) * .5
+        e = HD - sum(a * (1 + math.sin(f * l + p + side * 1.7)) for f, p, a in ef) * .5
+        for l0, sd, dep, wd in notch:   # すり切れて欠けた切り込み
+            if sd == side: e -= dep * math.exp(-((l - l0) / wd) ** 2)
+        return e - .004 * abs(math.sin(57 * l + side)) 
     def nrm_at(i):
         a = path[max(0, i - 1)]; b = path[min(len(path) - 1, i + 1)]
         t = (b - a).normalized(); return Vector((-t.z, 0, t.x))   # 表側の法線（平らな部分で +Z）
@@ -393,72 +446,80 @@ def conch():
     for ch in root.children:
         ch.data.transform(Matrix.Rotation(yaw + .75, 4, 'Z'))
         ch.data.transform(Matrix.Rotation(-1.15, 4, 'Y'))
-        ch.data.transform(Matrix.Translation((0, 0, 0)))
+        ch.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0))))   # 参考画像と同じ向き（殻口が左、殻頂が右）に鏡像
+        ch.data.flip_normals()
+        ch.data.transform(Matrix.Rotation(.4, 4, 'Y'))       # 殻頂を右へ寝かせる
     return hero(root, .12, 0)
 
 # ====================== 翠の秘薬 ======================
 def potion():
-    """丸いフラスコ：ガラスは外面と内面を持つ厚みのある殻。中に光る緑の液体と舞う光の粒。
-    首にコルク栓、巻きつけた縄、右手前に縄で吊った古い札"""
+    """角の丸い四角い瓶：肩が張り、下へ少しすぼまる。厚いガラス（外面と内面）、短い首と厚い口。
+    中に光る緑の液体と光の粒。大きなコルク栓、首に何重にも巻いた麻ひも、右に吊るした大きな古い札"""
     import random
     rnd = random.Random(12); A = Acc('potion')
-    outer = [(.0005, 0), (.3, 0), (.42, .03), (.54, .13), (.61, .3), (.635, .5), (.61, .72), (.52, .91), (.36, 1.05), (.21, 1.13),
-             (.17, 1.21), (.162, 1.5), (.17, 1.57), (.212, 1.59), (.222, 1.635), (.205, 1.67), (.16, 1.675)]
-    inner = [(.132, 1.655), (.13, 1.5), (.135, 1.21), (.175, 1.115), (.33, 1.02), (.49, .89), (.575, .71), (.6, .5), (.577, .31),
-             (.51, .165), (.4, .075), (.28, .048), (.0005, .048)]
-    prof = [tuple(p) for p in catmull([Vector(p) for p in outer], 3)] + [tuple(p) for p in catmull([Vector(p) for p in inner], 3)]
-    A.add(lathe([(r, z) for r, z, *_ in prof], 128), 'bottle_glass')
-    # 液体（内面より少し内側、液面は平ら）
-    liq = [(.0005, .058), (.27, .058), (.39, .08), (.5, .17), (.565, .31), (.588, .5), (.565, .69), (.53, .79), (.0005, .79)]
-    A.add(lathe([(r, z) for r, z, *_ in [tuple(p) for p in catmull([Vector(p) for p in liq[:-1]], 3)] + [liq[-1]]], 96), 'potion')
-    # 光の粒
+    def sqf(th, z):
+        """断面の形：胴は角の丸い四角、首に向かって丸くなる"""
+        n = 2 + 1.7 * min(1.0, max(0.0, (Zs - z) / .14))
+        c, s = abs(math.cos(th - math.pi / 4 + math.pi / 4)), abs(math.sin(th))
+        return 1 / (c ** n + s ** n) ** (1 / n) * (1 if n <= 2.01 else 1)
+    def bmod(th, j, r, z): return r * sqf(th, z), z
+    Zs = 1.06 * 1.18
+    outer = [(.0005, 0.0), (.4, 0.0), (.49, 0.029), (.53, 0.106), (.545, 0.354), (.585, 0.649), (.615, 0.85), (.6, 0.956), (.54, 1.062), (.41, 1.15), (.26, 1.209), (.192, 1.257),
+             (.18, 1.39), (.19, 1.445), (.228, 1.465), (.236, 1.52), (.215, 1.55), (.17, 1.56)]
+    inner = [(.138, 1.548), (.136, 1.44), (.14, 1.263), (.215, 1.18), (.38, 1.115), (.515, 1.021), (.57, 0.909), (.553, 0.649), (.512, 0.354), (.493, 0.142), (.45, 0.08), (.37, 0.065), (.0005, 0.065)]
+    prof = [tuple(p)[:2] for p in catmull([Vector(p) for p in outer], 3)] + [tuple(p)[:2] for p in catmull([Vector(p) for p in inner], 3)]
+    A.add(lathe(prof, 160, bmod), 'bottle_glass')
+    # 液体（内面より少し内側、肩の下まで。液面は平ら）
+    liq = [(.0005, 0.078), (.36, 0.078), (.44, 0.092), (.48, 0.147), (.5, 0.354), (.54, 0.649), (.556, 0.873), (.0005, 0.873)]
+    lp = [tuple(p)[:2] for p in catmull([Vector(p) for p in liq[:-1]], 3)] + [liq[-1]]
+    A.add(lathe(lp, 128, bmod), 'potion')
+    # 光の粒（液の中に散らばる）
     sp = []
-    while len(sp) < 120:
-        p = Vector((rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), rnd.uniform(.12, .76)))
-        if (p - Vector((0, 0, .48))).length < .47:
-            bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(.004, .011) * (1.8 if rnd.random() < .12 else 1))
+    while len(sp) < 160:
+        p = Vector((rnd.uniform(-.55, .55), rnd.uniform(-.55, .55), rnd.uniform(.13, .84)))
+        th = math.atan2(p.y, p.x)
+        if p.xy.length < .46 * sqf(th, p.z):
+            bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(.004, .011) * (2 if rnd.random() < .12 else 1))
             bmesh.ops.translate(bm, verts=bm.verts, vec=p)
             me = bpy.data.meshes.new('s'); bm.to_mesh(me); bm.free(); sp.append(link(bpy.data.objects.new('s', me)))
     A.add(merge(sp), 'potion_spark')
-    # コルク
-    A.add(lathe_uv([(.0005, 1.42), (.122, 1.42), (.128, 1.6), (.14, 1.69), (.15, 1.71), (.156, 1.84), (.15, 1.875), (.13, 1.89), (.0005, 1.892)], 64), 'cork')
-    # 首に巻いた縄（2本撚り×3周）
-    ROPE_R = .184
+    # コルク（首の中に差し込み、上は口より太い）
+    def cmod(th, j, r, z): return r * (1 + .012 * math.sin(7 * th + z * 9)), z
+    A.add(lathe_uv([(.0005, 1.39), (.128, 1.39), (.136, 1.56), (.2, 1.575), (.212, 1.61), (.218, 1.81), (.205, 1.84), (.17, 1.852), (.0005, 1.855)], 72, cmod), 'cork')
+    # 首に巻いた麻ひも（2本撚り×4周）と結び目
+    ROPE_R = .2
     for strand in range(2):
         P = []
-        for i in range(300):
-            t = i / 299; a = t * TAU * 3; z = 1.27 + .15 * t
-            tw = a * 4 + strand * math.pi
-            P.append(Vector((math.cos(a) * (ROPE_R + .011 * math.cos(tw)), math.sin(a) * (ROPE_R + .011 * math.cos(tw)), z + .011 * math.sin(tw))))
-        A.add(tube(P, .014, bres=2), 'rope')
-    # 札を吊る紐と札（右手前、胴に沿わせる）
-    az = math.radians(-50)                       # -Y（正面）から右へ 40°
-    dr = Vector((math.cos(az), math.sin(az), 0))
-    top = dr * (ROPE_R + .02) + Vector((0, 0, 1.3))
-    hang = dr * .68 + Vector((0, -.06, .9))
-    mid = dr * .5 + Vector((0, 0, 1.1))
-    A.add(tube(catmull([top, mid + dr * .05, hang], 8), .009, bres=1), 'rope')
-    # 札：胴に接する面に置く（少し傾ける）
-    fw = (dr + Vector((0, -1.6, 0))).normalized()          # 札の面は正面寄りに向ける
-    up = Vector((0, 0, 1)); side = up.cross(fw).normalized()
-    tilt = Matrix.Rotation(.18, 3, dr)
-    sx, sz = tilt @ side, tilt @ up
-    Wt, Ht = .17, .24; c0 = hang - sz * (Ht * .55) + dr * .015
-    nu, nv = 8, 10; P = []
+        for i in range(420):
+            t = i / 419; a = t * TAU * 4; z = 1.28 + .13 * t + .012 * math.sin(a * .5)
+            tw = a * 5 + strand * math.pi
+            P.append(Vector((math.cos(a) * (ROPE_R + .01 * math.cos(tw)), math.sin(a) * (ROPE_R + .01 * math.cos(tw)), z + .01 * math.sin(tw))))
+        A.add(tube(P, .0135, bres=2), 'rope')
+    az = math.radians(-35); dr = Vector((math.cos(az), math.sin(az), 0))
+    knot = dr * (ROPE_R + .03) + Vector((0, 0, 1.35))
+    A.add(beads([knot, knot + Vector((0, 0, .03)) + dr * .01], .03, 12, 8), 'rope')
+    # 札：右手前に大きく吊るす。角を落とした長方形、上に金属の輪の穴
+    fw = Vector((.42, -1, 0)).normalized(); up = Z
+    side = up.cross(fw).normalized()
+    tilt = Matrix.Rotation(-.22, 3, fw); sx, sz = tilt @ side, tilt @ up
+    Wt, Ht = .25, .35
+    c0 = Vector((.8, -.34, .52))
+    hole = c0 + sz * (Ht * .74)
+    # 結び目から札の穴へ垂れるひも（2本）
+    for o in (-.012, .012):
+        A.add(tube(catmull([knot + sx * o, knot.lerp(hole, .5) + Vector((0, -.04, -.04)) + sx * o, hole + sx * o * .5], 8), .008, bres=1), 'rope')
+    nu, nv = 10, 14; P = []
     for i in range(nu + 1):
         row = []
         for j in range(nv + 1):
             u = -1 + 2 * i / nu; v = -1 + 2 * j / nv
-            bend = .03 * (1 - u * u) - .02 * v
-            # 角を切った札の輪郭
-            uu = u * (1 - .18 * max(0.0, v - .6) / .4) if v > .6 else u
-            row.append(c0 + sx * (uu * Wt) + sz * (v * Ht) + fw * bend)
+            bend = .025 * (1 - u * u) - .02 * v + .008 * math.sin(5 * u + 3 * v)
+            cut = .3 * max(0.0, v - .7) / .3          # 上の角を斜めに落とす
+            row.append(c0 + sx * (u * Wt * (1 - cut)) + sz * (v * Ht) + fw * bend)
         P.append(row)
-    tg = grid_uv(P, flip=True)
-    A.add(solidify(tg, .008, 0), 'tag')
-    # 札の穴の金属の輪
-    ring = [c0 + sz * (Ht * .78) + (sx * math.cos(t) + sz * math.sin(t)) * .028 + dr * .008 for t in [TAU * i / 24 for i in range(24)]]
-    A.add(tube(ring, .007, cyclic=True, bres=1), 'gold')
-    return hero(A.finish(), .05, 0)
+    A.add(solidify(grid_uv(P, flip=True), .007, 0), 'tag')
+    ring = [hole + (sx * math.cos(t) + sz * math.sin(t)) * .03 - fw * .004 for t in [TAU * i / 24 for i in range(24)]]
+    A.add(tube(ring, .008, cyclic=True, bres=1), 'gold')
+    return hero(A.finish(), .12, 0)
 
 WAVE4 = {'pirate_hat': pirate_hat, 'vase': vase, 'treasure_map': treasure_map, 'silver_ingot': silver_ingot, 'conch': conch, 'potion': potion}
