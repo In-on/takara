@@ -1188,9 +1188,10 @@ exec(open(os.path.join(HERE, 'wave6.py'), encoding='utf-8').read())
 BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
          'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6}
 only = [k for k in os.environ.get('ONLY', '').split(',') if k]
+skip = [k for k in os.environ.get('SKIP', '').split(',') if k]   # SKIP=名前,… は作らない（モデルファイルを分けるため）
 roots = []
 for k, f in BUILD.items():
-    if only and k not in only:
+    if (only and k not in only) or k in skip:
         continue
     r = f(); roots += r if isinstance(r, list) else [r]
 keep = set()

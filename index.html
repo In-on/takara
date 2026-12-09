@@ -943,8 +943,8 @@ Object.assign(MAT,{
   coin_silver_field:new THREE.MeshPhysicalMaterial({color:0xaeb4be,metalness:1,roughness:.42,roughnessMap:coinGuil,bumpMap:coinGuil,bumpScale:1.4,envMapIntensity:1.3}),
   coin_silver_side:new THREE.MeshPhysicalMaterial({color:COIN_AG,metalness:1,roughness:.12,clearcoat:.6,clearcoatRoughness:.12,envMapIntensity:1.6}),
   /* 中央の模様：光をやわらかく受ける艶消しの浮き彫り（地より明るく浮かび上がる） */
-  coin_gold_relief:new THREE.MeshPhysicalMaterial({color:0xf7c25a,metalness:1,roughness:.4,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7}),
-  coin_silver_relief:new THREE.MeshPhysicalMaterial({color:0xf2f4f8,metalness:1,roughness:.4,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7})});
+  coin_gold_relief:new THREE.MeshPhysicalMaterial({color:0xf0b445,metalness:1,roughness:.3,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7,side:THREE.DoubleSide}),
+  coin_silver_relief:new THREE.MeshPhysicalMaterial({color:0xd4d8e0,metalness:1,roughness:.42,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7,side:THREE.DoubleSide})});
 /* 毛皮の毛並み：同じ形に薄い殻を何枚も重ね、外側ほど毛がまばらになる（シェル法）。毛の向きは法線 */
 function furShells(mesh,N=14,len=.045,dens=150){const out=[];
   for(let k=1;k<=N;k++){const f=k/N,m=new THREE.MeshStandardMaterial({color:new THREE.Color(0xc8cfdc).lerp(new THREE.Color(0xffffff),f),roughness:1,emissive:0x2a3040,emissiveIntensity:.5});
@@ -1146,14 +1146,15 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
   if(!m.roughnessMap)m.roughness=Math.max(m.roughness,.12);
   if(m.isMeshPhysicalMaterial){m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.12);m.clearcoat=Math.min(m.clearcoat,.6);m.specularIntensity=Math.min(m.specularIntensity,.6)}
   m.envMapIntensity=Math.min(m.envMapIntensity,1.6)}
-/* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
+/* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set33',g=>{
-    g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set34','coins.gltf.json?v=set34'],MPROG=MFILES.map(()=>0);
+Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
+    for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
-    const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
+    const src={};for(const k of IDS)src[k]=gs.map(g=>g.scene.getObjectByName(k)).find(Boolean);
     /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */
     if(src.diamond&&!src.diamond_red){const r=src.diamond.clone(true);r.traverse(o=>{if(o.isMesh)o.material=MAT.diamond_red});src.diamond_red=r}
     if(!TESTM&&IDS.some(k=>!src[k]))throw new Error('model missing');
@@ -1162,8 +1163,7 @@ new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set33',g=>{
     /* 鐘の本体は鏡面の金に、ケープの毛皮には毛並みの殻を重ねる */
     src.bell&&src.bell.traverse(o=>{if(o.isMesh&&o.material===MAT.gold)o.material=MAT.bell_gold});
     {const fm=[];src.snow_cape&&src.snow_cape.traverse(o=>{if(o.isMesh&&o.material===MAT.fur)fm.push(o)});fm.forEach(o=>furShells(o))}
-    useModels(src);ready()},
-  e=>{const l=document.getElementById('loading');if(l&&e.loaded)l.textContent='3D宝物庫を準備中… '+(e.loaded/1048576).toFixed(1)+' MB'},
+    useModels(src);ready()}).catch(
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});
 </script>
 </body>
