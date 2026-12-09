@@ -256,7 +256,13 @@ const T=[
  {id:'snowflake',name:'氷晶の雪の結晶',rar:3,w:12,desc:'溶けることのない氷でできた雪の結晶。真ん中に冬の星の光が宿る。'},
  {id:'gift_box',name:'聖夜の贈り物',rar:2,w:22,desc:'金の雪模様の包みに赤いリボン。開けるたびに中身が変わるという不思議な贈り物。'},
  {id:'bell',name:'聖夜の金の鐘',rar:2,w:22,desc:'赤いリボンとヒイラギで飾った金の鐘。鳴らすと遠くの家まで祝福が届く。'},
- {id:'snow_cape',name:'雪の女王のケープ',rar:3,w:12,desc:'雪の結晶を織りこんだ青いビロードに白い毛皮。羽織ると吹雪の中でも暖かい。'}];
+ {id:'snow_cape',name:'雪の女王のケープ',rar:3,w:12,desc:'雪の結晶を織りこんだ青いビロードに白い毛皮。羽織ると吹雪の中でも暖かい。'},
+ {id:'coin_crown',name:'王冠の金貨',rar:2,w:20,desc:'月桂樹に囲まれた王冠を刻んだ金貨。王家の祝いの日にだけ鋳造された記念の一枚。'},
+ {id:'coin_compass',name:'羅針の金貨',rar:2,w:20,desc:'八方位の羅針を刻んだ金貨。持ち主を次のお宝の在りかへ導くという。'},
+ {id:'coin_swords',name:'双剣の金貨',rar:2,w:20,desc:'交差した二本の剣と月桂樹を刻んだ金貨。勇者の誓いの証として贈られた。'},
+ {id:'coin_unicorn',name:'一角獣の銀貨',rar:1,w:30,desc:'星空に浮かぶ一角獣の横顔を刻んだ銀貨。清らかな心の持ち主に幸運を運ぶ。'},
+ {id:'coin_chest',name:'宝箱の銀貨',rar:1,w:30,desc:'小さな宝箱を刻んだ銀貨。宝探しの旅人たちのお守りとして親しまれている。'},
+ {id:'coin_paw',name:'肉球の銀貨',rar:1,w:30,desc:'まるい肉球を刻んだ銀貨。旅の途中で出会った猫が、そっと置いていったという。'}];
 const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
@@ -919,6 +925,26 @@ Object.assign(MAT,{
   cape_lining:new THREE.MeshPhysicalMaterial({color:0x182c86,bumpMap:clothBump,bumpScale:1.2,roughness:.8,sheen:.6,sheenColor:new THREE.Color(0x5070e0),side:THREE.DoubleSide}),
   /* 鐘：鏡のように磨いた金（他のお宝の金とは別） */
   bell_gold:new THREE.MeshPhysicalMaterial({color:AU,metalness:1,roughness:.16,clearcoat:.6,clearcoatRoughness:.03,envMapIntensity:2.3,side:THREE.DoubleSide})});
+/* ---- 記念コイン：金貨と銀貨。地は細かなギョーシェ彫り（つや消し）、縁と模様は磨いた金属に細かな傷、側面は溝のない鏡面 ---- */
+const coinScratch=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#8a8a8a';g.fillRect(0,0,w,h);let s=23;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<9000;i++){const v=110+rnd()*50|0;g.fillStyle=`rgba(${v},${v},${v},.35)`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}
+  g.lineCap='round';for(let i=0;i<420;i++){const x=rnd()*w,y=rnd()*h,a=rnd()*Math.PI*2,l=6+rnd()*40,c=rnd()<.5?60:200;
+    g.strokeStyle=`rgba(${c},${c},${c},${.25+rnd()*.35})`;g.lineWidth=.6+rnd()*.9;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a+.3)*l*.5,y+Math.sin(a+.3)*l*.5,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}},false);
+const coinGuil=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#9a9a9a';g.fillRect(0,0,w,h);const cx=w/2,cy=h/2;g.lineWidth=1.6;
+  for(let k=0;k<78;k++){const r0=4+k*4.3;g.strokeStyle=k%2?'#6c6c6c':'#c4c4c4';g.beginPath();
+    for(let i=0;i<=720;i++){const a=i/720*Math.PI*2,r=r0+3.2*Math.sin(a*24+k*.45)+1.6*Math.sin(a*9-k*.3);i?g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):g.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}g.stroke()}
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<6000;i++){const v=120+rnd()*60|0;g.fillStyle=`rgba(${v},${v},${v},.3)`;g.fillRect(rnd()*w,rnd()*h,1.5,1.5)}},false);
+const COIN_AU=0xf0b042,COIN_AG=0xe4e8ef;
+Object.assign(MAT,{
+  coin_gold:new THREE.MeshPhysicalMaterial({color:COIN_AU,metalness:1,roughness:.2,roughnessMap:coinScratch,bumpMap:coinScratch,bumpScale:.35,clearcoat:.4,clearcoatRoughness:.12,envMapIntensity:1.5}),
+  coin_gold_field:new THREE.MeshPhysicalMaterial({color:0xd99a30,metalness:1,roughness:.42,roughnessMap:coinGuil,bumpMap:coinGuil,bumpScale:1.4,envMapIntensity:1.3}),
+  coin_gold_side:new THREE.MeshPhysicalMaterial({color:COIN_AU,metalness:1,roughness:.12,clearcoat:.6,clearcoatRoughness:.12,envMapIntensity:1.6}),
+  coin_silver:new THREE.MeshPhysicalMaterial({color:COIN_AG,metalness:1,roughness:.2,roughnessMap:coinScratch,bumpMap:coinScratch,bumpScale:.35,clearcoat:.4,clearcoatRoughness:.12,envMapIntensity:1.5}),
+  coin_silver_field:new THREE.MeshPhysicalMaterial({color:0xaeb4be,metalness:1,roughness:.42,roughnessMap:coinGuil,bumpMap:coinGuil,bumpScale:1.4,envMapIntensity:1.3}),
+  coin_silver_side:new THREE.MeshPhysicalMaterial({color:COIN_AG,metalness:1,roughness:.12,clearcoat:.6,clearcoatRoughness:.12,envMapIntensity:1.6}),
+  /* 中央の模様：光をやわらかく受ける艶消しの浮き彫り（地より明るく浮かび上がる） */
+  coin_gold_relief:new THREE.MeshPhysicalMaterial({color:0xf7c25a,metalness:1,roughness:.4,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7}),
+  coin_silver_relief:new THREE.MeshPhysicalMaterial({color:0xf2f4f8,metalness:1,roughness:.4,bumpMap:coinScratch,bumpScale:.25,clearcoat:.3,clearcoatRoughness:.3,envMapIntensity:1.7})});
 /* 毛皮の毛並み：同じ形に薄い殻を何枚も重ね、外側ほど毛がまばらになる（シェル法）。毛の向きは法線 */
 function furShells(mesh,N=14,len=.045,dens=150){const out=[];
   for(let k=1;k<=N;k++){const f=k/N,m=new THREE.MeshStandardMaterial({color:new THREE.Color(0xc8cfdc).lerp(new THREE.Color(0xffffff),f),roughness:1,emissive:0x2a3040,emissiveIntensity:.5});
@@ -1058,7 +1084,7 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion','snowflake','gift_box','bell','snow_cape'];
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion','snowflake','gift_box','bell','snow_cape','coin_crown','coin_compass','coin_swords','coin_unicorn','coin_chest','coin_paw'];
 const WF={snowflake:.6,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78,snowflake:1.3,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
@@ -1123,7 +1149,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set32',g=>{
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set33',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});

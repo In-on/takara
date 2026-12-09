@@ -1182,9 +1182,11 @@ HERE = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('-P') + 1]))
 exec(open(os.path.join(HERE, 'wave4.py'), encoding='utf-8').read())
 # 第5弾（冬の宝物：雪の結晶・贈り物・金の鐘・雪のケープ）は wave5.py
 exec(open(os.path.join(HERE, 'wave5.py'), encoding='utf-8').read())
+# 第6弾（記念コイン：金貨3種・銀貨3種）は wave6.py
+exec(open(os.path.join(HERE, 'wave6.py'), encoding='utf-8').read())
 # ONLY=名前,名前 … で一部だけ作る（確認用）
 BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
-         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5}
+         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6}
 only = [k for k in os.environ.get('ONLY', '').split(',') if k]
 roots = []
 for k, f in BUILD.items():
