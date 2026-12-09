@@ -89,7 +89,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.13, tail_flat=False):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -110,27 +110,29 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
             x = .04 + (span - .04) * u
             y = -dep * s + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
-            z = rise * u ** 1.3 + .1 * s                         # 手前の層は上、奥の層は下にずれて重なる
+            z = rise * u ** 1.3 + .2 * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
         def wd(t, p, tg):
             return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
         def ww(t):
             u = (1 - math.cos(TAU * t)) / 2
-            return w * (.22 + .78 * u ** .5)                      # 結び目で絞る
+            return w * (.22 + .78 * math.sin(math.pi * min(1, u ** .7 * .82 + .09)) ** .45)   # 結び目で絞り、外の端で丸くすぼむ
         put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9))
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
     kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
-    put(band(kp, sd, w * sc * .55, cup=.3, cyclic=True, uscale=1.4))
+    put(band(kp, sd, w * sc * .85, cup=.3, cyclic=True, uscale=1.4))
     if tail:
         if tail_fixed:                         # 端は箱の向きに合わせて置く（結びの向きとは別）
             sd, fw = sd0, fw0
         for sg in (1, -1):
             path = catmull([P(sg * .03, -.04, -.02)] + [P(sg * x, z, y) for x, z, y in tail], 12)
             def wd(t, p, tg, sg=sg):
+                if tail_flat:                  # ふたの上に寝かせる（幅は水平）
+                    return tg.cross(up).normalized() * math.cos(.15) + up * math.sin(.15) * sg
                 base = tg.cross(fw).normalized()
                 tw = .55 * math.sin(t * math.pi * 1.2) * sg
                 return base * math.cos(tw) + fw * math.sin(tw)
-            put(band(path, wd, lambda t: w * sc * (.6 + .25 * t), cup=.15, uscale=1.4, notch=True, NC=9))
+            put(band(path, wd, lambda t: w * sc * (.95 + .35 * t), cup=.15, uscale=1.4, notch=True, NC=9))
 
 def shard(a, b, w, t, k0=.2, k1=.8, e=.008):
     """平たい氷の結晶片：両端が尖った六角の板で、中央に稜線（上下）。縁にも少し厚み。面はフラット"""
@@ -214,8 +216,9 @@ def gift_box():
                 elif k == 'y': p.y = math.copysign(H, p.y)
                 else: p.z = top
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.18, sc=1.0, yaw=.55, rise=.12, tail_fixed=True, avoid=avoid,
-        tail=[(.1, -.06, -.14), (.2, -.07, -.32), (.27, -.08, -.48), (.31, -.12, -.56), (.34, -.26, -.57)])
+    bow(A, c, Z, Vector((0, -1, 0)), span=.5, w=.1, sc=1.0, yaw=.55, rise=.1, tail_fixed=True, avoid=avoid,
+        tail_flat=True,
+        tail=[(.09, -.055, -.1), (.16, -.062, -.19), (.22, -.064, -.27), (.26, -.065, -.33)])
     holly_cluster(A, c + Vector((.052, -.085, .04)), Z, Vector((.52, -.85, .35)), 3, 3, 1.0)
     return hero(A.finish(), .32, -.55)
 
@@ -237,7 +240,7 @@ def bell():
     A.add(tube([Vector((0, 0, 1.08)), Vector((0, 0, .06))], .03, bres=2), 'gold')
     A.add(lathe([(.0005, .08), (.06, .06), (.115, -.02), (.13, -.1), (.115, -.18), (.07, -.24), (.03, -.27), (.0005, -.28)], 40), 'gold')
     # リボンの蝶結び（大きく左右へ）と、鐘の両脇へ垂れる端
-    c = Vector((0, -.12, 1.38))
+    c = Vector((0, 0, 1.335))
     po = catmull([Vector((r, 0, z)) for r, z in out], 6)
     def bell_r(z):
         best = None
@@ -246,6 +249,12 @@ def bell():
                 r = a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z); best = r if best is None else max(best, r)
         return best
     def avoid(p, m=.03):
+        # 吊り輪（XZ面の円、中心 z1.38・半径.11・太さ.035）から離す
+        q = Vector((p.x, 0, p.z - 1.38)); rq = q.length
+        if rq > 1e-5:
+            cpt = q / rq * .11; dv = Vector((p.x, p.y, p.z - 1.38)) - cpt; dl = dv.length
+            if dl < .035 + .012 and p.z > 1.3:
+                p = Vector((0, 0, 1.38)) + cpt + (dv / dl if dl > 1e-5 else Vector((0, -1, 0))) * (.035 + .012)
         if -.03 < p.z < 1.3:
             rb = bell_r(p.z)
             if rb is not None:
@@ -254,10 +263,10 @@ def bell():
                     p = p.copy(); k = (rb + m) / max(r, 1e-5); p.x *= k; p.y *= k
                     if r < 1e-5: p.y = -(rb + m)
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid,
-        tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.56, -.62, -.06), (.64, -.74, -.04)])
-    holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
-    return hero(A.finish(), .1, 0)
+    bow(A, c, Z, Vector((0, -1, 0)), span=.56, w=.11, sc=1.05, yaw=0, rise=.12, avoid=avoid,
+        tail=[(.1, -.1, -.08), (.2, -.22, -.1), (.3, -.36, -.1), (.36, -.46, -.08)])
+    holly_cluster(A, c + Vector((0, -.11, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
+    return hero(A.finish(), .3, 0)               # 少し上を向けて、頭と吊り輪が見えるように
 
 # ====================== 雪の女王のケープ ======================
 def fuzz(ob, amt, seed=0):
