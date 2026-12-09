@@ -333,7 +333,7 @@ def crown():
             A.add(tube([p + tv * (.1 * sgn) * min(1.0, p.xy.length * 3) for p in path[:-3]], .02, bres=2), 'gold')
         studs = resample(path, .18)[1:-1]  # 粒は大きめ・数は半分
         out = [p + Vector((p.x, p.y, (p.z - .55) * .8)).normalized() * .074 for p in studs]
-        A.add(beads(out[0::2], .036, 14, 10), 'pearl')
+        A.add(beads(out[0::2][1 if k == 0 else 0:], .036, 14, 10), 'pearl')   # 正面は宝石の台に被る一番下の真珠を省く
         A.add(beads(out[1::2], .038, 14, 10), 'amethyst')
     # --- 帯の上の飾り（小さな百合紋の連なり） ---
     fl = catmull([(-.12, 0), (.12, 0), (.13, .035), (.17, .07), (.2, .13), (.18, .19), (.13, .2), (.1, .16), (.11, .12), (.08, .1),
@@ -358,11 +358,14 @@ def crown():
                     (-.05, .15), (-.1, .1), (-.18, .06), (-.22, 0), (-.18, -.06), (-.1, -.1), (-.05, -.15)], 6, closed=True)
     for k in range(4):
         th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.36 if big else .8
-        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .265 if big else .24)), th, sc)   # 正面はアーチの付け根に被らないよう低め
+        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .365 if big else .24)), th, sc)
         A.add(plate(star, .024, .012, Mf), 'gold_satin')
         A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
         A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
         w, h = (.15, .235) if big else (.08, .125)
+        if big:                                           # 正面の蒼玉は金の枠で上までぐるりと囲む（上が途切れないように）
+            ring = [Mf @ Vector((.118 * math.cos(TAU * i / 48), .178 * math.sin(TAU * i / 48), .06)) for i in range(48)]
+            A.add(tube(ring, .02, cyclic=True, bres=3), 'gold')
         jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'sapphire_big' if big else 'ruby', lift=.03 if big else .022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
     # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---
     A.add(lathe([(max(.0005, .09 * math.sin(math.pi * i / 20)), TOPZ - .09 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
