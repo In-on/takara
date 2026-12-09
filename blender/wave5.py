@@ -89,35 +89,38 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False):
-    """布リボンの蝶結び（正面から見て参考画像の形）。左右の輪は正面を向いた幅広の帯で、外へ向かって広がり、
-    外側ほど高く・少し奥へ。中に小さな穴がのぞく。中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる"""
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09):
+    """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
+    手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
+    中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
     up = Vector(up).normalized(); fw = Vector(fw).normalized(); sd = up.cross(fw).normalized()
     sd0, fw0 = sd.copy(), fw.copy()
     R = Matrix.Rotation(yaw, 3, up); sd, fw = R @ sd, R @ fw
     T = .008 * sc
     P = lambda x, z, y=0.0: c + (sd * x + up * z - fw * y) * sc
+    def put(ob):
+        ob = solidify(ob, T, 0, even=False)
+        if avoid:
+            for v in ob.data.vertices: v.co = avoid(v.co)
+        A.add(ob, 'ribbon')
     for sg in (1, -1):
-        N = 72; path = []
+        N = 80; path = []
         for k in range(N + 1):
-            th = TAU * k / N; u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の端
-            x = .05 + (span - .05) * u
-            z = .2 * math.sin(th) * u ** .45 + rise * u ** 1.4
-            y = .1 * u ** 1.5 - .03 * math.sin(th)                 # 上側はわずかに手前、外の端は奥へ
+            th = TAU * k / N; u = (1 - math.cos(th)) / 2          # 0：結び目 → 1：外の折り返し
+            s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
+            x = .04 + (span - .04) * u
+            y = -dep * s + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
+            z = rise * u ** 1.3 + .1 * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
-        ctr = P(sg * (.05 + (span - .05) * .55), rise * .5, .06)
-        def wd(t, p, tg, ctr=ctr):
-            f = fw - tg * fw.dot(tg); f.normalize()
-            o = p - ctr; o = o - tg * o.dot(tg); o = o.normalized() if o.length > 1e-6 else up
-            return f * math.cos(.95) - o * math.sin(.95)     # 帯はほぼ正面向き、内側へ巻き込む
+        def wd(t, p, tg):
+            return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
         def ww(t):
             u = (1 - math.cos(TAU * t)) / 2
-            return w * (.5 + .5 * u ** .6)
-        ob = band(path, wd, ww, cup=.18, uscale=1.4, NC=9)
-        A.add(solidify(ob, T, 0, even=False), 'ribbon')
+            return w * (.22 + .78 * u ** .5)                      # 結び目で絞る
+        put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9))
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
-    kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .05) * sc for k in range(32)]
-    A.add(solidify(band(kp, sd, w * sc * .9, cup=.3, cyclic=True, uscale=1.4), T, 0, even=False), 'ribbon')
+    kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
+    put(band(kp, sd, w * sc * .55, cup=.3, cyclic=True, uscale=1.4))
     if tail:
         if tail_fixed:                         # 端は箱の向きに合わせて置く（結びの向きとは別）
             sd, fw = sd0, fw0
@@ -127,8 +130,7 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                 base = tg.cross(fw).normalized()
                 tw = .55 * math.sin(t * math.pi * 1.2) * sg
                 return base * math.cos(tw) + fw * math.sin(tw)
-            ob = band(path, wd, lambda t: w * sc * (.9 + .4 * t), cup=.15, uscale=1.4, notch=True, NC=9)
-            A.add(solidify(ob, T, 0, even=False), 'ribbon')
+            put(band(path, wd, lambda t: w * sc * (.6 + .25 * t), cup=.15, uscale=1.4, notch=True, NC=9))
 
 def shard(a, b, w, t, k0=.2, k1=.8, e=.008):
     """平たい氷の結晶片：両端が尖った六角の板で、中央に稜線（上下）。縁にも少し厚み。面はフラット"""
@@ -202,7 +204,17 @@ def gift_box():
         A.add(solidify(strip(path, wv, .1, cyclic=True, uscale=1.2), .01, 0), 'ribbon')
     # 蝶結び（少し斜め）と、手前へ垂れる端
     c = Vector((0, 0, .95))
-    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.13, sc=1.0, yaw=.55, rise=.1, tail_fixed=True,
+    def avoid(p, m=.03):
+        for hx, z0, z1 in ((.535 + .02, .6, .86 + .02), (.5 + .02, 0, .66)):
+            H = hx + m; top = z1 + m
+            if abs(p.x) < H and abs(p.y) < H and z0 - m < p.z < top:
+                d = {'x': H - abs(p.x), 'y': H - abs(p.y), 'z': top - p.z}; k = min(d, key=d.get)
+                p = p.copy()
+                if k == 'x': p.x = math.copysign(H, p.x)
+                elif k == 'y': p.y = math.copysign(H, p.y)
+                else: p.z = top
+        return p
+    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.18, sc=1.0, yaw=.55, rise=.12, tail_fixed=True, avoid=avoid,
         tail=[(.1, -.06, -.14), (.2, -.07, -.32), (.27, -.08, -.48), (.31, -.12, -.56), (.34, -.26, -.57)])
     holly_cluster(A, c + Vector((.052, -.085, .04)), Z, Vector((.52, -.85, .35)), 3, 3, 1.0)
     return hero(A.finish(), .32, -.55)
@@ -226,7 +238,23 @@ def bell():
     A.add(lathe([(.0005, .08), (.06, .06), (.115, -.02), (.13, -.1), (.115, -.18), (.07, -.24), (.03, -.27), (.0005, -.28)], 40), 'gold')
     # リボンの蝶結び（大きく左右へ）と、鐘の両脇へ垂れる端
     c = Vector((0, -.12, 1.38))
-    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.14, sc=1.05, yaw=0, rise=.12,
+    po = catmull([Vector((r, 0, z)) for r, z in out], 6)
+    def bell_r(z):
+        best = None
+        for a, b in zip(po, po[1:]):
+            if min(a.z, b.z) <= z <= max(a.z, b.z) and abs(b.z - a.z) > 1e-6:
+                r = a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z); best = r if best is None else max(best, r)
+        return best
+    def avoid(p, m=.03):
+        if -.03 < p.z < 1.3:
+            rb = bell_r(p.z)
+            if rb is not None:
+                r = math.hypot(p.x, p.y)
+                if r < rb + m:
+                    p = p.copy(); k = (rb + m) / max(r, 1e-5); p.x *= k; p.y *= k
+                    if r < 1e-5: p.y = -(rb + m)
+        return p
+    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid,
         tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.56, -.62, -.06), (.64, -.74, -.04)])
     holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
     return hero(A.finish(), .1, 0)
