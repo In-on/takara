@@ -89,7 +89,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -124,6 +124,8 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
     if tail:
         if tail_fixed:                         # 端は箱の向きに合わせて置く（結びの向きとは別）
             sd, fw = sd0, fw0
+        if tail_frame:                         # 端だけ別の向き（sd, up, fw）で置く
+            sd, up, fw = (Vector(v).normalized() for v in tail_frame)
         for sg in (1, -1):
             path = catmull([P(sg * .03, -.04, -.02)] + [P(sg * x, z, y) for x, z, y in tail], 12)
             def wd(t, p, tg, sg=sg):
@@ -216,11 +218,14 @@ def gift_box():
                 elif k == 'y': p.y = math.copysign(H, p.y)
                 else: p.z = top
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.18, sc=1.0, yaw=.55, rise=.12, tail_fixed=True, avoid=avoid,
-        tail_flat=True,
+    # 蝶結び全体を後ろへ60°倒し、結び目とヒイラギが上を向くようにする（向きは正面のカメラ側へ .55 回す）
+    fh = Vector((math.sin(.55), -math.cos(.55), 0)); tilt = math.radians(60)
+    bfw = (fh * math.cos(tilt) + Z * math.sin(tilt)).normalized(); bup = (-fh * math.sin(tilt) + Z * math.cos(tilt)).normalized()
+    bow(A, c, bup, bfw, span=.52, w=.18, sc=1.0, yaw=0, rise=.12, avoid=avoid,
+        tail_flat=True, tail_frame=(Vector((1, 0, 0)), Z, Vector((0, -1, 0))),
         tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
     # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
-    holly_cluster(A, c + Vector((0, -.01, .075)), Vector((.35, .94, .3)), Vector((-.1, -.25, 1)), 3, 3, 1.0)
+    holly_cluster(A, c + bfw * .075, bup, bfw, 3, 3, 1.0)
     return hero(A.finish(), .32, -.55)
 
 # ====================== 聖夜の金の鐘 ======================
@@ -238,8 +243,8 @@ def bell():
     A.add(lathe([(.0005, 1.19), (.09, 1.19), (.1, 1.23), (.07, 1.27), (.0005, 1.28)], 48), 'gold')
     A.add(tube([Vector((.11 * math.cos(TAU * i / 40), 0, 1.38 + .11 * math.sin(TAU * i / 40))) for i in range(40)], .035, cyclic=True, bres=3), 'gold')
     # 舌（棒と、どんぐり形の玉）
-    A.add(tube([Vector((0, 0, 1.08)), Vector((0, 0, .06))], .03, bres=2), 'gold')
-    A.add(lathe([(.0005, .08), (.06, .06), (.115, -.02), (.13, -.1), (.115, -.18), (.07, -.24), (.03, -.27), (.0005, -.28)], 40), 'gold')
+    A.add(tube([Vector((0, 0, 1.08)), Vector((0, 0, .16))], .03, bres=2), 'gold')     # 舌の棒は少し短く
+    A.add(lathe([(.0005, .18), (.06, .16), (.115, .08), (.13, 0), (.115, -.08), (.07, -.14), (.03, -.17), (.0005, -.18)], 40), 'gold')
     # リボンの蝶結び（大きく左右へ）と、鐘の両脇へ垂れる端
     c = Vector((0, -.12, 1.38))
     po = catmull([Vector((r, 0, z)) for r, z in out], 6)
@@ -259,7 +264,7 @@ def bell():
                     if r < 1e-5: p.y = -(rb + m)
         return p
     bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid,
-        tail=[(.12, -.1, -.03), (.24, -.24, -.06), (.34, -.38, -.07)])           # 端は短く
+        tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.53, -.59, -.06)])   # 元の長さより少し短く
     holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
     return hero(A.finish(), -.28, 0)             # 少し下から見上げる向き：鐘の中が少しのぞく
 
