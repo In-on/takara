@@ -89,42 +89,47 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=True):
-    """布リボンの蝶結び。輪は帯（幅は奥行き方向から少し外へ開く）で内側がのぞく形、結び目は帯を巻いたもの。
-    垂れる端はゆるくねじれ、先はV字に切る"""
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False):
+    """布リボンの蝶結び（正面から見て参考画像の形）。左右の輪は正面を向いた幅広の帯で、外へ向かって広がり、
+    外側ほど高く・少し奥へ。中に小さな穴がのぞく。中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる"""
     up = Vector(up).normalized(); fw = Vector(fw).normalized(); sd = up.cross(fw).normalized()
+    sd0, fw0 = sd.copy(), fw.copy()
     R = Matrix.Rotation(yaw, 3, up); sd, fw = R @ sd, R @ fw
-    T = .007 * sc
-    def loop(sg, sp, zt, back, beta, ww, lift=0.0):
-        ctrl = [(.03, .02), (sp * .3, zt * .8 + lift), (sp * .68, zt + lift), (sp, zt * .55 + lift), (sp * 1.02, -.02 + lift * .5),
-                (sp * .8, -zt * .45), (sp * .45, -zt * .42), (.18 * sp, -zt * .2), (.03, -.02)]
-        cp = catmull([Vector(p) for p in ctrl], 10)
-        path = [c + (sd * sg * q.x + up * q.y) * sc - fw * back * (q.x / sp) ** 1.2 * sc for q in cp]
-        ctr = sum(path, Vector()) / len(path)
-        def wd(t, p, tg):
-            f = fw - tg * fw.dot(tg); f.normalize()
-            o = p - ctr; o = o - tg * o.dot(tg)
-            o = o.normalized() if o.length > 1e-6 else up
-            return f * math.cos(beta) + o * math.sin(beta)
-        ob = band(path, wd, lambda t: ww * sc * (.35 + .65 * math.sin(math.pi * t) ** .55), cup=-.1, uscale=1.4)
-        A.add(solidify(ob, T, 0, even=False), 'ribbon')
+    T = .008 * sc
+    P = lambda x, z, y=0.0: c + (sd * x + up * z - fw * y) * sc
     for sg in (1, -1):
-        loop(sg, span, .28, .14, .8, w)
-        if small: loop(sg, span * .62, .2, .28, .75, w * .85, lift=.08)
-    # 結び目：左右の軸のまわりに帯を一周巻く
-    kp = [c + (up * math.cos(TAU * k / 28) * .075 - fw * math.sin(TAU * k / 28) * .06) * sc for k in range(28)]
-    A.add(solidify(band(kp, sd, w * sc * .55, cup=.25, cyclic=True, uscale=1.4), T, 0, even=False), 'ribbon')
+        N = 72; path = []
+        for k in range(N + 1):
+            th = TAU * k / N; u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の端
+            x = .05 + (span - .05) * u
+            z = .2 * math.sin(th) * u ** .45 + rise * u ** 1.4
+            y = .1 * u ** 1.5 - .03 * math.sin(th)                 # 上側はわずかに手前、外の端は奥へ
+            path.append(P(sg * x, z, y))
+        ctr = P(sg * (.05 + (span - .05) * .55), rise * .5, .06)
+        def wd(t, p, tg, ctr=ctr):
+            f = fw - tg * fw.dot(tg); f.normalize()
+            o = p - ctr; o = o - tg * o.dot(tg); o = o.normalized() if o.length > 1e-6 else up
+            return f * math.cos(.95) - o * math.sin(.95)     # 帯はほぼ正面向き、内側へ巻き込む
+        def ww(t):
+            u = (1 - math.cos(TAU * t)) / 2
+            return w * (.5 + .5 * u ** .6)
+        ob = band(path, wd, ww, cup=.18, uscale=1.4, NC=9)
+        A.add(solidify(ob, T, 0, even=False), 'ribbon')
+    # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
+    kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .05) * sc for k in range(32)]
+    A.add(solidify(band(kp, sd, w * sc * .9, cup=.3, cyclic=True, uscale=1.4), T, 0, even=False), 'ribbon')
     if tail:
+        if tail_fixed:                         # 端は箱の向きに合わせて置く（結びの向きとは別）
+            sd, fw = sd0, fw0
         for sg in (1, -1):
-            path = catmull([c + (sd * sg * .04 - up * .05) * sc] + [c + (sd * sg * x + up * z - fw * y) * sc for x, z, y in tail], 10)
+            path = catmull([P(sg * .03, -.04, -.02)] + [P(sg * x, z, y) for x, z, y in tail], 12)
             def wd(t, p, tg, sg=sg):
                 base = tg.cross(fw).normalized()
-                tw = .45 * math.sin(t * math.pi * 1.4) * sg
+                tw = .55 * math.sin(t * math.pi * 1.2) * sg
                 return base * math.cos(tw) + fw * math.sin(tw)
-            ob = band(path, wd, lambda t: w * sc * (.55 + .1 * t), cup=.12, uscale=1.4, notch=True)
+            ob = band(path, wd, lambda t: w * sc * (.9 + .4 * t), cup=.15, uscale=1.4, notch=True, NC=9)
             A.add(solidify(ob, T, 0, even=False), 'ribbon')
 
-# ====================== 氷晶の雪の結晶 ======================
 def shard(a, b, w, t, k0=.2, k1=.8, e=.008):
     """平たい氷の結晶片：両端が尖った六角の板で、中央に稜線（上下）。縁にも少し厚み。面はフラット"""
     a, b = Vector(a), Vector(b); d = b - a; L = d.length; d.normalize()
@@ -143,33 +148,35 @@ def shard(a, b, w, t, k0=.2, k1=.8, e=.008):
     return clean(mk(V, F, False), True)
 
 def snowflake():
-    """六方の雪の結晶。腕は稜線の立った幅広の氷の板で、大小の幅広い枝（大きな枝には細い針）。先は3枚の結晶の扇。
-    中心は12角の星形のカット面"""
+    """参考画像の雪の結晶：六方の幅広い氷の刃。中心は12角の星、腕の根元に小さな枝、中ほどに大きな羽のような枝、
+    先は3枚の結晶が冠のように開く。どの片も稜線と面の立ったカットガラスのような板"""
     A = Acc('snowflake'); parts = []
     P = lambda r, a: Vector((r * math.cos(a), 0, r * math.sin(a)))
     for k in range(6):
         a = math.pi / 2 + k * math.pi / 3
-        parts.append(shard(P(.1, a), P(.96, a), .095, .07, .1, .9))
+        parts.append(shard(P(.12, a), P(.9, a), .13, .08, .12, .86))
         for sg in (1, -1):
             ang = lambda deg: a + sg * math.radians(deg)
-            b0 = P(.22, a); parts.append(shard(b0, b0 + P(.2, ang(60)), .06, .045, .3, .65))
-            b0 = P(.4, a); e1 = b0 + P(.38, ang(58)); parts.append(shard(b0, e1, .1, .065, .25, .7))
-            q = b0.lerp(e1, .62); parts.append(shard(q, q + P(.12, ang(58) - sg * math.radians(58)), .035, .028, .3, .65))
-            b0 = P(.62, a); e2 = b0 + P(.27, ang(55)); parts.append(shard(b0, e2, .08, .055, .28, .68))
-            b0 = P(.84, a); parts.append(shard(b0, b0 + P(.26, ang(28)), .085, .055, .35, .6))
-        parts.append(shard(P(.78, a), P(1.24, a), .13, .08, .42, .6))
+            b0 = P(.26, a); parts.append(shard(b0, b0 + P(.2, ang(62)), .065, .05, .3, .62))
+            b0 = P(.42, a); parts.append(shard(b0, b0 + P(.4, ang(50)), .15, .085, .3, .6))
+            b0 = P(.76, a); parts.append(shard(b0, b0 + P(.36, ang(33)), .135, .08, .35, .58))
+        parts.append(shard(P(.7, a), P(1.26, a), .17, .095, .4, .6))
+    # 中心：12角の星（中央が盛り上がるカット）と、腕の間をつなぐ小さな板
+    for k in range(6):
+        a = math.pi / 2 + math.pi / 6 + k * math.pi / 3
+        parts.append(shard(P(.05, a), P(.3, a), .07, .05, .35, .6))
     star = []
     for k in range(12):
-        r = .25 if k % 2 == 0 else .14; star.append(P(r, math.pi / 2 + k * math.pi / 6))
-    V = [Vector((0, -.1, 0)), Vector((0, .1, 0))]
-    for p in star: V += [p + Vector((0, .012, 0)), p - Vector((0, .012, 0))]
+        r = .26 if k % 2 == 0 else .16; star.append(P(r, math.pi / 2 + k * math.pi / 6))
+    V = [Vector((0, -.11, 0)), Vector((0, .11, 0))]
+    for p in star: V += [p + Vector((0, .014, 0)), p - Vector((0, .014, 0))]
     F = []
     for i in range(12):
         j = (i + 1) % 12; ti, bi, tj, bj = 2 + 2 * i, 3 + 2 * i, 2 + 2 * j, 3 + 2 * j
         F += [(1, ti, tj), (0, bj, bi), (ti, bi, bj, tj)]
     parts.append(clean(mk(V, F, False), True))
     A.add(box_uv(merge(parts), 2.2), 'ice')
-    A.add(beads([Vector((0, -.08, 0))], .05, 16, 10), 'ice_core')
+    A.add(beads([Vector((0, -.1, 0))], .035, 16, 10), 'ice_core')
     return hero(A.finish(), .12, 0)
 
 # ====================== 聖夜の贈り物 ======================
@@ -195,9 +202,9 @@ def gift_box():
         A.add(solidify(strip(path, wv, .1, cyclic=True, uscale=1.2), .01, 0), 'ribbon')
     # 蝶結び（少し斜め）と、手前へ垂れる端
     c = Vector((0, 0, .95))
-    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.15, sc=1.0, yaw=.25,
-        tail=[(.14, -.04, -.12), (.26, -.06, -.3), (.36, -.06, -.46), (.42, -.1, -.56), (.44, -.24, -.6)])
-    holly_cluster(A, c + Vector((0, -.06, .07)), Z, Vector((0, -1, .3)), 3, 3, .9)
+    bow(A, c, Z, Vector((0, -1, 0)), span=.52, w=.13, sc=1.0, yaw=.55, rise=.1, tail_fixed=True,
+        tail=[(.1, -.06, -.14), (.2, -.07, -.32), (.27, -.08, -.48), (.31, -.12, -.56), (.34, -.26, -.57)])
+    holly_cluster(A, c + Vector((.052, -.085, .04)), Z, Vector((.52, -.85, .35)), 3, 3, 1.0)
     return hero(A.finish(), .32, -.55)
 
 # ====================== 聖夜の金の鐘 ======================
@@ -218,10 +225,10 @@ def bell():
     A.add(tube([Vector((0, 0, 1.08)), Vector((0, 0, .06))], .03, bres=2), 'gold')
     A.add(lathe([(.0005, .08), (.06, .06), (.115, -.02), (.13, -.1), (.115, -.18), (.07, -.24), (.03, -.27), (.0005, -.28)], 40), 'gold')
     # リボンの蝶結び（大きく左右へ）と、鐘の両脇へ垂れる端
-    c = Vector((0, -.05, 1.36))
-    bow(A, c, Z, Vector((0, -1, 0)), span=.62, w=.16, sc=1.05, yaw=0,
-        tail=[(.12, -.06, -.06), (.3, -.22, -.12), (.5, -.42, -.16), (.68, -.6, -.1), (.8, -.78, -.04), (.86, -.92, -.06)])
-    holly_cluster(A, c + Vector((0, -.08, .07)), Z, Vector((0, -1, .2)), 2, 2, .9)
+    c = Vector((0, -.12, 1.38))
+    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.14, sc=1.05, yaw=0, rise=.12,
+        tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.56, -.62, -.06), (.64, -.74, -.04)])
+    holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
     return hero(A.finish(), .1, 0)
 
 # ====================== 雪の女王のケープ ======================
@@ -251,27 +258,35 @@ def snow_cape():
         r = rad(z) * (1 + fold) - inset
         zz = z - .05 * lo * (.5 - .5 * math.cos(phi))
         return Vector((r * math.cos(th), r * math.sin(th), zz))
+    ZB = 1.1                                                    # ブローチ（襟の前の合わせ目）の高さ
+    def colz(phi): return ZT + .02 - (ZT + .02 - ZB) * ((1 + math.cos(phi)) / 2) ** 1.6
     NA, NZ = 180, 48
     def S(i, j, inset=0.0):
-        z = ZT * j / (NZ - 1); o = opening(z); phi = o + (TAU - 2 * o) * i / (NA - 1)
+        o0 = opening(ZB); phi = o0 + (TAU - 2 * o0) * i / (NA - 1)
+        z = (colz(phi) - .03) * j / (NZ - 1); o = opening(z)
+        phi = o + (TAU - 2 * o) * i / (NA - 1)
         return Sp(phi, z, inset)
     A.add(grid_uv([[S(i, j) for j in range(NZ)] for i in range(NA)], uscale=4.2, vscale=1.25), 'cape_cloth')
     A.add(grid_uv([[S(i, j, .02) for j in range(NZ)] for i in range(NA)], flip=True), 'cape_lining')
     # 毛皮の縁：左の前端 → 裾 → 右の前端を一続きに。角は丸める
-    jt = int((NZ - 1) * 1.1 / ZT)
+    jt = NZ - 3
     raw = [S(NA - 1, j, .01) for j in range(jt, 0, -1)] + [S(i, 0, .01) + Vector((0, 0, .03)) for i in range(NA - 1, -1, -1)] + [S(0, j, .01) for j in range(1, jt + 1)]
     c1, c2 = S(NA - 1, 0), S(0, 0)
     pts = [p for p in raw if (p - c1).length > .2 and (p - c2).length > .2]
     pts = resample(pts, .03)
     pts = catmull(pts[::2], 3)
     A.add(fuzz(tube(pts, .1, bres=8), .02, 1), 'fur')
-    # ショール状の襟：後ろは高く、前は胸元へ下がる
-    col = []
-    for k in range(121):
-        phi = .32 + (TAU - .64) * k / 120; f = ((1 + math.cos(phi)) / 2) ** 2
-        z = ZT + .02 - .2 * f; r = rad(z) * .98 + .03
-        col.append(Vector((r * math.cos(FRONT + phi), r * math.sin(FRONT + phi), z)))
-    A.add(fuzz(tube(col, .125, bres=8), .018, 4), 'fur')
+    # ショール状の襟：首の後ろは高く太く、前へ回りながら胸元のブローチへ下がって細くなり、両端はブローチの裏で合わさる
+    col = []; rr = []
+    for k in range(161):
+        phi = .1 + (TAU - .2) * k / 160; f = ((1 + math.cos(phi)) / 2) ** 1.6
+        z = colz(phi) + .01; r = rad(z) * .97 + .045
+        col.append(Vector((r * math.cos(FRONT + phi), r * math.sin(FRONT + phi), z))); rr.append(1 - .45 * f)
+    ob = tube(col, .13, radii=rr, bres=8)
+    A.add(fuzz(ob, .015, 4), 'fur')
+    # 首の内側：暗い裏地で穴をふさぐ（襟の内側に見える部分）
+    inner = [[Vector(((rad(colz(TAU * a / 64)) * .8 - .02 * b) * math.cos(FRONT + TAU * a / 64), (rad(colz(TAU * a / 64)) * .8 - .02 * b) * math.sin(FRONT + TAU * a / 64), colz(TAU * a / 64) - .08 - .12 * b)) for b in range(3)] for a in range(65)]
+    A.add(grid_uv(inner), 'cape_lining')
     # フード：背中に寝かせた布。下はゆるく尖ったU字、背中の面に沿ってわずかにふくらむ
     NU, NV = 44, 26; zt = 1.2; D = .62
     rows = []
@@ -287,7 +302,7 @@ def snow_cape():
     edge = catmull([rows[i][0] for i in range(0, NU, 2)], 3)
     A.add(tube(edge, .013, bres=2), 'cape_cloth')
     # ブローチ（金の星形台に蒼玉）。襟の前端の上に重ねる
-    zb_ = 1.12; bp = Vector((0, -(rad(zb_) + .15), zb_)); n = Vector((0, -1, .25)).normalized()
+    zb_ = ZB; bp = Vector((0, -(rad(zb_) + .14), zb_ + .01)); n = Vector((0, -1, .25)).normalized()
     Mb = frame(bp, n)
     star = [(.12 * (1 if k % 2 == 0 else .7) * math.cos(TAU * k / 16 + math.pi / 8), .12 * (1 if k % 2 == 0 else .7) * math.sin(TAU * k / 16 + math.pi / 8)) for k in range(16)]
     A.add(plate(star, .025, .01, Mb), 'gold')
