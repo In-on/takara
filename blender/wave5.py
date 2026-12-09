@@ -89,7 +89,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None, w0=None):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -105,17 +105,21 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
         A.add(ob, 'ribbon')
     for sg in (1, -1):
         N = 80; path = []
+        TH = lambda t: TAU * t
         for k in range(N + 1):
-            th = TAU * k / N; u = (1 - math.cos(th)) / 2          # 0：結び目 → 1：外の折り返し
+            th = TH(k / N); u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の折り返し
             s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
             x = .04 + (span - .04) * u
-            y = -dep * s + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
+            sy = s if (w0 is None or s > 0) else s * .3           # w0（箱の上の蝶結び）は奥の層を箱側へ沈めない（押し戻しの段差を防ぐ）
+            y = -dep * sy + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
             z = rise * u ** 1.3 + .1 * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
         def wd(t, p, tg):
             return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
         def ww(t):
-            u = (1 - math.cos(TAU * t)) / 2
+            u = (1 - math.cos(TH(t))) / 2
+            if w0 is not None:                                    # 結び目の高さと同じ幅から広げ、段差なくつなぐ
+                return w0 + (w - w0) * u ** .55
             return w * (.22 + .78 * u ** .5)                      # 結び目で絞る
         put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9))
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
@@ -221,7 +225,7 @@ def gift_box():
     # 蝶結び全体を後ろへ60°倒し、結び目とヒイラギが上を向くようにする（向きは正面のカメラ側へ .55 回す）
     fh = Vector((math.sin(.55), -math.cos(.55), 0)); tilt = math.radians(60)
     bfw = (fh * math.cos(tilt) + Z * math.sin(tilt)).normalized(); bup = (-fh * math.sin(tilt) + Z * math.cos(tilt)).normalized()
-    bow(A, c, bup, bfw, span=.52, w=.18, sc=1.0, yaw=0, rise=.12, avoid=avoid,
+    bow(A, c, bup, bfw, span=.52, w=.13, sc=1.0, yaw=0, rise=.12, avoid=avoid, w0=.068,
         tail_flat=True, tail_frame=(Vector((1, 0, 0)), Z, Vector((0, -1, 0))),
         tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
     # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
