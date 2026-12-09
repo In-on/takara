@@ -1053,17 +1053,22 @@ def key_item(name, metal, bow):
             A.add(tube(pts, .011, cyclic=True, bres=1), metal)
     A.add(beads([Vector((.1 * math.cos(TAU * k / 12), .1 * math.sin(TAU * k / 12), 1.38)) for k in range(12)], .016), metal)
     A.add(beads([Vector((.088 * math.cos(TAU * k / 10), .088 * math.sin(TAU * k / 10), .56)) for k in range(10)], .014), metal)
-    # 歯：1枚の大きな板。段の切り欠き・丸と菱形の透かし穴・両面の縁取りと鋲
-    XY = stand(Vector((0, 0, 0)), -math.pi / 2); T = .034; F = T + .006
-    bit = [(.04, .04), (.3, .04), (.35, .09), (.35, .15), (.28, .15), (.28, .2), (.37, .2), (.37, .3), (.3, .3), (.3, .35), (.37, .35), (.37, .42), (.32, .47), (.04, .47)]
-    hc = (.16, .3); hole = [(hc[0] + .045 * math.cos(TAU * k / 24), hc[1] + .045 * math.sin(TAU * k / 24)) for k in range(24)]
-    dm = [(.16, .19), (.195, .145), (.16, .1), (.125, .145)]
-    A.add(plate_h([bit, hole, dm], T, .01, XY), satin)
-    for sy in (-1, 1):
-        rim = [(.07, .07), (.27, .07), (.27, .12), (.24, .12), (.24, .44), (.07, .44)]
-        A.add(tube([Vector((x, sy * F, z)) for x, z in rim], .006, cyclic=True, bres=1), metal)
-        A.add(tube([Vector((hc[0] + .06 * math.cos(TAU * k / 28), sy * F, hc[1] + .06 * math.sin(TAU * k / 28))) for k in range(28)], .006, cyclic=True, bres=1), metal)
-        A.add(beads([Vector((x, sy * (F + .003), z)) for x, z in ((.32, .08), (.33, .25), (.33, .39), (.21, .42), (.21, .08))], .013), metal)
+    # 先端の歯：上下2枚に分かれた細身の歯。段の切り欠き・丸い透かし穴・縁取り・鋲（前の形）
+    XY = stand(Vector((0, 0, 0)), -math.pi / 2); T = .016; F = T + .009
+    for z0, z1 in ((.08, .2), (.3, .42)):
+        h = z1 - z0
+        tooth = [(.03, z0), (.27, z0), (.29, z0 + .02), (.32, z0 + .02), (.32, z0 + .32 * h), (.275, z0 + .32 * h), (.275, z0 + .52 * h),
+                 (.32, z0 + .52 * h), (.32, z1 - .02), (.29, z1 - .02), (.27, z1), (.21, z1), (.21, z1 - .2 * h), (.165, z1 - .2 * h),
+                 (.165, z1), (.03, z1)]
+        hc = (.11, z0 + .45 * h)
+        hole = [(hc[0] + .02 * math.cos(TAU * k / 20), hc[1] + .02 * math.sin(TAU * k / 20)) for k in range(20)]
+        A.add(plate_h([tooth, hole], T, .006, XY), satin)
+        for sy in (-1, 1):
+            rim = [(.055, z0 + .014), (.245, z0 + .014), (.245, z1 - .014), (.055, z1 - .014)]
+            A.add(tube([Vector((x, sy * F, z)) for x, z in rim], .004, cyclic=True, bres=1), metal)
+            A.add(tube([Vector((hc[0] + .031 * math.cos(TAU * k / 24), sy * F, hc[1] + .031 * math.sin(TAU * k / 24))) for k in range(24)],
+                       .004, cyclic=True, bres=1), metal)
+            A.add(beads([Vector((x, sy * (F + .002), z)) for x, z in ((.22, z0 + .032), (.22, z1 - .032))], .009), metal)
     A.add(beads([Vector((0, 0, -.06))], .06, 16, 12), metal)
     bow(A, satin, Vector((0, 0, 1.98)))
     return hero(A.finish(), .08, -.5)
