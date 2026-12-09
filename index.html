@@ -1117,7 +1117,7 @@ requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set22',g=>{
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set23',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});

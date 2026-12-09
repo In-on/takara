@@ -117,13 +117,13 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                         v.co = co[i] + best
         A.add(ob, 'ribbon')
     for sg in (1, -1):
-        N = 80; path = []
+        N = 80 if w0 is None else 160; path = []
         TH = lambda t: TAU * t
         for k in range(N + 1):
             th = TH(k / N); u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の折り返し
             s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
             x = .04 + (span - .04) * u
-            sy = s if w0 is None else s * (.65 + .35 * math.tanh(s * 5))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
+            sy = s if w0 is None else s * (.75 + .25 * math.tanh(s * 4))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
             y = -dep * sy + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
             z = rise * u ** 1.3 + (.1 if w0 is None else .015) * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
@@ -238,7 +238,7 @@ def gift_box():
     # 蝶結び全体を後ろへ60°倒し、結び目とヒイラギが上を向くようにする（向きは正面のカメラ側へ .55 回す）
     fh = Vector((math.sin(.55), -math.cos(.55), 0)); tilt = math.radians(60)
     bfw = (fh * math.cos(tilt) + Z * math.sin(tilt)).normalized(); bup = (-fh * math.sin(tilt) + Z * math.cos(tilt)).normalized()
-    bow(A, c, bup, bfw, span=.52, w=.13, sc=1.0, yaw=0, rise=.12, avoid=avoid, w0=.068,
+    bow(A, c, bup, bfw, span=.5, w=.13, sc=1.0, yaw=0, rise=.12, avoid=avoid, w0=.068, dep=.16,
         tail_flat=True, tail_frame=(Vector((1, 0, 0)), Z, Vector((0, -1, 0))),
         tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
     # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
