@@ -98,10 +98,23 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
     R = Matrix.Rotation(yaw, 3, up); sd, fw = R @ sd, R @ fw
     T = .008 * sc
     P = lambda x, z, y=0.0: c + (sd * x + up * z - fw * y) * sc
-    def put(ob):
+    def put(ob, soft=False):
         ob = solidify(ob, T, 0, even=False)
         if avoid:
-            for v in ob.data.vertices: v.co = avoid(v.co)
+            vs = ob.data.vertices
+            if not soft:
+                for v in vs: v.co = avoid(v.co)
+            else:
+                # 当たった所だけを押すと折れ目（段差）ができるので、押し出し量をまわりへなめらかに広げて帯ごと持ち上げる
+                co = [v.co.copy() for v in vs]; dl = [avoid(p) - p for p in co]
+                hit = [(co[i], dl[i]) for i in range(len(co)) if dl[i].length > 1e-6]
+                if hit:
+                    for i, v in enumerate(vs):
+                        best = Vector(); bl = 0.0
+                        for q, d in hit:
+                            wgt = math.exp(-(co[i] - q).length_squared / .006); L = d.length * wgt
+                            if L > bl: bl = L; best = d * wgt
+                        v.co = co[i] + best
         A.add(ob, 'ribbon')
     for sg in (1, -1):
         N = 80; path = []
@@ -110,9 +123,9 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             th = TH(k / N); u = (1 - math.cos(th)) / 2           # 0：結び目 → 1：外の折り返し
             s = math.sin(th) * u ** .5                            # ＋：手前の層、－：奥の層
             x = .04 + (span - .04) * u
-            sy = s if (w0 is None or s > 0) else s * .3           # w0（箱の上の蝶結び）は奥の層を箱側へ沈めない（押し戻しの段差を防ぐ）
+            sy = s if w0 is None else s * (.65 + .35 * math.tanh(s * 5))   # 箱の上の蝶結び：奥の層は箱側へ沈めない。切り替えはなめらかに（折り返しで折れ目を作らない）
             y = -dep * sy + .04 * u                                # 手前の層は前へ、奥の層は後ろへ
-            z = rise * u ** 1.3 + .1 * s                         # 手前の層は上、奥の層は下にずれて重なる
+            z = rise * u ** 1.3 + (.1 if w0 is None else .015) * s                         # 手前の層は上、奥の層は下にずれて重なる
             path.append(P(sg * x, z, y))
         def wd(t, p, tg):
             return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
@@ -121,7 +134,7 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             if w0 is not None:                                    # 結び目の高さと同じ幅から広げ、段差なくつなぐ
                 return w0 + (w - w0) * u ** .55
             return w * (.22 + .78 * u ** .5)                      # 結び目で絞る
-        put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9))
+        put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9), soft=w0 is not None)
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
     kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
     put(band(kp, sd, w * sc * .55, cup=.3, cyclic=True, uscale=1.4))
