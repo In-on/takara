@@ -6,7 +6,7 @@ for k, v in {'ice': ((.55, .7, 1), 0, .05), 'ice_core': ((.85, .93, 1), 0, .1), 
              'ribbon': ((.8, .05, .08), 0, .3), 'holly': ((.05, .35, .1), 0, .3), 'berry': ((.8, .03, .05), 0, .15),
              'cape_cloth': ((.1, .2, .7), 0, .7), 'cape_lining': ((.05, .1, .4), 0, .8), 'fur': ((1, 1, 1), 0, 1)}.items():
     M[k] = get_mat(k, *v)
-UVKEEP |= {'gift_paper', 'ribbon', 'cape_cloth', 'fur'}
+UVKEEP |= {'gift_paper', 'ribbon', 'cape_cloth', 'fur', 'ice'}
 
 def facet_bar(a, b, w, t, k0=.22, k1=.78):
     """a→b の細長い結晶（断面はひし形、両端は尖る）。雪の結晶の面（XZ）に置き、厚みは Y。面はフラット"""
@@ -123,7 +123,7 @@ def snowflake():
     for i in range(6):
         j = (i + 1) % 6; F += [(0, 2 + i, 2 + j), (1, 2 + j, 2 + i)]
     parts.append(clean(mk(V, F, False), True))
-    A.add(merge(parts), 'ice')
+    A.add(box_uv(merge(parts), 2.2), 'ice')       # ひびのテクスチャ用の UV（形は変えない）
     A.add(beads([Vector((0, -.1, 0))], .09, 18, 12), 'ice_core')
     return hero(A.finish(), .12, 0)
 
