@@ -161,50 +161,106 @@ def shield_star():
     A.add(rhomb((0, -.02, zb(0, -.02) - .01), .07, .09, .015, .04), 'gold')
     return hero(A.finish(), math.pi / 2, 0)
 
+def facet_loft(P, W, T):
+    """2D の道すじ P に沿って、菱形断面（幅 W・厚み T、表裏に稜線）の金の棒。最後の幅を 0 にすると先がとがる"""
+    P = [Vector((p[0], p[1], 0)) for p in P]; n = len(P); V = []; F = []
+    for i in range(n):
+        d = (P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized(); nn = Vector((-d.y, d.x, 0))
+        V += [tuple(P[i] + nn * W[i]), tuple(P[i] + Vector((0, 0, T[i]))), tuple(P[i] - nn * W[i]), tuple(P[i] - Vector((0, 0, T[i])))]
+    for i in range(n - 1):
+        for j in range(4):
+            a, b = i * 4 + j, i * 4 + (j + 1) % 4
+            F.append((a, b, b + 4, a + 4))
+    F.append((3, 2, 1, 0)); F.append((4 * n - 4, 4 * n - 3, 4 * n - 2, 4 * n - 1))
+    return clean(mk(V, F, False), recalc=True)
+
+def dense(pts, k=6):
+    out = []
+    for i in range(len(pts)):
+        a, b = V2(pts[i]), V2(pts[(i + 1) % len(pts)])
+        out += [tuple(a.lerp(b, j / k)) for j in range(k)]
+    return out
+
+FRAME_PROF = [(-.03, -.05), (.026, -.056), (.04, -.02), (.04, .02), (.026, .056), (-.03, .05)]
+
+def set_gem(A, outline, z, gem_mat='sapphire_big', frame=.022):
+    """表と裏に宝石をはめ、まわりを面取りした金の枠で囲む"""
+    for s in (1, -1):
+        g = facet_gem(outline, .38, .25, .52)
+        A.add(xf(g, Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Y') @ Matrix.Translation((0, 0, z))), gem_mat)
+    A.add(sweep(offset(outline, frame), FRAME_PROF), 'gold')
+
+def gold_facet(A, outline, z, h=.5):
+    """輪郭に沿って面取りした金の山（表裏）"""
+    for s in (1, -1):
+        g = facet_gem(outline, .3, .02, .42)
+        A.add(xf(g, Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Y') @ Matrix.Translation((0, 0, z)) @ Matrix.Diagonal((1, 1, h, 1))), 'gold')
+
 # ====================== 水晶の剣 ======================
 def crystal_sword():
+    """参考画像の剣：幅のある水晶の刃、根元を金の縁で包み中に青、鍔の中央に菱形の蒼玉、腕の先は矢じり、
+    青い握りに金の交差線、柄頭にも菱形の蒼玉"""
     A = Acc('crystal_sword')
-    # 剣身：稜線と面取りのある水晶（8角の断面、先へ細くなりとがる）
+    # 刃：8角の断面（中央に稜線）、根元が広く、先の 1/4 でとがる
     rings = []
-    for y, w in ((.02, .115), (.45, .11), (.95, .1), (1.32, .09)):
-        t = .04
+    for y, w in ((-.02, .15), (.4, .145), (.85, .135), (1.12, .128)):
+        t = .05
         rings.append([(-w, y, 0), (-w * .55, y, t * .8), (0, y, t), (w * .55, y, t * .8), (w, y, 0), (w * .55, y, -t * .8), (0, y, -t), (-w * .55, y, -t * .8)])
     V = [v for rg in rings for v in rg]; F = []
     for k in range(len(rings) - 1):
         for i in range(8):
             a, b = k * 8 + i, k * 8 + (i + 1) % 8; F.append((a, b, b + 8, a + 8))
-    tip = len(V); V.append((0, 1.62, 0)); last = (len(rings) - 1) * 8
+    tip = len(V); V.append((0, 1.46, 0)); last = (len(rings) - 1) * 8
     for i in range(8):
         F.append((last + i, last + (i + 1) % 8, tip))
     F.append(tuple(range(7, -1, -1)))
     A.add(clean(mk(V, F, False), recalc=True), 'crystal_blade')
-    # 剣身の根元の金の飾り（矢じり形、表裏を包む）と青い石
-    A.add(plate([(-.105, .0), (.105, .0), (.07, .16), (0, .3), (-.07, .16)], .042, .008, Matrix()), 'gold')
-    for s in (1, -1):
-        A.add(rhomb((0, .13, s * .05), .035, .05, .025 * s if s > 0 else .005, .005 if s > 0 else .025), 'sapphire_big')
-    # 鍔：中央の菱形と青い宝石、左右の腕と矢じりの先、下向きの小さなとげ
-    A.add(rhomb((0, -.03, 0), .11, .12, .055), 'gold')
-    for s in (1, -1):
-        A.add(rhomb((0, -.03, s * .045), .055, .065, .03 if s > 0 else .006, .006 if s > 0 else .03), 'sapphire_big')
+    # 刃の根元：両側の刃を金の縁で包み（上でとがる）、内側に先のとがった細長い蒼玉（表裏）
     for sx in (1, -1):
-        arm = [(sx * .08, -.07), (sx * .26, -.05), (sx * .3, -.02), (sx * .26, .01), (sx * .08, .02)]
-        A.add(plate(arm if sx > 0 else arm[::-1], .03, .012, Matrix()), 'gold')
-        A.add(spike((sx * .29, -.02, 0), (sx, -.15, 0), .12, .07, .06), 'gold')
-        A.add(spike((sx * .12, -.06, 0), (sx * .3, -1, 0), .09, .045, .04), 'gold')
-        A.add(spike((sx * .12, .015, 0), (sx * .5, 1, 0), .07, .04, .035), 'gold')
-    # 柄：青い握りに金の線を交差させて巻く、上下に金の輪
+        edge = [(sx * .25, -.03), (sx * .2, .06), (sx * .165, .18), (sx * .15, .32), (sx * .135, .48)]
+        A.add(facet_loft(edge, [.08, .06, .05, .038, 0], [.075, .07, .066, .06, .052]), 'gold')
+    blue = [(.1, .02), (.095, .14), (.075, .26), (.04, .35), (0, .4), (-.04, .35), (-.075, .26), (-.095, .14), (-.1, .02), (0, .0)]
+    blue = dense(blue, 3)
+    for s in (1, -1):
+        g = facet_gem(blue, .22, .02, .4)
+        A.add(xf(g, Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Y') @ Matrix.Translation((0, 0, .046)) @ Matrix.Diagonal((1, 1, .8, 1))), 'sapphire_big')
+    A.add(tube([(x, y, .062) for x, y in blue[:-3]], .008, bres=1), 'gold')
+    A.add(tube([(x, y, -.062) for x, y in blue[:-3]], .008, bres=1), 'gold')
+    # 鍔の中央：先のとがった菱形の蒼玉を、厚い金の枠で囲む
+    rh = dense([(.09, -.04), (0, .13), (-.09, -.04), (0, -.21)], 6)
+    for s in (1, -1):
+        g = facet_gem(rh, .42, .2, .34)
+        A.add(xf(g, Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Y') @ Matrix.Translation((0, 0, .04))), 'sapphire_big')
+    A.add(sweep(offset(rh, .026), [(-.028, -.068), (.034, -.072), (.04, -.04), (.04, .04), (.034, .072), (-.028, .068)], smooth=False), 'gold')
+    for p, d in (((0, .18), (0, 1)), ((0, -.26), (0, -1))):
+        A.add(facet_loft([p, (p[0] + d[0] * .04, p[1] + d[1] * .04), (p[0] + d[0] * .08, p[1] + d[1] * .08)], [.035, .022, 0], [.04, .03, 0]), 'gold')
+    # 腕：稜線のある金の棒、先は大きな矢じり（上下にも小さなとげ）、根元の上に反る角、下に小さなとげ
+    for sx in (1, -1):
+        A.add(facet_loft([(sx * .1, -.04), (sx * .22, -.045), (sx * .33, -.045), (sx * .38, -.04)], [.07, .055, .045, .04], [.06, .055, .05, .045]), 'gold')
+        A.add(facet_loft([(sx * .36, -.04), (sx * .43, -.04), (sx * .5, -.04), (sx * .6, -.04)], [.03, .1, .065, 0], [.04, .055, .04, 0]), 'gold')
+        A.add(facet_loft([(sx * .42, -.0), (sx * .44, .06), (sx * .45, .11)], [.025, .016, 0], [.028, .018, 0]), 'gold')
+        A.add(facet_loft([(sx * .42, -.08), (sx * .44, -.14), (sx * .45, -.19)], [.025, .016, 0], [.028, .018, 0]), 'gold')
+        A.add(facet_loft([(sx * .2, -.005), (sx * .24, .06), (sx * .25, .12)], [.028, .018, 0], [.032, .022, 0]), 'gold')
+        A.add(facet_loft([(sx * .19, -.08), (sx * .21, -.14), (sx * .2, -.2)], [.024, .015, 0], [.028, .018, 0]), 'gold')
+    # 柄：青い握りに金の線を交差させて巻く、上下に段のある金の輪
     RY = Matrix.Rotation(-math.pi / 2, 4, 'X')
-    A.add(xf(lathe([(.0005, -.12), (.046, -.12), (.05, -.3), (.046, -.48), (.0005, -.48)], 32), RY), 'grip_blue')
+    A.add(xf(lathe([(.0005, -.2), (.055, -.2), (.06, -.39), (.055, -.58), (.0005, -.58)], 36), RY), 'grip_blue')
     for ph in (0, math.pi):
         for d in (1, -1):
-            A.add(tube([(.052 * math.cos(ph + d * t * 5.2), -.12 - t * .36, .052 * math.sin(ph + d * t * 5.2)) for t in [i / 40 for i in range(41)]], .007, bres=1), 'gold')
-    for y in (-.11, -.49):
-        A.add(xf(lathe([(.04, y - .02), (.064, y - .015), (.066, y), (.064, y + .015), (.04, y + .02)], 32, closed=True), RY), 'gold')
-    # 柄頭：菱形の金に青い石、下へとがる
-    A.add(rhomb((0, -.6, 0), .075, .1, .05), 'gold')
-    A.add(spike((0, -.68, 0), (0, -1, 0), .07, .05, .05), 'gold')
+            A.add(tube([(.061 * math.cos(ph + d * t * 5.4), -.22 - t * .34, .061 * math.sin(ph + d * t * 5.4)) for t in [i / 48 for i in range(49)]], .012, bres=1), 'gold')
+    for y0, sgn in ((-.2, 1), (-.58, -1)):
+        prof = [(.03, y0 + sgn * .035), (.07, y0 + sgn * .032), (.082, y0 + sgn * .014), (.08, y0 - sgn * .008), (.066, y0 - sgn * .024), (.03, y0 - sgn * .026)]
+        A.add(xf(lathe(prof if sgn > 0 else prof[::-1], 36, closed=True), RY), 'gold')
+    # 柄頭：金の受けに菱形の蒼玉、左右に小さなとげ、下へとがる
+    ph_ = dense([(.065, -.71), (0, -.615), (-.065, -.71), (0, -.82)], 6)
     for s in (1, -1):
-        A.add(rhomb((0, -.6, s * .04), .035, .05, .025 if s > 0 else .005, .005 if s > 0 else .025), 'sapphire_big')
+        g = facet_gem(ph_, .42, .2, .34)
+        A.add(xf(g, Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Y') @ Matrix.Translation((0, 0, .035))), 'sapphire_big')
+    A.add(sweep(offset(ph_, .024), [(-.026, -.06), (.03, -.064), (.036, -.035), (.036, .035), (.03, .064), (-.026, .06)], smooth=False), 'gold')
+    for sx in (1, -1):
+        A.add(facet_loft([(sx * .09, -.71), (sx * .13, -.69), (sx * .17, -.66)], [.026, .016, 0], [.028, .018, 0]), 'gold')
+        A.add(facet_loft([(sx * .07, -.62), (sx * .09, -.6), (sx * .12, -.56)], [.02, .013, 0], [.022, .014, 0]), 'gold')
+    A.add(facet_loft([(0, -.82), (0, -.87), (0, -.93)], [.04, .025, 0], [.04, .025, 0]), 'gold')
     root = hero(A.finish(), math.pi / 2, 0)
     root.rotation_euler[2] = .62                                # 切っ先が左上、柄が右下へ斜めに傾く（面の中で回す）
     return root
@@ -341,5 +397,6 @@ def ruby_ring():
     root = A.finish()
     return hero(root, math.pi / 2 + .5, 0)
 
-WAVE7 = {'shield_star': shield_star, 'crystal_sword': crystal_sword, 'wing_pendant': wing_pendant,
+# 翼のペンダントはゲームから外した（関数は残してある）
+WAVE7 = {'shield_star': shield_star, 'crystal_sword': crystal_sword,
          'heart_pendant': heart_pendant, 'ruby_ring': ruby_ring}

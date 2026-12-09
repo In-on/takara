@@ -487,7 +487,7 @@ def potion():
     def cmod(th, j, r, z): return r * (1 + .012 * math.sin(7 * th + z * 9)), z
     A.add(lathe_uv([(.0005, 1.39), (.128, 1.39), (.136, 1.56), (.2, 1.575), (.212, 1.61), (.218, 1.81), (.205, 1.84), (.17, 1.852), (.0005, 1.855)], 72, cmod), 'cork')
     # 首に巻いた麻ひも（2本撚り×4周）と結び目
-    ROPE_R = .2
+    ROPE_R = .224                              # 首（半径 .19）とガラスの厚みより外に巻く
     for strand in range(2):
         P = []
         for i in range(420):
@@ -499,15 +499,17 @@ def potion():
     knot = dr * (ROPE_R + .03) + Vector((0, 0, 1.35))
     A.add(beads([knot, knot + Vector((0, 0, .03)) + dr * .01], .03, 12, 8), 'rope')
     # 札：右手前に大きく吊るす。角を落とした長方形、上に金属の輪の穴
-    fw = Vector((.42, -1, 0)).normalized(); up = Z
+    fw = Vector((0, -1, 0)); up = Z                 # 札は正面を向ける
     side = up.cross(fw).normalized()
     tilt = Matrix.Rotation(-.22, 3, fw); sx, sz = tilt @ side, tilt @ up
     Wt, Ht = .25, .35
-    c0 = Vector((.8, -.34, .52))
+    c0 = Vector((.8, -.56, .5))
     hole = c0 + sz * (Ht * .74)
     # 結び目から札の穴へ垂れるひも（2本）
     for o in (-.012, .012):
-        A.add(tube(catmull([knot + sx * o, knot.lerp(hole, .5) + Vector((0, -.04, -.04)) + sx * o, hole + sx * o * .5], 8), .008, bres=1), 'rope')
+        dh = Vector((hole.x, hole.y, 0)).normalized()          # 肩の外側を回って札へ垂れる（瓶の中を通らない）
+        p1 = knot + dr * .14 + Vector((0, 0, -.02)); p2 = dh * .8 + Vector((0, 0, 1.04))
+        A.add(tube(catmull([knot + sx * o, p1 + sx * o, p2 + sx * o, hole + sx * o * .5], 8), .008, bres=1), 'rope')
     nu, nv = 10, 14; P = []
     for i in range(nu + 1):
         row = []
