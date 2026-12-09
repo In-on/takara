@@ -363,9 +363,6 @@ def crown():
         A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
         A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
         w, h = (.15, .235) if big else (.08, .125)
-        if big:                                           # 正面の蒼玉は金の枠で上までぐるりと囲む（上が途切れないように）
-            ring = [Mf @ Vector((.118 * math.cos(TAU * i / 48), .178 * math.sin(TAU * i / 48), .06)) for i in range(48)]
-            A.add(tube(ring, .02, cyclic=True, bres=3), 'gold')
         jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'sapphire_big' if big else 'ruby', lift=.03 if big else .022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
     # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---
     A.add(lathe([(max(.0005, .09 * math.sin(math.pi * i / 20)), TOPZ - .09 * math.cos(math.pi * i / 20)) for i in range(21)], 64), 'gold_engr')
