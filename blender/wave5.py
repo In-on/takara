@@ -461,4 +461,5 @@ def snow_cape():
         A.add(fuzz(beads([e + Vector((sg * .01, -.01, -.1))], .085, 32, 22), .015, 6 + sg), 'fur')
     return hero(A.finish(), .12, 0)
 
-WAVE5 = {'snowflake': snowflake, 'gift_box': gift_box, 'bell': bell, 'snow_cape': snow_cape}
+# 雪の結晶とケープはゲームから外した（関数は残してある）
+WAVE5 = {'gift_box': gift_box, 'bell': bell}

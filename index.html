@@ -253,10 +253,8 @@ const T=[
  {id:'silver_ingot',name:'銀の延べ棒',rar:1,w:36,desc:'交差した道具の刻印が押された、ずっしり重い銀の延べ棒。'},
  {id:'conch',name:'虹色の巻貝',rar:3,w:12,desc:'内側が虹色に輝く大きな巻貝。耳を当てると遠い海の歌が聞こえる。'},
  {id:'potion',name:'翠の秘薬',rar:3,w:10,desc:'光る粒が舞う緑の薬。ひと口飲めば一晩中歩いても疲れないという。'},
- {id:'snowflake',name:'氷晶の雪の結晶',rar:3,w:12,desc:'溶けることのない氷でできた雪の結晶。真ん中に冬の星の光が宿る。'},
  {id:'gift_box',name:'聖夜の贈り物',rar:2,w:22,desc:'金の雪模様の包みに赤いリボン。開けるたびに中身が変わるという不思議な贈り物。'},
  {id:'bell',name:'聖夜の金の鐘',rar:2,w:22,desc:'赤いリボンとヒイラギで飾った金の鐘。鳴らすと遠くの家まで祝福が届く。'},
- {id:'snow_cape',name:'雪の女王のケープ',rar:3,w:12,desc:'雪の結晶を織りこんだ青いビロードに白い毛皮。羽織ると吹雪の中でも暖かい。'},
  {id:'coin_crown',name:'王冠の金貨',rar:2,w:20,desc:'月桂樹に囲まれた王冠を刻んだ金貨。王家の祝いの日にだけ鋳造された記念の一枚。'},
  {id:'coin_compass',name:'羅針の金貨',rar:2,w:20,desc:'八方位の羅針を刻んだ金貨。持ち主を次のお宝の在りかへ導くという。'},
  {id:'coin_swords',name:'双剣の金貨',rar:2,w:20,desc:'交差した二本の剣と月桂樹を刻んだ金貨。勇者の誓いの証として贈られた。'},
@@ -966,7 +964,7 @@ function furShells(mesh,N=14,len=.045,dens=150){const out=[];
 MAT.ice.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+String.fromCharCode(10)+'{float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);totalEmissiveRadiance+=vec3(.62,.86,1.)*fr*.95;}')};
 /* 冬の宝物を表示している間だけ、輪郭を浮かせる白い逆光をカメラの反対側から当てる */
 const rimW=new THREE.DirectionalLight(0xe2ecff,0);scene.add(rimW);scene.add(rimW.target);
-const WINTER=new Set(['snowflake','gift_box','bell','snow_cape']);
+const WINTER=new Set(['gift_box','bell']);
 
 /* ---- 宝箱（板張りの木箱に、鋲打ちの金帯・角金具・錠前） ---- */
 const plankTex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#2e1b24';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -1134,8 +1132,8 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion','snowflake','gift_box','bell','snow_cape','coin_crown','coin_compass','coin_swords','coin_unicorn','coin_chest','coin_paw','shield_star','crystal_sword','wing_pendant','heart_pendant','ruby_ring'];
-const WF={snowflake:.6,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={crystal_sword:1.12,diamond:.78,diamond_red:.78,snowflake:1.3,gift_box:1.28,bell:1.25};
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_unicorn','coin_chest','coin_paw','shield_star','crystal_sword','wing_pendant','heart_pendant','ruby_ring'];
+const WF={gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={crystal_sword:1.12,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1199,7 +1197,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set38','coins.gltf.json?v=set38','gear.gltf.json?v=set38'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set39','coins.gltf.json?v=set39','gear.gltf.json?v=set39'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
@@ -1212,7 +1210,6 @@ Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded
     src.crown&&src.crown.traverse(o=>{if(o.isMesh&&o.material===MAT.sapphire_big)o.material=MAT.sapphire_clear});
     /* 鐘の本体は鏡面の金に、ケープの毛皮には毛並みの殻を重ねる */
     src.bell&&src.bell.traverse(o=>{if(o.isMesh&&o.material===MAT.gold)o.material=MAT.bell_gold});
-    {const fm=[];src.snow_cape&&src.snow_cape.traverse(o=>{if(o.isMesh&&o.material===MAT.fur)fm.push(o)});fm.forEach(o=>furShells(o))}
     useModels(src);ready()}).catch(
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});
 </script>
