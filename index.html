@@ -106,6 +106,8 @@ input[type=range]{accent-color:var(--gold)}
 .vbot p{margin:0 0 10px}
 .vbtns{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px}
 .vbtns button{font-size:22px}.vbtns #vReset{font-size:15px}
+.vshow{display:flex;align-items:center;gap:8px;margin:0 0 10px}.vshow[hidden]{display:none}.vshow span{font-size:13px;color:var(--mut);white-space:nowrap}
+.vshow button{flex:1;min-height:38px;font-size:14px;padding:4px 6px}.vshow button[aria-pressed="true"]{background:linear-gradient(#f3d27a,#c9962e);color:#2a1606;border-color:#f3d27a;font-weight:700}
 .vlv{width:100%;margin:0 0 10px;font-size:15px}.vlv:disabled{background:#2a1512;color:var(--mut);border-color:var(--line);filter:none;opacity:.8}
 .card .lv{color:var(--gold2);font-weight:700}.card .up{display:block;margin-top:4px;font-size:12px;color:#ffd36a;font-weight:700}
 .next .rule{display:block;font-size:12px;color:var(--mut)}
@@ -176,6 +178,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <div class="vstage" id="vstage"></div>
   <div class="vbot"><p id="vDesc"></p>
     <button class="gold vlv" id="vLv"></button>
+    <div class="vshow" id="vShow" role="group" aria-label="表示するレベル" hidden></div>
     <div class="vbtns"><button id="vPrev" aria-label="前のお宝">‹</button><button id="vReset">向きを戻す</button><button id="vNext" aria-label="次のお宝">›</button></div>
     <p class="hint">ドラッグで回転</p></div>
 </div>
@@ -254,9 +257,9 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
-const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},sens:5,sel:null,bgm:true,sfx:true};
+const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},show:{},sens:5,sel:null,bgm:true,sfx:true};
 let S={...DEF,col:{}};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{}}catch(e){}
 /* ブラウザ版（確認用）は全部 Lv.3 で持っている状態にする。アプリ版は最初から集める */
 const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(!NATIVE)for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
 unlockAll();
@@ -272,7 +275,9 @@ const nextAt=n=>n<2000?(Math.floor(n/500)+1)*500:2000+(Math.floor((n-2000)/1000)
 const stepOf=at=>at<=2000?500:1000;
 /* お宝のレベル：同じお宝が ×3 で Lv.2、×6 で Lv.3 に上げられる */
 const NEED={2:3,3:6},lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>=NEED[lvOf(id)+1];
-window.treasureLv=id=>S.lv[id]||1;
+/* 見た目のレベル：上げたレベルまでの中から好きなレベルの演出で眺められる（実際のレベルは変わらない） */
+const showOf=id=>Math.min(S.show[id]||lvOf(id),lvOf(id));
+window.treasureLv=id=>showOf(id);
 /* 今日の歩数は毎日 0 時にリセット。残り時間を毎秒表示する */
 function tickReset(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const r=Math.max(0,Math.floor((m-n)/1000)),p=v=>String(v).padStart(2,'0');
   const el=document.getElementById('resetT');if(el)el.textContent=p(Math.floor(r/3600))+':'+p(Math.floor(r/60)%60)+':'+p(r%60);
@@ -319,7 +324,9 @@ function openViewer(id){const t=T.find(x=>x.id===id);if(busy||!t||!S.col[id])ret
   $('vName').textContent=t.name;$('vStars').textContent='★'.repeat(t.rar);$('vDesc').textContent=t.desc;$('vCount').textContent='所持数 ×'+S.col[id]+' ・ Lv.'+lvOf(id);lvBtn(id);
   const first=$('viewer').hidden;$('viewer').hidden=false;document.documentElement.classList.add('lock');
   window.Stage&&Stage.view(id);if(first)$('vClose').focus()}
-function lvBtn(id){const b=$('vLv'),l=lvOf(id);
+function showBtns(id){const w=$('vShow'),l=lvOf(id),c=showOf(id);w.hidden=l<2;if(l<2){w.innerHTML='';return}
+  w.innerHTML='<span>見た目</span>'+Array.from({length:l},(_,i)=>`<button data-lv="${i+1}" aria-pressed="${i+1===c}">Lv.${i+1}</button>`).join('')}
+function lvBtn(id){showBtns(id);const b=$('vLv'),l=lvOf(id);
   if(l>=3){b.disabled=true;b.textContent='最大レベル（Lv.3）';return}
   b.disabled=!canUp(id);b.textContent='Lv.'+(l+1)+'にレベルアップ（×'+NEED[l+1]+'で解放・所持 ×'+S.col[id]+'）'}
 function closeViewer(){if($('viewer').hidden)return;$('viewer').hidden=true;document.documentElement.classList.remove('lock');
@@ -328,7 +335,9 @@ function stepV(d){const o=owned();if(!o.length)return;Snd.play('page');const i=o
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)openViewer(b.dataset.id)});
 $('vClose').addEventListener('click',closeViewer);
 $('vPrev').addEventListener('click',()=>stepV(-1));$('vNext').addEventListener('click',()=>stepV(1));
-$('vLv').addEventListener('click',()=>{const id=S.sel;if(!canUp(id))return;S.lv[id]=lvOf(id)+1;save();Snd.play('levelup');openViewer(id)});
+$('vShow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=S.sel,v=+b.dataset.lv;
+  if(v===lvOf(id))delete S.show[id];else S.show[id]=v;save();showBtns(id)});
+$('vLv').addEventListener('click',()=>{const id=S.sel;if(!canUp(id))return;S.lv[id]=lvOf(id)+1;delete S.show[id];save();Snd.play('levelup');openViewer(id)});
 $('vReset').addEventListener('click',()=>window.Stage&&Stage.resetCam());
 $('viewer').addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
@@ -418,7 +427,7 @@ $('t1000').addEventListener('click',()=>addSteps(1000));
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
-  S={...DEF,col:{},lv:{},day:dayKey()};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  S={...DEF,col:{},lv:{},show:{},day:dayKey()};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
   render();caption(null);window.Stage&&Stage.show(null)});
 
 window.addEventListener('stage-ready',()=>{window.__thumbs=Stage.thumbs();render();if(!$('viewer').hidden)Stage.view(S.sel);else if(!busy){caption(null);Stage.show(null)}});
