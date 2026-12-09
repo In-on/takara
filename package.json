@@ -1,0 +1,20 @@
+{
+  "name": "aruite-treasure",
+  "version": "1.0.0",
+  "private": true,
+  "description": "歩いてトレジャー（iPhone アプリ版は Capacitor で包み、歩数は iPhone の歩数記録から読む）",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync ios",
+    "setup:ios": "node scripts/build-www.mjs && npx cap add ios && node scripts/setup-ios.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "three": "0.170.0",
+    "xcode": "^3.0.1"
+  }
+}

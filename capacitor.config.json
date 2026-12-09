@@ -1,0 +1,9 @@
+{
+  "appId": "com.aruitetreasure.app",
+  "appName": "歩いてトレジャー",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#120a10"
+  }
+}

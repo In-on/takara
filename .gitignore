@@ -1,3 +1,10 @@
 treasures.glb
 blender/log.txt
 .claude/
+node_modules/
+www/
+test.glb
+test.gltf.json
+_cap.js
+blender/err.txt
+_mock.html
