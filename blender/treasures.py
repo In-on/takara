@@ -1184,9 +1184,11 @@ exec(open(os.path.join(HERE, 'wave4.py'), encoding='utf-8').read())
 exec(open(os.path.join(HERE, 'wave5.py'), encoding='utf-8').read())
 # 第6弾（記念コイン：金貨3種・銀貨3種）は wave6.py
 exec(open(os.path.join(HERE, 'wave6.py'), encoding='utf-8').read())
+# 第7弾（騎士の装備と宝飾品）は wave7.py
+exec(open(os.path.join(HERE, 'wave7.py'), encoding='utf-8').read())
 # ONLY=名前,名前 … で一部だけ作る（確認用）
 BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
-         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6}
+         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6, **WAVE7}
 only = [k for k in os.environ.get('ONLY', '').split(',') if k]
 skip = [k for k in os.environ.get('SKIP', '').split(',') if k]   # SKIP=名前,… は作らない（モデルファイルを分けるため）
 roots = []
