@@ -3,7 +3,7 @@
 import random
 
 for k, v in {'ice': ((.55, .7, 1), 0, .05), 'ice_core': ((.85, .93, 1), 0, .1), 'gift_paper': ((.1, .45, .2), 0, .4),
-             'ribbon': ((.8, .05, .08), 0, .3), 'holly': ((.05, .35, .1), 0, .3), 'berry': ((.8, .03, .05), 0, .15),
+             'ribbon': ((.8, .05, .08), 0, .3), 'holly': ((.05, .35, .1), 0, .3), 'berry': ((.8, .03, .05), 0, .15), 'berry_tip': ((.08, .05, .03), 0, .6),
              'cape_cloth': ((.1, .2, .7), 0, .7), 'cape_lining': ((.05, .1, .4), 0, .8), 'fur': ((1, 1, 1), 0, 1)}.items():
     M[k] = get_mat(k, *v)
 UVKEEP |= {'gift_paper', 'ribbon', 'cape_cloth', 'fur', 'ice'}
@@ -48,24 +48,60 @@ def holly_leaf(L=.3, W=.11, n=4):
             out.append((x, side * w))
     return out
 
-def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0):
-    """ヒイラギの葉（中央の筋で少し折れ曲がる）と赤い実"""
+def holly_leaf_mesh(L, W, n=4, droop=.1, wave=.3, seed=0):
+    """本物のヒイラギの葉：卵形で、縁はとげの間が内側へえぐれ、とげは交互に上下へ波打つ。中央の筋で浅く折れ、先は垂れる。
+    ローカル座標：y＝長さ（0..L）、x＝幅、z＝表の向き"""
+    NT, NS = 44, 12; V = []; UV = []; F = []
+    ph = (seed * .37) % 1.0
+    def m(t):                                             # 縁までの半幅
+        base = W * math.sin(math.pi * min(1.0, t) ** .8) ** .75
+        f = (n * t + ph * .3) % 1.0
+        fade = min(1.0, t / .22)
+        return base * (1 - .26 * fade * math.sin(math.pi * f) ** .5)
+    def z(x, t, side):
+        mm = max(m(t), 1e-5); sn = abs(x) / mm
+        fold = .3 * (math.sqrt(x * x + .00015) - .0122)   # 中央の筋で浅いV字に折れる
+        wv = wave * mm * sn * sn * math.sin(math.pi * (n * t + ph * .3) + side * math.pi / 2) * min(1.0, t / .25)
+        return fold + wv - droop * L * t * t
+    for i in range(NT + 1):
+        t = i / NT; mm = m(t)
+        for j in range(NS + 1):
+            s_ = -1 + 2 * j / NS; x = s_ * mm
+            V.append(Vector((x, t * L, z(x, t, 1 if s_ > 0 else -1)))); UV.append((t, (s_ + 1) / 2))
+    for i in range(NT):
+        for j in range(NS):
+            a_ = i * (NS + 1) + j; F.append((a_, a_ + 1, a_ + NS + 2, a_ + NS + 1))
+    ob = solidify(mk_uv(V, F, UV, True, False), .007 * L / .3, 0, False)
+    # 中央の筋（浮き出た葉脈）と、付け根の短い葉柄
+    rib = [Vector((0, -.07 * L, z(0, 0, 1) - .006))] + [Vector((0, t * L, z(0, t, 1) + .0035 * L / .3)) for t in [k / 20 * .9 for k in range(21)]]
+    radii = [1.0] + [1.0 - .75 * k / 20 for k in range(21)]
+    vein = tube(rib, .0075 * L / .3, radii=radii, bres=2)
+    return ob, vein
+
+def holly_cluster(A, c, up, fw, n_leaf=3, n_berry=3, sc=1.0, lean=0.0, droop=.1, sink=0.0, lsc=1.0):
+    """ヒイラギの葉と赤い実。葉の付け根は実の下に集め（結び目に差し込む）、lean で葉先を結び目の面へ寄せる"""
     up = Vector(up).normalized(); fw = Vector(fw).normalized(); sd = up.cross(fw).normalized()
-    angs = [math.radians(a) for a in ((-50, 50, 180) if n_leaf == 3 else (-35, 35))]
-    for k, a in enumerate(angs):
-        d = (sd * math.cos(a) + up * math.sin(a) * .55 + fw * .15).normalized()
+    angs = [(-38, 0), (38, 1), (178, 2)] if n_leaf == 3 else [(-32, 0), (32, 1)]
+    for a, k in angs:
+        a = math.radians(a)
+        d = (sd * math.cos(a) + up * math.sin(a) * .55 + fw * lean).normalized()
         nrm = (fw - d * fw.dot(d)).normalized()
-        Mx = frame(c, nrm, d)
-        # frame の y 軸が d になるので、葉の長さ方向（x）を y へ回す
-        leaf = [(y, x) for x, y in holly_leaf(.3 * sc, .1 * sc)]
-        ob = plate(leaf, .006 * sc, .003 * sc, Mx)
-        for v in ob.data.vertices:          # 中央の筋で折り、先を反らす
-            loc = Mx.inverted() @ v.co
-            loc.z += abs(loc.x) * .5 - (loc.y / (.3 * sc)) ** 2 * .04 * sc
-            v.co = Mx @ loc
-        A.add(ob, 'holly')
-    pts = [c + fw * .05 * sc + (sd * math.cos(TAU * k / n_berry + .4) + up * math.sin(TAU * k / n_berry + .4)) * .045 * sc for k in range(n_berry)]
-    A.add(beads(pts, .045 * sc, 18, 12), 'berry')
+        nrm = Matrix.Rotation((.18, -.22, .12)[k], 3, d) @ nrm           # 葉ごとに少しねじる（自然な向き）
+        L = (.31, .29, .27)[k] * sc
+        Mx = frame(c - d * .02 * sc - fw * sink * sc, nrm, d)
+        ob, vein = holly_leaf_mesh(L * lsc, .125 * sc * lsc, 4, droop, .32, k)
+        for o in (ob, vein):
+            for v in o.data.vertices: v.co = Mx @ v.co
+            A.add(o, 'holly')
+    # 実：大きさに少し差をつけ、互いに寄せて、先に黒い萼（がく）の点
+    sz = (.046, .042, .04)
+    pts = []
+    for k in range(n_berry):
+        an = TAU * k / n_berry + .4
+        pts.append((c + fw * (sz[k] * .8 - sink * .5) * sc + (sd * math.cos(an) + up * math.sin(an)) * .043 * sc, sz[k] * sc))
+    for q, r in pts:
+        A.add(beads([q], r, 20, 14), 'berry')
+        A.add(beads([q + fw * r * .97], r * .16, 8, 6), 'berry_tip')
 
 def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
     """布のリボン帯：横断面はゆるく反った弧（cup）。UV：u＝長さ、v＝横。notch=True で先端をV字に切る"""
@@ -265,7 +301,7 @@ def gift_box():
         tail_flat=True, tail_frame=(Vector((1, 0, 0)), Z, Vector((0, -1, 0))),
         tail=[(.09, -.043, -.12), (.17, -.043, -.24), (.23, -.043, -.34)])      # 端は短く、ふたの上に寝かせる
     # ヒイラギは結び目の上に、葉と実が上を向くように寝かせて置く
-    holly_cluster(A, c + bfw * .075, bup, bfw, 3, 3, 1.0)
+    holly_cluster(A, c + bfw * .062, bup, bfw, 3, 3, 1.0, lean=-.16, droop=.16, sink=.012, lsc=1.3)   # 結び目の上に沿わせ、浮かせない
     return hero(A.finish(), .32, -.55)
 
 # ====================== 聖夜の金の鐘 ======================
@@ -305,7 +341,7 @@ def bell():
         return p
     bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid,
         tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.53, -.59, -.06)])   # 元の長さより少し短く
-    holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95)
+    holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95, lsc=1.2)
     return hero(A.finish(), -.28, 0)             # 少し下から見上げる向き：鐘の中が少しのぞく
 
 # ====================== 雪の女王のケープ ======================

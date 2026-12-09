@@ -902,7 +902,8 @@ Object.assign(MAT,{
   ice_core:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xcfe6ff,emissiveIntensity:3.2}),
   gift_paper:new THREE.MeshPhysicalMaterial({map:giftTex,roughness:.38,clearcoat:.55,clearcoatRoughness:.25,metalness:.05}),
   ribbon:new THREE.MeshPhysicalMaterial({map:ribbonTex,roughness:.26,clearcoat:.8,clearcoatRoughness:.12,sheen:.6,sheenColor:new THREE.Color(0xff7080),side:THREE.DoubleSide}),
-  holly:new THREE.MeshPhysicalMaterial({color:0x1f8a32,roughness:.22,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide}),
+  holly:new THREE.MeshPhysicalMaterial({color:0x14551f,roughness:.38,clearcoat:.55,clearcoatRoughness:.2,sheen:.25,sheenColor:new THREE.Color(0x6fae5a),side:THREE.DoubleSide}),
+  berry_tip:new THREE.MeshStandardMaterial({color:0x2a1a10,roughness:.8}),
   berry:new THREE.MeshPhysicalMaterial({color:0xc8121e,roughness:.12,clearcoat:1,clearcoatRoughness:.04}),
   cape_cloth:new THREE.MeshPhysicalMaterial({map:capeTex,roughness:.62,sheen:1,sheenColor:new THREE.Color(0x7a9cff),sheenRoughness:.35,side:THREE.DoubleSide}),
   cape_lining:new THREE.MeshPhysicalMaterial({color:0x182c86,roughness:.8,sheen:.6,sheenColor:new THREE.Color(0x5070e0),side:THREE.DoubleSide}),
@@ -1122,7 +1123,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set27',g=>{
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set28',g=>{
     g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
