@@ -243,7 +243,13 @@ const T=[
  {id:'key_gold',name:'黄金の鍵',rar:2,w:12,desc:'蒼玉をはめた黄金の鍵。どこかの宝物庫の扉を開けるらしい。'},
  {id:'key_silver',name:'白銀の鍵',rar:2,w:12,desc:'紅玉をはめた白銀の鍵。月夜にだけ開く扉の鍵だという。'},
  {id:'key_helm',name:'舵輪の鍵',rar:2,w:12,desc:'船の舵輪をかたどった鍵。沈んだ海賊船の船長室を開ける。'},
- {id:'key_rhombus',name:'菱紋の鍵',rar:2,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'}];
+ {id:'key_rhombus',name:'菱紋の鍵',rar:2,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'},
+ {id:'pirate_hat',name:'海賊船長の帽子',rar:2,w:22,desc:'ドクロの紋章と赤い羽根をあしらった三角帽。七つの海を荒らした船長の愛用品。'},
+ {id:'vase',name:'青花の壺',rar:2,w:22,desc:'白磁に藍色の草花を描いた壺。遠い国の王宮から船で運ばれてきた。'},
+ {id:'treasure_map',name:'宝の地図',rar:1,w:36,desc:'古びた羊皮紙に描かれた島の地図。赤いバツ印の下に、まだ見ぬお宝が眠る。'},
+ {id:'silver_ingot',name:'銀の延べ棒',rar:1,w:36,desc:'交差した道具の刻印が押された、ずっしり重い銀の延べ棒。'},
+ {id:'conch',name:'虹色の巻貝',rar:3,w:12,desc:'内側が虹色に輝く大きな巻貝。耳を当てると遠い海の歌が聞こえる。'},
+ {id:'potion',name:'翠の秘薬',rar:3,w:10,desc:'光る粒が舞う緑の薬。ひと口飲めば一晩中歩いても疲れないという。'}];
 const KEY='tekuteku-v1';
 const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},sens:5,sel:null,bgm:true,sfx:true};
 let S={...DEF,col:{}};
@@ -620,6 +626,137 @@ const MAT={
   paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
   glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transmission:1,thickness:0,ior:1.5,specularIntensity:.8,clearcoat:.3,clearcoatRoughness:.05,envMapIntensity:1.2,side:THREE.DoubleSide}),
   sand:new THREE.MeshStandardMaterial({color:0xdcbc88,roughness:.95})};
+/* ---- 第4弾の素材（帽子の革・骨・羽根・陶器・羊皮紙・銀塊・貝殻・ポーション・コルク・紐・札） ---- */
+const RND=seed=>{let s=seed;return ()=>(s=(s*16807)%2147483647)/2147483647};
+const rep=(t,u=1,v=1)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(u,v);return t};
+/* 使い込んだ革：まだらの濃淡、細かいひっかき傷、しわ、すれて明るくなった所 */
+const leatherTex=rep(canvasTex(1024,512,(g,w,h)=>{const r=RND(7);g.fillStyle='#3b2c24';g.fillRect(0,0,w,h);
+  for(let i=0;i<500;i++){const x=r()*w,y=r()*h,s=10+r()*60;const gr=g.createRadialGradient(x,y,0,x,y,s);const l=r()<.5;gr.addColorStop(0,l?'rgba(80,62,50,.22)':'rgba(8,5,4,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-s,y-s,2*s,2*s)}
+  for(let i=0;i<5000;i++){g.fillStyle=`rgba(${r()<.5?'0,0,0':'120,100,85'},${.08+r()*.12})`;g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}
+  g.lineCap='round';for(let i=0;i<160;i++){const x=r()*w,y=r()*h,a=r()*6.28,l=10+r()*60;g.strokeStyle=`rgba(150,130,112,${.15+r()*.25})`;g.lineWidth=.6+r()*1.2;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5+r()*8,y+Math.sin(a)*l*.5,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let i=0;i<70;i++){const x=r()*w,y=r()*h,l=30+r()*120;g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5+r()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+l*.3,y+r()*20-10,x+l*.6,y+r()*20-10,x+l,y+r()*16-8);g.stroke();
+    g.strokeStyle='rgba(110,92,78,.18)';g.lineWidth=1;g.beginPath();g.moveTo(x,y+2);g.bezierCurveTo(x+l*.3,y+2,x+l*.6,y+2,x+l,y+2);g.stroke()}}));
+/* 羽根：軸から先へ斜めに流れる羽枝、根元は濃く先は明るい赤 */
+const featherTex=canvasTex(256,1024,(g,w,h)=>{const r=RND(3);const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'#6e0610');gr.addColorStop(.3,'#b80e1c');gr.addColorStop(1,'#e8303a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let y=-60;y<h+60;y+=3){const d=6+r()*4;for(const sd of [-1,1]){g.strokeStyle=`rgba(${r()<.5?'255,90,90':'60,0,6'},${.25+r()*.35})`;g.lineWidth=1+r()*1.2;g.beginPath();g.moveTo(w/2,y);g.quadraticCurveTo(w/2+sd*w*.25,y-d*2,w/2+sd*w*.5,y-d*5);g.stroke()}}
+  const c=g.createLinearGradient(0,0,w,0);c.addColorStop(0,'rgba(40,0,4,.5)');c.addColorStop(.1,'rgba(0,0,0,0)');c.addColorStop(.46,'rgba(0,0,0,0)');c.addColorStop(.5,'rgba(255,200,200,.5)');c.addColorStop(.54,'rgba(0,0,0,0)');c.addColorStop(.9,'rgba(0,0,0,0)');c.addColorStop(1,'rgba(40,0,4,.5)');g.fillStyle=c;g.fillRect(0,0,w,h)});
+/* 青花：白磁に藍の呉須で描いた模様。横＝周方向、縦＝高さ（下が底）。2,048×1,024 */
+const vaseTex=canvasTex(2048,1024,(g,W,H)=>{const r=RND(11);g.fillStyle='#f7f8fb';g.fillRect(0,0,W,H);
+  const B='#1f3fae',B2='#2c55c8',Y=v=>(1-v/2.05)*H;
+  g.fillStyle=B;g.strokeStyle=B;g.shadowColor='rgba(30,60,170,.55)';g.shadowBlur=2.5;g.lineCap='round';g.lineJoin='round';
+  const band=(z0,z1)=>{g.fillRect(0,Y(z1),W,Y(z0)-Y(z1))},line=(z,w=3)=>{g.fillRect(0,Y(z)-w/2,W,w)};
+  const leaf=(x,y,len,wid,ang,col=B)=>{g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=col;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(len*.3,-wid,len*.75,-wid*.8,len,0);g.bezierCurveTo(len*.75,wid*.8,len*.3,wid,0,0);g.fill();g.restore()};
+  const vein=(x,y,len,ang)=>{g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle='rgba(235,240,255,.85)';g.lineWidth=1.6;g.shadowBlur=0;g.beginPath();g.moveTo(len*.12,0);g.lineTo(len*.85,0);g.stroke();g.restore();g.shadowBlur=2.5};
+  /* 大きな草花（中心の茎に左右対称の葉が重なる、参考画像の紋） */
+  const tree=(x,y,s)=>{g.lineWidth=7*s;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+4*s,y-140*s,x,y-290*s);g.stroke();
+    for(let k=0;k<6;k++){const yy=y-25*s-k*44*s,L=(118-k*14)*s,wd=(34-k*3)*s,a=(.95-k*.09);
+      for(const sd of [-1,1]){const ang=sd>0?-a:Math.PI+a;leaf(x,yy,L,wd,ang);if(k<5){leaf(x+Math.cos(ang)*L*.55,yy+Math.sin(ang)*L*.55,L*.42,wd*.55,ang+(sd>0?-.6:.6),B2)}vein(x,yy,L,ang)}}
+    leaf(x,y-280*s,60*s,22*s,-Math.PI/2);vein(x,y-280*s,60*s,-Math.PI/2);
+    for(const sd of [-1,1]){leaf(x,y,80*s,20*s,sd>0?-.25:Math.PI+.25);leaf(x,y+6*s,60*s,16*s,sd>0?.15:Math.PI-.15)}};
+  const sprig=(x,y,s)=>{g.lineWidth=4*s;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+20*s,y-60*s,x+5*s,y-120*s);g.stroke();
+    for(let k=0;k<4;k++){const yy=y-20*s-k*28*s,L=(52-k*8)*s;leaf(x+k*3*s,yy,L,14*s,-.6+k*.05);leaf(x+k*3*s,yy,L*.8,12*s,Math.PI+.7)}leaf(x+5*s,y-118*s,30*s,10*s,-Math.PI/2)};
+  const flower=(x,y,s)=>{for(let k=0;k<5;k++)leaf(x,y,26*s,11*s,k/5*Math.PI*2-Math.PI/2);g.fillStyle='#f7f8fb';g.beginPath();g.arc(x,y,5*s,0,7);g.fill();g.fillStyle=B};
+  /* 口縁・首 */
+  band(1.985,2.05);g.fillStyle='#f7f8fb';for(let i=0;i<48;i++){g.beginPath();g.arc((i+.5)*W/48,Y(2.017),5,0,7);g.fill()}g.fillStyle=B;
+  line(1.95,5);line(1.93,2.5);
+  for(let i=0;i<8;i++){const x=(i+.5)*W/8;g.save();g.translate(x,Y(1.82));g.scale(2.4,1);g.translate(-x,-Y(1.82));sprig(x-10,Y(1.7),.75);g.restore()}
+  line(1.665,4);line(1.645,2.5);
+  /* 肩の帯：花と葉を交互に */
+  line(1.6,3);line(1.42,3);line(1.4,6);
+  for(let i=0;i<16;i++){const x=(i+.5)*W/16,y=Y(1.51);if(i%2){flower(x,y,1.3)}else{leaf(x-34,y,62,17,-.35);leaf(x+34,y,62,17,Math.PI+.35);leaf(x,y-8,40,13,-Math.PI/2)}}
+  /* 胴：大きな草花4つと、間の小枝 */
+  for(let i=0;i<5;i++){const x=(i+.5)*W/5;tree(x,Y(.44),1.5);sprig(x+W/10-26,Y(.56),1.2);sprig(x+W/10+30,Y(1.02),.8)}
+  for(let i=0;i<40;i++){g.beginPath();g.arc(r()*W,Y(.5+r()*.8),2+r()*3,0,7);g.fill()}
+  /* 下の帯・高台 */
+  line(.36,6);line(.34,2.5);
+  for(let i=0;i<20;i++){const x=(i+.5)*W/20,y=Y(.27);leaf(x,y+22,44,16,-Math.PI/2);leaf(x-18,y+18,30,10,-Math.PI/2-.6);leaf(x+18,y+18,30,10,-Math.PI/2+.6)}
+  line(.2,3);band(0,.17);g.fillStyle='#f7f8fb';g.fillRect(0,Y(.12),W,4)});
+/* 古い羊皮紙の地色：しみ・まだら・縁の焼け */
+const agedPaper=(g,w,h,seed,edge=1)=>{const r=RND(seed);g.fillStyle='#d9bd88';g.fillRect(0,0,w,h);
+  for(let i=0;i<260;i++){const x=r()*w,y=r()*h,s=20+r()*120;const gr=g.createRadialGradient(x,y,0,x,y,s);gr.addColorStop(0,r()<.6?'rgba(150,105,50,.16)':'rgba(250,235,200,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-s,y-s,2*s,2*s)}
+  for(let i=0;i<14;i++){const x=r()*w,y=r()*h,s=30+r()*70;g.strokeStyle='rgba(120,75,30,.25)';g.lineWidth=2+r()*3;g.beginPath();g.ellipse(x,y,s,s*(.6+r()*.4),r()*3,0,7);g.stroke()}
+  for(let i=0;i<9000;i++){g.fillStyle=`rgba(${r()<.5?'90,60,25':'255,245,220'},${.05+r()*.1})`;g.fillRect(r()*w,r()*h,1.5,1.5)}
+  /* 繊維 */
+  for(let i=0;i<600;i++){const x=r()*w,y=r()*h,a=r()*6.28,l=4+r()*14;g.strokeStyle='rgba(110,75,35,.15)';g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  /* 折り目の汚れ（縦2本・横1本） */
+  for(const x of [w/3,2*w/3]){const gr=g.createLinearGradient(x-14,0,x+14,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(95,60,25,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-14,0,28,h)}
+  {const gr=g.createLinearGradient(0,h/2-14,0,h/2+14);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(95,60,25,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,h/2-14,w,28)}
+  /* 縁の焼け */
+  const v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.max(w,h)*.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.75,`rgba(120,70,25,${.35*edge})`);v.addColorStop(1,`rgba(60,30,8,${.85*edge})`);g.fillStyle=v;g.fillRect(0,0,w,h);
+  for(const [x0,y0,x1,y1] of [[0,0,w,0],[0,h,w,h]]){const gr=g.createLinearGradient(0,y0,0,y0?y0-60:60);gr.addColorStop(0,`rgba(70,38,10,${.7*edge})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,y0?y0-60:0,w,60)}};
+const mapTex=canvasTex(1536,1024,(g,W,H)=>{const r=RND(21);agedPaper(g,W,H,21);
+  const INK='rgba(70,42,20,.88)';g.lineCap='round';g.lineJoin='round';
+  /* 海の波線 */
+  g.strokeStyle='rgba(80,55,30,.45)';g.lineWidth=2.5;
+  for(let i=0;i<46;i++){const x=80+r()*(W-160),y=80+r()*(H-160);if(Math.hypot((x-W*.47)/W*1.6,(y-H*.52)/H)<.36)continue;g.beginPath();g.arc(x,y,12,Math.PI*1.1,Math.PI*1.9);g.arc(x+22,y,12,Math.PI*1.1,Math.PI*1.9);g.stroke()}
+  /* 島：不規則な輪郭（極座標のノイズ） */
+  const cx=W*.47,cy=H*.53,isl=[];for(let i=0;i<=180;i++){const a=i/180*Math.PI*2;const rr=1+.18*Math.sin(3*a+1)+.1*Math.sin(5*a+2)+.06*Math.sin(11*a)+.03*Math.sin(23*a+r()*.3);isl.push([cx+Math.cos(a)*W*.25*rr,cy+Math.sin(a)*H*.27*rr])}
+  const shape=(sc,fill,st,lw)=>{g.beginPath();isl.forEach(([x,y],i)=>{const X=cx+(x-cx)*sc,Y=cy+(y-cy)*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=lw;g.stroke()}};
+  for(let k=5;k>=1;k--)shape(1+k*.05,null,`rgba(70,90,110,${.12+.04*(5-k)})`,2);
+  shape(1,'rgba(170,150,90,.55)',INK,5);shape(.97,null,'rgba(90,70,35,.35)',2);
+  /* 森（緑がかった丸い木）・山 */
+  for(let i=0;i<60;i++){const a=r()*6.28,d=Math.sqrt(r())*.7;const x=cx+Math.cos(a)*W*.21*d,y=cy+Math.sin(a)*H*.22*d;if(x>cx+W*.03&&y<cy)continue;g.fillStyle='rgba(80,110,60,.55)';g.beginPath();g.arc(x,y,13,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=2;g.stroke()}
+  for(const [mx,my,s] of [[cx+W*.08,cy-H*.12,1.2],[cx+W*.14,cy-H*.06,.9],[cx+W*.02,cy-H*.16,.8]]){g.fillStyle='rgba(140,110,70,.7)';g.beginPath();g.moveTo(mx-45*s,my+30*s);g.lineTo(mx,my-40*s);g.lineTo(mx+45*s,my+30*s);g.closePath();g.fill();g.strokeStyle=INK;g.lineWidth=3;g.stroke();g.beginPath();g.moveTo(mx,my-40*s);g.lineTo(mx+8*s,my+30*s);g.stroke()}
+  /* ヤシの木 */
+  const palm=(x,y,s)=>{g.strokeStyle=INK;g.lineWidth=4*s;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+10*s,y-30*s,x+4*s,y-60*s);g.stroke();
+    for(let k=0;k<5;k++){const a=-Math.PI/2+(k-2)*.65;g.fillStyle='rgba(60,95,45,.85)';g.beginPath();g.ellipse(x+4*s+Math.cos(a)*22*s,y-60*s+Math.sin(a)*12*s+8*s,24*s,7*s,a,0,7);g.fill();g.stroke()}};
+  palm(cx-W*.17,cy+H*.12,1);palm(cx-W*.13,cy+H*.17,.8);palm(cx+W*.18,cy+H*.1,.9);
+  /* 点線の道と赤い×印 */
+  const X=cx+W*.1,Y=cy+H*.13;g.strokeStyle='rgba(120,30,20,.85)';g.lineWidth=5;g.setLineDash([14,14]);g.beginPath();g.moveTo(cx-W*.21,cy-H*.02);g.bezierCurveTo(cx-W*.1,cy+H*.15,cx-W*.02,cy-H*.05,X,Y);g.stroke();g.setLineDash([]);
+  g.strokeStyle='#b01810';g.lineWidth=16;g.shadowColor='rgba(80,0,0,.5)';g.shadowBlur=4;g.beginPath();g.moveTo(X-34,Y-34);g.lineTo(X+34,Y+34);g.moveTo(X+34,Y-34);g.lineTo(X-34,Y+34);g.stroke();g.shadowBlur=0;
+  /* 帆船 */
+  const ship=(x,y,s)=>{g.fillStyle='rgba(90,55,25,.85)';g.beginPath();g.moveTo(x-40*s,y);g.lineTo(x+40*s,y);g.lineTo(x+28*s,y+16*s);g.lineTo(x-28*s,y+16*s);g.closePath();g.fill();g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-60*s);g.stroke();g.fillStyle='rgba(240,225,190,.9)';g.beginPath();g.moveTo(x+3*s,y-56*s);g.quadraticCurveTo(x+34*s,y-34*s,x+3*s,y-10*s);g.closePath();g.fill();g.stroke()};
+  ship(W*.13,H*.22,1.1);
+  /* コンパス（右上） */
+  const C=[W*.84,H*.24],Rc=125;g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.arc(C[0],C[1],Rc,0,7);g.stroke();g.beginPath();g.arc(C[0],C[1],Rc-14,0,7);g.stroke();
+  for(let k=0;k<32;k++){const a=k/32*Math.PI*2;g.beginPath();g.moveTo(C[0]+Math.cos(a)*(Rc-14),C[1]+Math.sin(a)*(Rc-14));g.lineTo(C[0]+Math.cos(a)*(Rc-(k%4?20:28)),C[1]+Math.sin(a)*(Rc-(k%4?20:28)));g.stroke()}
+  for(let k=0;k<8;k++){const a=k/8*Math.PI*2-Math.PI/2,L=k%2?Rc*.55:Rc*.95,wd=k%2?12:20;for(const sd of [-1,1]){g.fillStyle=(sd<0)===(k%2==0)?'rgba(70,42,20,.9)':'rgba(230,210,165,.95)';g.beginPath();g.moveTo(C[0],C[1]);g.lineTo(C[0]+Math.cos(a+sd*Math.PI/2)*wd,C[1]+Math.sin(a+sd*Math.PI/2)*wd);g.lineTo(C[0]+Math.cos(a)*L,C[1]+Math.sin(a)*L);g.closePath();g.fill();g.stroke()}}
+  g.fillStyle='#b01810';g.beginPath();g.arc(C[0],C[1],8,0,7);g.fill();g.fillStyle=INK;g.font='bold 40px serif';g.textAlign='center';g.fillText('N',C[0],C[1]-Rc-14);
+  /* 枠線 */
+  g.strokeStyle='rgba(70,42,20,.6)';g.lineWidth=4;g.strokeRect(46,46,W-92,H-92);g.lineWidth=1.5;g.strokeRect(58,58,W-116,H-116)});
+const mapBackTex=canvasTex(1024,512,(g,w,h)=>agedPaper(g,w,h,33,.45));
+/* 銀の延べ棒の傷：細い引っかき・くもり・黒ずみ（明るさ＝粗さ） */
+const ingotTex=rep(canvasTex(1024,1024,(g,w,h)=>{const r=RND(5);g.fillStyle='#7a7a7a';g.fillRect(0,0,w,h);
+  for(let i=0;i<200;i++){const x=r()*w,y=r()*h,s=20+r()*90;const gr=g.createRadialGradient(x,y,0,x,y,s);gr.addColorStop(0,r()<.5?'rgba(170,170,170,.25)':'rgba(40,40,40,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-s,y-s,2*s,2*s)}
+  g.lineCap='round';for(let i=0;i<900;i++){const x=r()*w,y=r()*h,a=r()<.6?(r()-.5)*.5:r()*6.28,l=6+r()*(r()<.1?220:60);g.strokeStyle=`rgba(${r()<.7?'215,215,215':'30,30,30'},${.25+r()*.4})`;g.lineWidth=.6+r()*1.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let i=0;i<3000;i++){g.fillStyle=`rgba(${r()<.5?'0,0,0':'255,255,255'},.12)`;g.fillRect(r()*w,r()*h,2,2)}}),1.6,1.6);
+/* 巻貝の外側：成長線（u 方向）に沿った茶・銅・クリームの縞と、らせん状の細い帯（v 方向）。u は 0..4 で繰り返す */
+const shellTex=rep(canvasTex(1024,512,(g,w,h)=>{const r=RND(13);g.fillStyle='#b9845a';g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=6+r()*10){const c=r();g.fillStyle=c<.35?`rgba(95,48,22,${.1+r()*.2})`:c<.7?`rgba(235,200,155,${.08+r()*.15})`:`rgba(160,85,40,${.1+r()*.2})`;g.fillRect(x,0,3+r()*8,h)}
+  for(let i=0;i<14;i++){const y=r()*h,hh=6+r()*26;g.fillStyle=r()<.5?'rgba(80,38,15,.35)':'rgba(250,225,190,.3)';g.fillRect(0,y,w,hh)}
+  for(let i=0;i<90;i++){const x=r()*w,y=r()*h,s=8+r()*30;g.fillStyle=`rgba(70,30,10,${.15+r()*.25})`;g.beginPath();g.ellipse(x,y,s*.4,s,0,0,7);g.fill()}
+  for(let i=0;i<4000;i++){g.fillStyle=`rgba(${r()<.5?'40,20,5':'255,240,210'},.1)`;g.fillRect(r()*w,r()*h,2,2)}}),1,1);
+const nacreTex=canvasTex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#ffb9a8');gr.addColorStop(.2,'#f78fb0');gr.addColorStop(.4,'#b99cff');gr.addColorStop(.55,'#8fd8f0');gr.addColorStop(.7,'#b6f0c0');gr.addColorStop(.85,'#ffd890');gr.addColorStop(1,'#ffb9a8');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const r=RND(17);for(let i=0;i<60;i++){g.strokeStyle=`rgba(255,255,255,${.1+r()*.2})`;g.lineWidth=1+r()*3;const y=r()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+r()*20-10,w*.6,y+r()*20-10,w,y);g.stroke()}});
+/* コルク：細かい穴と粒 */
+const corkTex=rep(canvasTex(512,256,(g,w,h)=>{const r=RND(29);g.fillStyle='#b88a58';g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){const x=r()*w,y=r()*h,s=1+r()*4;g.fillStyle=r()<.55?`rgba(90,55,25,${.3+r()*.4})`:`rgba(230,190,140,${.25+r()*.35})`;g.beginPath();g.ellipse(x,y,s,s*(.4+r()*.6),r()*3,0,7);g.fill()}}),2,1);
+/* 札：古い紙にフラスコの絵と手書きの線 */
+const tagTex=canvasTex(256,384,(g,w,h)=>{agedPaper(g,w,h,41,.25);g.strokeStyle='rgba(60,35,15,.85)';g.fillStyle='rgba(60,35,15,.85)';g.lineWidth=4;g.lineCap='round';
+  g.strokeRect(14,14,w-28,h-28);
+  const cx=w/2,cy=h*.56;g.beginPath();g.arc(cx,cy,48,-Math.PI*.33,Math.PI*1.33);g.lineTo(cx-14,cy-82);g.lineTo(cx+14,cy-82);g.closePath();g.stroke();
+  g.fillStyle='rgba(30,140,60,.75)';g.beginPath();g.arc(cx,cy,42,.1,Math.PI-.1);g.fill();g.fillStyle='rgba(60,35,15,.85)';g.fillRect(cx-16,cy-96,32,14);
+  for(let k=0;k<3;k++){g.beginPath();g.moveTo(40,h*.82+k*18);for(let x=40;x<w-40;x+=8)g.lineTo(x,h*.82+k*18+Math.sin(x*.3+k)*3);g.stroke()}
+  g.beginPath();g.arc(w/2,h*.13,14,0,7);g.fillStyle='rgba(40,25,10,.9)';g.fill()});
+/* Blender の UV（glTF）に合わせて上下を反転しない */
+for(const t of [corkTex,tagTex,shellTex,nacreTex,ingotTex,vaseTex,leatherTex,featherTex,mapTex,mapBackTex])t.flipY=false;
+Object.assign(MAT,{
+  hat_leather:new THREE.MeshPhysicalMaterial({map:leatherTex,bumpMap:leatherTex,bumpScale:3.2,roughness:.72,clearcoat:.12,clearcoatRoughness:.6,sheen:.3,sheenColor:new THREE.Color(0x504038),side:THREE.DoubleSide}),
+  bone:new THREE.MeshPhysicalMaterial({color:0xeee6d2,roughness:.42,clearcoat:.35,clearcoatRoughness:.3,sheen:.2,sheenColor:new THREE.Color(0xfff6e0)}),
+  feather:new THREE.MeshPhysicalMaterial({map:featherTex,bumpMap:featherTex,bumpScale:3,roughness:.55,sheen:1,sheenRoughness:.35,sheenColor:new THREE.Color(0xff5060),side:THREE.DoubleSide}),
+  porcelain:new THREE.MeshPhysicalMaterial({map:vaseTex,color:0xffffff,roughness:.12,clearcoat:1,clearcoatRoughness:.04,side:THREE.DoubleSide}),
+  parchment:new THREE.MeshStandardMaterial({map:mapTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xffffff,roughness:.88}),
+  parchment_back:new THREE.MeshStandardMaterial({map:mapBackTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xfff4e4,roughness:.9,emissive:0x2a1a08,emissiveIntensity:.5}),
+  ingot:new THREE.MeshPhysicalMaterial({color:0xc4c7ce,metalness:1,roughness:.85,roughnessMap:ingotTex,bumpMap:ingotTex,bumpScale:.8,clearcoat:.25,clearcoatRoughness:.25}),
+  shell:new THREE.MeshPhysicalMaterial({map:shellTex,bumpMap:shellTex,bumpScale:1.5,color:0xffffff,roughness:.42,clearcoat:.6,clearcoatRoughness:.25,side:THREE.DoubleSide}),
+  nacre:new THREE.MeshPhysicalMaterial({map:nacreTex,color:0xffffff,roughness:.12,clearcoat:1,clearcoatRoughness:.05,iridescence:1,iridescenceIOR:1.9,iridescenceThicknessRange:[200,1100],sheen:.6,sheenColor:new THREE.Color(0xc8a0ff),side:THREE.DoubleSide}),
+  ingot_dark:new THREE.MeshStandardMaterial({color:0x4a4c52,metalness:1,roughness:.6,roughnessMap:ingotTex}),
+  potion:new THREE.MeshPhysicalMaterial({color:0x0f9a36,roughness:.12,clearcoat:1,emissive:0x0b8a30,emissiveIntensity:.8,sheen:1,sheenColor:new THREE.Color(0x9dffb0)}),
+  potion_spark:new THREE.MeshBasicMaterial({color:0xc8ffb0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false}),
+  cork:new THREE.MeshStandardMaterial({map:corkTex,bumpMap:corkTex,bumpScale:2,color:0xffffff,roughness:.92}),
+  rope:new THREE.MeshStandardMaterial({color:0xa98250,roughness:.85}),
+  tag:new THREE.MeshStandardMaterial({map:tagTex,transparent:true,color:0xffffff,roughness:.85,side:THREE.DoubleSide}),
+  bottle_glass:new THREE.MeshPhysicalMaterial({color:0xf4fff8,metalness:0,roughness:.02,transmission:1,thickness:.25,ior:1.5,specularIntensity:1,clearcoat:.5,clearcoatRoughness:.03,envMapIntensity:1.4,attenuationColor:new THREE.Color(0xd8ffe6),attenuationDistance:3})});
 
 /* ---- 宝箱（板張りの木箱に、鋲打ちの金帯・角金具・錠前） ---- */
 const plankTex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#2e1b24';g.fillRect(0,0,w,h);let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -738,8 +875,8 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus'];
-const WF={lamp:.6,telescope:.66,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78};
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','conch','potion'];
+const WF={lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.6,diamond:.7,diamond_red:.7},SZ={diamond:.78,diamond_red:.78};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -789,17 +926,24 @@ function view(id){viewing=true;vstage.appendChild(canvas);canvas.style.touchActi
 function unview(){viewing=false;stageEl.insertBefore(canvas,stageEl.firstChild);canvas.style.touchAction='pan-y';
   Object.assign(controls,{enabled:true,enableZoom:false,minPolarAngle:PMIN,maxPolarAngle:PMAX});
   show(null);resize();resetCam()}
-function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
+/* 決まった方位から眺める（確認用） */
+function orbit(az){controls.autoRotate=false;const r=camera.position.distanceTo(controls.target),p=controls.getPolarAngle();
+  camera.position.set(r*Math.sin(p)*Math.sin(az),r*Math.cos(p),r*Math.sin(p)*Math.cos(az)).add(controls.target);controls.update()}
+function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam,orbit};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'))}
 requestAnimationFrame(loop);
 /* Blenderで制作したモデル（treasures.gltf.json）を読み込む。失敗時は簡易モデルで代用 */
-new GLTFLoader().load('treasures.gltf.json?v=set8',g=>{
-    g.scene.traverse(o=>{if(o.isMesh)o.material=MAT[o.material.name]||MAT.gold});
+/* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
+const TESTM=new URLSearchParams(location.search).get('models');
+new GLTFLoader().load(TESTM||'treasures.gltf.json?v=set9',g=>{
+    g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
+      /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
+      if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
     const src={};for(const k of IDS)src[k]=g.scene.getObjectByName(k);
     /* 赤いダイヤ：蒼天のダイヤと同じ形で、素材だけ赤に */
     if(src.diamond&&!src.diamond_red){const r=src.diamond.clone(true);r.traverse(o=>{if(o.isMesh)o.material=MAT.diamond_red});src.diamond_red=r}
-    if(IDS.some(k=>!src[k]))throw new Error('model missing');
+    if(!TESTM&&IDS.some(k=>!src[k]))throw new Error('model missing');
     /* 王冠の正面の蒼玉は、透きとおった素材にする */
-    src.crown.traverse(o=>{if(o.isMesh&&o.material===MAT.sapphire_big)o.material=MAT.sapphire_clear});
+    src.crown&&src.crown.traverse(o=>{if(o.isMesh&&o.material===MAT.sapphire_big)o.material=MAT.sapphire_clear});
     useModels(src);ready()},
   e=>{const l=document.getElementById('loading');if(l&&e.loaded)l.textContent='3D宝物庫を準備中… '+(e.loaded/1048576).toFixed(1)+' MB'},
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});

@@ -1133,15 +1133,33 @@ def wave3():
     return [key_item('key_gold', 'gold', bow_quatrefoil('sapphire')), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
             key_item('key_helm', 'gold', bow_helm), key_item('key_rhombus', 'silver', bow_rhombus)]
 
-roots = [crown(), chalice(), lamp(), book(), crystal(), telescope(), hourglass(), diamond()] + wave3()
+# 第4弾（海賊帽子・青花の壺・宝の地図・銀の延べ棒・巻貝・ポーション）は wave4.py に分けて書く
+import os
+HERE = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('-P') + 1]))
+exec(open(os.path.join(HERE, 'wave4.py'), encoding='utf-8').read())
+# ONLY=名前,名前 … で一部だけ作る（確認用）
+BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
+         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4}
+only = [k for k in os.environ.get('ONLY', '').split(',') if k]
+roots = []
+for k, f in BUILD.items():
+    if only and k not in only:
+        continue
+    r = f(); roots += r if isinstance(r, list) else [r]
 keep = set()
 for r in roots:
     keep.add(r.name); keep.update(c.name for c in r.children)
 for o in list(bpy.data.objects):
     if o.name not in keep:
         bpy.data.objects.remove(o)
+# テクスチャを使う素材だけ UV を残す
+for r in roots:
+    for c in r.children:
+        if not (c.data.materials and c.data.materials[0].name in UVKEEP):
+            while c.data.uv_layers:
+                c.data.uv_layers.remove(c.data.uv_layers[0])
 for r in roots:
     tris = sum(len(c.data.loop_triangles) if c.data.calc_loop_triangles() is None else 0 for c in r.children)
     print('MODEL', r.name, 'children', len(r.children), 'tris', tris)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True, export_texcoords=False)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True, export_texcoords=True)
 print('EXPORTED', OUT)
