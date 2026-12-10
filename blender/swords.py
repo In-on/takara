@@ -230,6 +230,8 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
     if blade_npz:                                          # 別の剣の刃の形を使う（鍔の始まりをそろえて置く）
         D2 = _np.load(os.path.join(HERE, 'ref', blade_npz), allow_pickle=True); off = float(D['be']) - float(D2['be'])
         B = _np.array(D2['blade'], float); B[:, 0] += off; tip_r = float(D2['tip']) + off
+        last = B[-1].copy(); last[0] += 22 * 4; last[1] *= .92     # 付け根を鍔の中まで差し込む（浮かないように）
+        B = _np.vstack([B, last])
     fl = D['flare']; fr = float(fl[3]) if len(fl) else 1e9
     for r, w, t in B[::-1]:
         if r > fr + 8: continue                            # 肩より下は板で作る
