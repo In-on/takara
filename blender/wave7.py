@@ -369,51 +369,38 @@ def heart_pendant():
 
 # ====================== 紅玉の指輪 ======================
 def ruby_ring():
-    """参考画像の指輪：大粒で高さのある紅玉、まわりを金の葉のようなとげが重なって囲み、正面と裏に下向きの山形、
-    左右の奥に高いとげ。肩は3段の爪が宝石から腕へ流れ、腕は厚く丸い"""
     A = Acc('ruby_ring')
     def mod(th, j, r, z):                                       # 上（宝石側）ほど幅広く厚く
         k = max(0.0, math.sin(th)) ** 3
-        return (r + (r - .4) * .6 * k if r > .4 else r), z * (1 + .7 * k)
-    prof = [(.37, -.15), (.44, -.17), (.485, -.14), (.5, -.07), (.492, -.025), (.5, 0), (.492, .025), (.5, .07), (.485, .14), (.44, .17), (.37, .15)]
+        return (r + (r - .4) * .8 * k if r > .4 else r), z * (1 + .9 * k)
+    prof = [(.37, -.11), (.43, -.125), (.465, -.1), (.475, -.05), (.47, -.03), (.478, 0), (.47, .03), (.475, .05), (.465, .1), (.43, .125), (.37, .11)]
     A.add(lathe(prof, 160, mod=mod, closed=True), 'gold')
-    # 宝石：丸みのあるクッション形、冠が高く面の多いカット（テーブル小さめ）
+    # 宝石：角の丸い四角のクッションカット（テーブルは上）
     co = []
-    for k in range(48):
-        t = TAU * k / 48; c_, s_ = math.cos(t), math.sin(t)
-        co.append((.235 * (abs(c_) ** .8) * (1 if c_ >= 0 else -1), .2 * (abs(s_) ** .8) * (1 if s_ >= 0 else -1)))
-    up = Matrix.Translation((0, .6, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
-    A.add(xf(facet_gem(co, .62, .75, .38), up @ Matrix.Translation((0, 0, .06))), 'ruby_big')
-    A.add(xf(sweep(offset(co, .02), [(-.03, -.1), (.025, -.11), (.035, -.03), (.025, .02), (.0, .035), (-.03, .02)]), up), 'gold')
-    G = lambda x, y, z: (up @ Vector((x, y, z)))
-    def blade_(p, d, L, w, h):
-        A.add(spike(p, d, L, w, h), 'gold')
-    # 正面と裏：宝石の下から下向きにとがる大きな山形
-    for sy in (1, -1):
-        blade_(G(0, sy * .19, -.03), (up.to_3x3() @ Vector((0, sy * .45, -1))), .32, .34, .07)
-        for sx in (1, -1):                                     # 山形の両脇に重なる葉（外へ斜め上）
-            blade_(G(sx * .12, sy * .17, -.04), (up.to_3x3() @ Vector((sx * .5, sy * .4, .9))), .2, .22, .06)
-            blade_(G(sx * .19, sy * .1, -.03), (up.to_3x3() @ Vector((sx * .6, sy * .25, 1.2))), .22, .22, .06)
-    # 左右：宝石の脇に重なる葉と、奥に立つ高いとげ
+    for k in range(40):
+        t = TAU * k / 40; c_, s_ = math.cos(t), math.sin(t)
+        co.append((.24 * (abs(c_) ** .55) * (1 if c_ >= 0 else -1), .24 * (abs(s_) ** .55) * (1 if s_ >= 0 else -1)))
+    up = Matrix.Translation((0, .62, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+    A.add(xf(facet_gem(co, .42, .7, .55), up @ Matrix.Translation((0, 0, .04))), 'ruby_big')
+    A.add(xf(sweep(offset(co, .025), [(-.03, -.12), (.03, -.13), (.045, -.04), (.035, .03), (.0, .05), (-.03, .03)]), up), 'gold')
+    # 4本の爪と、宝石を囲むとげ・肩の葉飾り
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2; d = Vector((math.cos(a), math.sin(a)))
+        A.add(xf(spike((d.x * .25, d.y * .25, -.03), (d.x * .45, d.y * .45, 1), .14, .075, .06), up), 'gold')
     for sx in (1, -1):
-        for dz, L in ((.35, .2), (.8, .22), (1.6, .22)):
-            blade_(G(sx * .21, 0, -.04), (up.to_3x3() @ Vector((sx * 1, 0, dz))), L, .24, .07)
-        for sy in (1, -1):
-            blade_(G(sx * .15, sy * .1, .0), (up.to_3x3() @ Vector((sx * .3, sy * .15, 1.5))), .28, .13, .07)
-    # 肩：宝石から腕へ流れる3段の爪（先細り）
-    for sx in (1, -1):
-        for zz, r0, L in ((-.11, .52, 1.0), (0, .55, 1.15), (.11, .52, 1.0)):
-            pts = []; rad = []
-            for i in range(25):
-                t = i / 24; a = math.pi / 2 - sx * (.3 + .75 * L * t)
-                r = r0 + .05 * (1 - t) ** 2
-                pts.append(Vector((r * math.cos(a), r * math.sin(a), zz * (1 + .35 * (1 - t)))))
-                rad.append(1 - .85 * t)
-            A.add(tube(pts, .05, radii=rad, bres=2), 'gold')
-            tipd = (pts[-1] - pts[-3]).normalized()
-            blade_(pts[-1] - tipd * .01, tipd, .07, .03, .03)
+        for ang, L in ((20, .2), (45, .24), (70, .18)):
+            a = math.radians(ang)
+            p = Vector((sx * .22, .5 - .1 * (ang / 70), 0))
+            d = Vector((sx * math.cos(a) * .6, math.sin(a), 0))
+            A.add(spike(p + Vector((0, 0, .07)), d, L * 1.2, .12, .08), 'gold')
+            A.add(spike(p + Vector((0, 0, -.07)), d, L * 1.2, .12, .08), 'gold')
+        for th in (.6, .9):                                       # 肩に沿う葉
+            p = Vector((sx * .5 * math.cos(math.pi / 2 - th), .5 * math.sin(math.pi / 2 - th), 0))
+            d = Vector((sx * math.cos(math.pi / 2 - th), math.sin(math.pi / 2 - th), 0))
+            for zz in (.1, -.1):
+                A.add(spike(p + Vector((0, 0, zz)), d + Vector((0, .6, 0)), .14, .09, .05), 'gold')
     root = A.finish()
-    return hero(root, math.pi / 2 + .6, 0)
+    return hero(root, math.pi / 2 + .5, 0)
 
 # 翼のペンダントはゲームから外した（関数は残してある）
 WAVE7 = {'shield_star': shield_star, 'crystal_sword': crystal_sword,
