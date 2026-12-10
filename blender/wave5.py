@@ -364,7 +364,7 @@ def bell():
                     p = p.copy(); k = (rb + m) / max(r, 1e-5); p.x *= k; p.y *= k
                     if r < 1e-5: p.y = -(rb + m)
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid,
+    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid, w0=.1, dep=.2,   # 輪はプレゼントと同じ作り
         tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.53, -.59, -.06)])   # 元の長さより少し短く
     holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95, lsc=1.2)
     return hero(A.finish(), -.28, 0)             # 少し下から見上げる向き：鐘の中が少しのぞく

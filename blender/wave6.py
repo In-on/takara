@@ -170,7 +170,7 @@ def coin_crown():
 
 # ---------------- 金貨：羅針 ----------------
 def coin_compass():
-    A = Acc('coin_compass'); coin_body(A, 'gold'); mc = 'coin_gold_relief'
+    A = Acc('coin_compass'); coin_body(A, 'silver'); mc = 'coin_silver_relief'
     for s in (1, -1):
         Mx = faceM(s); K = .87; P = KM(Mx, K)
         ring = [(.445, 0), (.448, .014), (.458, .022), (.487, .022), (.497, .014), (.5, 0)]   # 浮き出た輪（帯）
@@ -389,4 +389,4 @@ def coin_anchor():
     return finish_coin(A)
 
 WAVE6 = {'coin_crown': coin_crown, 'coin_compass': coin_compass, 'coin_swords': coin_swords,
-         'coin_unicorn': coin_skull, 'coin_chest': coin_anchor, 'coin_paw': coin_paw}
+         'coin_paw': coin_paw}   # 海賊旗・錨の銀貨は外した
