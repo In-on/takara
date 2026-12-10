@@ -82,11 +82,14 @@ def pirate_hat():
     WV = [(Vector((hr.uniform(-1, 1), hr.uniform(-1, 1), hr.uniform(-1, 1))).normalized() * hr.uniform(2.2, 5.5), hr.uniform(0, 6), hr.uniform(.5, 1)) for _ in range(9)]
     DN = [(Vector((hr.uniform(-1.3, 1.3), hr.uniform(-.8, 1.0), hr.uniform(.3, .9))), hr.uniform(.12, .26), hr.uniform(.012, .03)) for _ in range(10)]
     def lumpy(p, amp):
-        """使い込んだ革のうねりと押されたへこみ（なめらかな3次元のゆらぎ）"""
+        """使い込んだ革のうねりと押されたへこみ（なめらかな3次元のゆらぎ。左右対称）"""
+        p = Vector((abs(p.x), p.y, p.z))
         w = sum(a * math.sin(k.dot(p) + ph) for k, ph, a in WV) / 4.5
         d = sum(dep * math.exp(-((p - c).length / rr) ** 2) for c, rr, dep in DN)
         return amp * w - d
     def cmod(th, j, r, z):
+        th = th if math.cos(th) >= 0 else math.pi - th          # 左右対称：左半分は右半分の鏡写し
+        th = math.atan2(math.sin(th), math.cos(th))
         k = 1 + .02 * math.sin(3 * th + z * 5) + .01 * math.sin(11 * th + 1.3) * min(1, z / .2)
         k += .035 * math.sin(2 * th + 1.1) * math.sin(z * 4.5) + .02 * math.sin(5 * th + 2.3 + z * 3) * min(1, z / .3)
         k -= .08 * math.exp(-((th - 2.2) / .35) ** 2) * math.exp(-((z - .55) / .18) ** 2)      # 横の大きなへこみ
@@ -107,23 +110,22 @@ def pirate_hat():
         for k in range(NE):
             t = k / NE
             # 角のすぐ脇は縁が少し反り上がる
-            R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)))
+            pk = Z * (.34 * math.exp(-((t - .5) / .16) ** 2) + .1 * math.exp(-((t - .5) / .35) ** 2)) if (a, b) == (0, 1) else Vector()   # 正面の真ん中の大きな山
+            R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
     NR = len(R)
     def S(i, s):
         """つばの断面：山の付け根 → 平らに張り出す → 丸く折れて縁へ立ち上がる"""
         r = R[i % NR]; th = math.atan2(r.y, r.x)
         b = Vector((CR * math.cos(th), CR * math.sin(th), 0)); rp = Vector((r.x, r.y, 0))
         k1 = b + (rp - b) * .4; k2 = rp + Z * (r.z * .5)
-        ii = i % NR
-        bite = sum(dep * math.exp(-(min(abs(ii - c), NR - abs(ii - c)) / wd) ** 2) for c, wd, dep in TEARS)
-        bite += .012 * abs(math.sin(ii * .9)) * abs(math.sin(ii * .37 + 1))      # すり切れた細かなギザギザ
+        ii = i % NR; ic = min(ii, (NE - ii) % NR)                              # ic：左右で同じになる番号
+        bite = sum(dep * math.exp(-(min(abs(ii - c), NR - abs(ii - c)) / wd) ** 2) for c0, wd, dep in TEARS for c in (c0, (NE - c0) % NR))
+        bite += .012 * abs(math.sin(ic * .9)) * abs(math.sin(ic * .37 + 1))      # すり切れた細かなギザギザ
         s = s * (1 - bite * s ** 6)
         u = 1 - s
         p = b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
-        cd = min(abs(ii - 0), NR - ii)                                          # 左前の角は形がくずれて垂れる
-        p = p - Z * .16 * math.exp(-(cd / 70) ** 2) * s ** 2
         g = s ** 1.3                                           # 付け根は動かさず、外ほど大きくうねる
-        return p + Vector((lumpy(p * 1.0, .06) * .8, lumpy(p * 1.1 + Vector((3, 1, 0)), .06) * .8, lumpy(p + Vector((7, 2, 1)), .1) * 1.4)) * g
+        return p + Vector((math.tanh(p.x / .06) * lumpy(p * 1.0, .06) * .8, lumpy(p * 1.1 + Vector((0, 1, 0)), .06) * .8, lumpy(p + Vector((0, 2, 1)), .1) * 1.4)) * g   # 左右の向きは鏡写し
     NS = 24
     P = [[S(i, j / (NS - 1)) for j in range(NS)] for i in range(NR)]
     A.add(solidify(grid_uv(P, cu=True, uscale=7, vscale=1), .032, 0, False), 'hat_leather')
