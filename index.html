@@ -1222,7 +1222,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set67','coins.gltf.json?v=set67','gear.gltf.json?v=set67'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set68','coins.gltf.json?v=set68','gear.gltf.json?v=set68'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

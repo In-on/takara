@@ -113,8 +113,8 @@ def pirate_hat():
             if (a, b) == (0, 1):
                 hill = lambda x: .5 * math.exp(-(abs(x - .5) / .22) ** 3)          # 頂上はなだらか、外へ行くほど急に下がる
                 pk = Z * (hill(t) - hill(0.0))                       # 丸くゆるやかな大きな山（角では0）   # 真ん中の大きな山。左右の角へゆるやかに下がる
-                u_ = (min(t, 1 - t) - .15) / .06
-                pk += Vector((0, .075 * u_ * math.exp(-u_ * u_) * 1.6, .07 * u_ * math.exp(-u_ * u_) * 1.6))                                     # 端の少し手前に前後の小さな波（左右対称）
+                u_ = (min(t, 1 - t) - .14) / .035
+                pk += Vector((0, .045 * u_ * math.exp(-u_ * u_) * 1.6, 0))                                     # 端の少し手前に前後の小さな波（左右対称）
             else:
                 pk = Vector()
             R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
@@ -162,7 +162,7 @@ def pirate_hat():
     seam = [Vector((math.cos(TAU * i / 150), math.sin(TAU * i / 150), 0)) * (CR * 1.004) + Z * .12 for i in range(150)]
     A.add(merge([tube([seam[i], seam[i] + (seam[(i + 1) % 150] - seam[i]) * .55], .005, bres=1) for i in range(150)]), 'rope')
     # --- 正面のドクロ：縦長の丸い頭骨、ほお骨、細いあごと歯、大きく暗い目のくぼみ。後ろで細い骨が交差する ---
-    i0, s0 = NE // 2, .8
+    i0, s0 = NE // 2, .72
     print('SKULL AT', S(i0, s0), NO(i0, s0))
     Ms = frame(S(i0, s0) + NO(i0, s0) * .012, NO(i0, s0), TS(i0, s0)) @ Matrix.Scale(1.25, 4)
     sk = ell((0, .045, 0), .112, .125, .078)                                   # 頭骨（縦長）
@@ -174,9 +174,10 @@ def pirate_hat():
     for x in (-.036, -.018, 0, .018, .036):
         sk = boolop(sk, plate(rrect(.003, .02, .0012, 2), .2, 0, Matrix.Translation((x, -.112, -.02))))       # 歯のすき間
     sk = boolop(sk, plate(rrect(.056, .0028, .0012, 2), .2, 0, Matrix.Translation((0, -.098, -.02))))        # 上下の歯の境
-    sk.data.transform(Ms); A.add(sk, 'bone')
+    Mf = Ms @ Matrix.Translation((0, .015, 0)) @ Matrix.Scale(1.2, 4)              # 顔は骨より一回り大きく
+    sk.data.transform(Mf); A.add(sk, 'bone')
     dk = [ell((x, .002, .026), .039, .045, .03, 16, 10) for x in (-.045, .045)] + [ell((0, -.068, .03), .016, .02, .03, 12, 8)]
-    for o in dk: o.data.transform(Ms)
+    for o in dk: o.data.transform(Mf)
     A.add(merge(dk), 'hat_leather')                                            # 目と鼻の奥は暗く
     # 交差した骨：ドクロのあごの後ろで交差。細い軸と、両端は2つ玉の骨頭
     for sg in (1, -1):
