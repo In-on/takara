@@ -997,6 +997,20 @@ Object.assign(MAT,{
   sw_glass:new THREE.MeshPhysicalMaterial({color:0xe8eef8,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,
     transmission:.18,thickness:.05,ior:1.5,emissive:0x5a6680,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
   sw_hone:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:1,roughness:.02,clearcoat:1,clearcoatRoughness:0,envMapIntensity:3,emissive:0xd8e2ff,emissiveIntensity:.55}),
+  sw_bl_ice:new THREE.MeshPhysicalMaterial({color:0xbfe0ff,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x2a6ad0,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_bl_shadow:new THREE.MeshPhysicalMaterial({color:0xd4c8ee,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x4a3a78,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_bl_flame:new THREE.MeshPhysicalMaterial({color:0xffc060,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0xa05000,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_bl_leaf:new THREE.MeshPhysicalMaterial({color:0xc8f0a0,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x3a7a10,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_bl_abyss:new THREE.MeshPhysicalMaterial({color:0xbcb8c8,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x403a50,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_bl_iron:new THREE.MeshPhysicalMaterial({color:0xdcdce2,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x4a4a52,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
+  sw_core_ice:new THREE.MeshPhysicalMaterial({color:0x2a7cff,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x0a3aa0,emissiveIntensity:0.45}),
+  sw_core_shadow:new THREE.MeshPhysicalMaterial({color:0x3a2458,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x7a28d8,emissiveIntensity:0.7}),
+  sw_core_flame:new THREE.MeshPhysicalMaterial({color:0xd81818,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x7a0404,emissiveIntensity:0.45}),
+  sw_core_blue:new THREE.MeshPhysicalMaterial({color:0x1f5ae8,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x0a2a90,emissiveIntensity:0.45}),
+  sw_core_leaf:new THREE.MeshPhysicalMaterial({color:0x3aa018,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x145a04,emissiveIntensity:0.45}),
+  sw_core_abyss:new THREE.MeshPhysicalMaterial({color:0x2a2632,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x4a1880,emissiveIntensity:0.6}),
+  sw_core_light:new THREE.MeshPhysicalMaterial({color:0xa8c8ff,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x3a5ab0,emissiveIntensity:0.45}),
+  sw_core_iron:new THREE.MeshPhysicalMaterial({color:0x3a3a40,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x18181c,emissiveIntensity:0.3}),
   sw_red_steel:new THREE.MeshPhysicalMaterial({color:0xc0121c,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x6a0408,emissiveIntensity:.45}),
   sw_grip_red:new THREE.MeshPhysicalMaterial({color:0xa8141a,metalness:0,roughness:.45,clearcoat:.4,clearcoatRoughness:.3,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color(0xff6a6a),emissive:0x3a0204,emissiveIntensity:.4}),
   sw_black_steel:new THREE.MeshPhysicalMaterial({color:0x14151a,metalness:.9,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.2}),
@@ -1205,7 +1219,7 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_ice','sword_shadow','sword_flame','sword_angel','sword_leaf','sword_royal','sword_abyss','sword_light','sword_iron'];
-const WF={sword_crystal:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_ice:1.32,sword_shadow:1.32,sword_flame:1.32,sword_angel:1.32,sword_leaf:1.32,sword_royal:1.32,sword_abyss:1.32,sword_light:1.32,sword_iron:1.32,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const WF={sword_crystal:1,sword_ice:1,sword_shadow:1,sword_flame:1,sword_angel:1,sword_leaf:1,sword_royal:1,sword_abyss:1,sword_light:1,sword_iron:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_ice:1.78,sword_shadow:1.78,sword_flame:1.78,sword_angel:1.78,sword_leaf:1.78,sword_royal:1.78,sword_abyss:1.78,sword_light:1.78,sword_iron:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1271,7 +1285,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set90','coins.gltf.json?v=set90','gear.gltf.json?v=set90','swords.gltf.json?v=set90'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set91','coins.gltf.json?v=set91','gear.gltf.json?v=set91','swords.gltf.json?v=set91'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
