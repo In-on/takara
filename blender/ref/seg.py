@@ -3,7 +3,8 @@ import sys, json, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-SRC = r'C:\Users\きるりー\.claude\uploads\0af7012f-7785-42b6-a89e-7d2ae5db3925\e4eb95e0-image.png'
+import os
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swords_ref.png')   # 10本の剣の参考画像（正面と側面）
 UP = 4
 
 def hsv(a):

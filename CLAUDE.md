@@ -1,0 +1,107 @@
+# 歩いてトレジャー（takara）— 引き継ぎメモ
+
+歩数で宝箱を開けて 3D のお宝を集める、スマホ向けの万歩計コレクションゲーム。
+お宝の 3D モデルは Blender のスクリプトで作り、ゲームは three.js の 1 枚の HTML で動く。
+このファイルは、別の Claude Code のセッションが続きから作業できるように、決まりと手順をまとめたもの。
+
+## ユーザーとのやりとりの決まり（いちばん大事）
+
+- **返事は日本語。** ユーザーはスマホ（Remote Control）から見ていることが多い。最後は「何をしたか・確かめていないこと」と、選択肢つきの質問で締める。
+- **頼まれていない変更はしない。** デザインを勝手に変えない・作り直さない。直したら、その部分だけを変える。
+- **参考画像があるときは、形・飾り・配色をそのまま再現するのが最優先。** 別デザインに作り直したり、簡略化したりしない。正面と側面は同じモデルで整合させる。
+- **複数作るときは 1 つ目で品質を確認してから残りへ進む。**
+- 変えたら、必ずゲーム画面で撮った画像（変更前後や参考画像との比較）をユーザーに送る。
+- 「元に戻して」と言われたら、どの時点かを確かめて、その時点のファイルを git から戻す（スクリーンショットが来たらそれと一致させる）。
+- ユーザーのメールアドレスなどの個人情報は外部に出さない。
+
+## ファイル
+
+| パス | 中身 |
+|---|---|
+| `index.html` | ゲーム本体（万歩計・宝箱・図鑑・3D 表示）。three@0.170.0 を CDN から読む |
+| `treasures.gltf.json` | お宝のモデル（ランプ・望遠鏡・聖杯・砂時計・魔導書・王冠・クリスタル・ダイヤ・鍵・海賊帽・壺・地図・銀の延べ棒・薬瓶・ギフト箱・ベル など） |
+| `coins.gltf.json` | コイン 4 種（coin_compass, coin_crown, coin_paw, coin_swords） |
+| `gear.gltf.json` | 盾・ハートのペンダント・ルビーの指輪（shield_star, heart_pendant, ruby_ring） |
+| `swords.gltf.json` | 剣 10 種（sword_crystal, sword_ice, sword_shadow, sword_flame, sword_angel, sword_leaf, sword_royal, sword_abyss, sword_light, sword_iron） |
+| `blender/treasures.py` | モデルを作って GLB に書き出す本体。`wave4.py`〜`wave7.py`・`swords.py` を読み込む |
+| `blender/swords.py` | 剣 10 本（参考画像から起こす `ref_sword`） |
+| `blender/glb2json.py` | GLB → ゲームが読む `*.gltf.json` に変換 |
+| `blender/ref/` | 剣の参考画像 `swords_ref.png` と、そこから部位データ（`s1.npz`〜`s10.npz`）を作るスクリプト |
+| `tools/cap.js`・`tools/cap_server.py` | ゲーム画面を自動で撮って保存する確認用の道具 |
+| `bgm.js` | BGM |
+| `docs/iOSアプリ化.md`・`ios/`・`native/`・`scripts/` | iPhone アプリ版（Capacitor）。手順は docs を参照 |
+
+ファイル 1 つは 32 MiB 以下にする（公開の上限）。大きくなったらモデルファイルを分ける。
+
+## 公開のしかた（変更のたびに全部やる）
+
+1. **キャッシュの合言葉を上げる。** `index.html` の `MFILES` にある `?v=setNN`（4 か所とも同じ番号）を 1 つ上げる。上げないとスマホに古いモデルが残る。
+   ```bash
+   sed -i 's/?v=set93/?v=set94/g' index.html
+   ```
+2. **GitHub に push する。** リポジトリは `https://github.com/In-on/takara`。`main` へ push すると GitHub Pages が更新される（設定は README の「公開方法」。アドレスはふつう `https://in-on.github.io/takara/`）。コミットの最後には次の 1 行を入れる。
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+3. **claude.ai のアーティファクトにも公開する**（ユーザーはここでも遊ぶ）。
+   - slug: `19ac423d-6af0-4521-8163-9471a31d1133`（URL: https://claude.ai/artifact/4AsYYyhTbt4xxQLEFt1FVt）
+   - `get_artifact` で今の version を取り、`publish_files` に `base_version` として渡す。送るのは `index.html` と、変えた `*.gltf.json` だけ（他は残る）。
+   - これはユーザーのアカウントのアーティファクトなので、同じアカウントのセッションからしか更新できない。
+
+## モデルの作り方（Blender 5.3）
+
+```bash
+B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+# 例：剣だけを作る（ONLY に作る名前をカンマ区切りで）
+ONLY=sword_crystal,sword_ice,sword_shadow,sword_flame,sword_angel,sword_leaf,sword_royal,sword_abyss,sword_light,sword_iron \
+  "$B" -b --factory-startup -P blender/treasures.py -- "$(pwd -W)/swords.glb" > blender/log4.txt 2> blender/err4.txt
+grep -E "Error|Traceback" blender/err4.txt; grep MODEL blender/log4.txt
+python blender/glb2json.py swords.glb swords.gltf.json
+```
+
+- 1 つのファイルには、そのファイルのモデルを**全部** ONLY に並べて作る（上の「ファイル」の表の名前）。1 つだけ作って上書きすると、他のモデルが消える。
+- 剣（`sword_*`）は ONLY で名前を挙げたときだけ作られる（treasures には入らない）。
+- 試すときは `test.glb` → `test.gltf.json` に書き出し、ゲームを `index.html?models=test.gltf.json` で開くと、そのファイルだけを読む（`test.*` は git に入れない）。
+- 素材は名前で決まる。Blender 側の素材名（`get_mat('名前', …)`）と同じ名前の素材を、`index.html` の `MAT`（`Object.assign(MAT,{…})` のところ）に高品質な three.js の素材として書く。新しい素材名を増やしたら両方に足す。
+- 図鑑での大きさ・向き：`index.html` の `SZ`（大きさの倍率）と `WF`（横幅の扱い）。最初の向きはモデルの根元の回転で決まる（剣は `ref_sword` の `yaw`・`lean`）。
+
+### 剣（参考画像から起こす）
+
+- 参考画像 `blender/ref/swords_ref.png` には、10 本の正面と側面が並んでいる（上段 1〜5、下段 6〜10）。
+- 1 本目：`blender/ref/gen2.py` → `s1.npz`。2〜10 本目：`blender/ref/gen3.py` → `s2.npz`〜`s10.npz`。
+  ```bash
+  cd blender/ref && python gen3.py boxes.json specs.json 2,3,4,5,6,7,8,9,10 "$(pwd -W)"
+  ```
+  - `boxes.json`：各剣の正面・側面の切り抜き位置。`specs.json`：剣ごとの、鍔の始まりの行・握りの行・宝石のひし形（中心の行・縦横の半分）・刃の上の金の筋の輪郭・羽や葉など別素材の飾りの色の決まり。
+  - 作ると `sN_seg.png`（部位の色分け）ができるので、参考画像と合っているか必ず見る。
+- `swords.py` の `ref_sword` が npz から作るもの：研いだ刃（細い刃先・面取り・中央の色の筋）、彫りのある鍔と柄頭、カットした宝石、巻いた握り。
+- 10 本とも共通：刃の長さ 1.55 倍、`yaw=-.4`・`lean=-.7`（斜めの向き）、`SZ` 1.78。
+- 剣ごとの特別な点：
+  - 1 本目（水晶の剣）：中央の筋と握りは赤（ユーザーの指定）。刃の根元の肩は立体の板（`roof_plate`）。
+  - 3 本目（宵闇の剣）：刃の形は 8 本目（深淵の剣）と同じ（`blade_npz='s8.npz'`）。付け根は鍔の中まで差し込んである。
+  - 4 本目（紅蓮の剣）：ゲームでは金属の刃を描かず、刃の形をした炎になる（`index.html` の `addFire`）。炎の粒は刃の表面から真上へ燃え上がる。
+- まだ参考画像より形がぼやけているところ（ユーザーには伝えてある）：2 本目の鍔のとげ、6 本目の葉、7 本目の王冠。
+
+## ゲーム画面での確認（変更のたびに）
+
+1. ゲームのフォルダでサーバーを 2 つ動かす（どちらも止めずに置いておく）。
+   ```bash
+   python -m http.server 8765 --bind 127.0.0.1     # ゲーム
+   python tools/cap_server.py                       # 撮った画像を tools/out/ に保存
+   ```
+2. ブラウザ（Claude のブラウザペイン）をスマホの大きさ 430×900 にして、`http://127.0.0.1:8765/index.html?v=適当な文字#zukan` を開く（試作は `&models=test.gltf.json` も付ける）。
+3. 読み込みを 10 秒ほど待ち、ページの中で次を実行すると、図鑑で開いた画像が `tools/out/<id>_<番号>.png` に保存される。
+   ```js
+   const s=document.createElement('script');s.src='/tools/cap.js?'+Date.now();document.head.append(s);
+   await new Promise(r=>s.onload=r);
+   await cap('sword_flame',4,0,1);   // (お宝のid, 何方向から撮るか, 始めの角度, 見た目のレベル)
+   ```
+   1 枚目（番号 0）が、図鑑を開いたときの最初の向き。
+4. 終わったらブラウザの大きさを元（desktop）に戻す。
+5. 画像を見て、参考画像と並べた比較画像を作ってユーザーに送る。
+
+## ゲームのしくみ（index.html）
+
+- お宝の一覧は `const T=[…]`（id・名前・レア度 `rar`・出やすさ `w`・説明）。図鑑の並びは `IDS`。
+- 宝箱：その日の 2,000 歩までは 500 歩ごと、それ以降は 1,000 歩ごとに 1 つ。歩数は毎日 0 時にリセット。
+- お宝のレベル：同じお宝を 3 つで Lv.2、6 つで Lv.3（演出が増える）。
+- 保存は localStorage。ブラウザ版は加速度センサーで歩数を数え、iPhone アプリ版は iPhone の歩数記録から読む。
+- 描画：three.js ＋ 光のにじみ（bloom）。スマホで壊れた値が出ないよう、にじませる前に値を整えるパスが入っている。
