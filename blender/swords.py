@@ -138,6 +138,8 @@ M['sw_steel_blue'] = get_mat('sw_steel_blue', (.45, .6, 1), .6, .12)
 M['sw_gold'] = get_mat('sw_gold', (1, .78, .3), 1, .15)
 M['sw_sapphire'] = get_mat('sw_sapphire', (.05, .2, .8), 0, 0)
 M['sw_hone'] = get_mat('sw_hone', (1, 1, 1), 1, .05)
+M['sw_red_steel'] = get_mat('sw_red_steel', (.6, .04, .05), 1, .1)
+M['sw_grip_red'] = get_mat('sw_grip_red', (.55, .05, .05), 0, .5)
 M['sw_black_steel'] = get_mat('sw_black_steel', (.03, .03, .04), 1, .1)
 M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
@@ -165,6 +167,34 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
         ob = clean(mk(V, F[c], True), recalc=True)
         ob.data.set_sharp_from_angle(angle=math.radians(14))   # 長さ方向はなめらか、面の境目は鋭く
         A.add(ob, m)
+
+def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
+    """輪郭どおりの立体：縁は薄く鋭く、内側へ向かって刃と同じ角度で厚くなる（刃の肩用）。縁の細い帯は研いだ刃先の素材"""
+    P = _np.asarray(P, float); F = _np.asarray(F, int)
+    from collections import Counter
+    ec = Counter(tuple(sorted((f[i], f[(i + 1) % 4]))) for f in F for i in range(4))
+    bedges = [e for e, c in ec.items() if c == 1]
+    bv = _np.unique(_np.array(bedges).ravel())
+    XY = _np.c_[(P[:, 1] - cx) * S, -(P[:, 0] - r0) * S]
+    d = _np.sqrt(((XY[:, None, :] - XY[None, bv, :]) ** 2).sum(-1)).min(1)
+    H = t * (te + (1 - te) * _np.minimum(1, d / D) ** .9)
+    n = len(P)
+    V = [(x, y, h) for (x, y), h in zip(XY, H)] + [(x, y, -h) for (x, y), h in zip(XY, H)]
+    body, edge = [], []
+    for f in F:
+        a, b, c, e = f
+        q1 = (a, e, c, b); q2 = (a + n, b + n, c + n, e + n)
+        (edge if d[f].max() < D * hone else body).extend([q1, q2])
+    # 縁の側面（ごく細い）
+    adj = {}
+    for f in F:
+        for i in range(4):
+            adj.setdefault(tuple(sorted((f[i], f[(i + 1) % 4]))), (f[i], f[(i + 1) % 4]))
+    for e in bedges:
+        u, w = adj[e]; edge.append((u, u + n, w + n, w))
+    for faces, m in ((body, m_body), (edge, m_hone)):
+        if faces:
+            ob = clean(mk(V, faces, True), recalc=True); ob.data.set_sharp_from_angle(angle=math.radians(35)); A.add(ob, m)
 
 def gold_plate(P, F, t, bev, S, cx, r0):
     """平らな輪郭メッシュ（行・列）を厚さ 2t の板に。縁は面取り"""
@@ -219,7 +249,7 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         tip = yb + (tip - yb) * blade_len
     honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'])
     if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
-        A.add(gold_plate(_np.asarray(fl[0]), _np.asarray(fl[1]), blade_t * float(fl[2]) * .6, .9, S, cx, r0), mats['blade'])
+        roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
     V = D['gold_V']; P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
     og = mk(P.tolist(), D['gold_F'].tolist(), True); clean(og, recalc=True)
@@ -244,8 +274,8 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
 
 # ====================== 1. 水晶の剣 ======================
 def sword_crystal():
-    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_glass', 'hone': 'sw_hone', 'blade_blue': 'sw_black_steel', 'gold': 'sw_gold', 'gem': 'sw_sapphire'},
-                     'sw_grip_black', wire='sw_gold', blade_len=1.3, yaw=-.4, lean=-.7)
+    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_glass', 'hone': 'sw_hone', 'blade_blue': 'sw_red_steel', 'gold': 'sw_gold', 'gem': 'sw_sapphire'},
+                     'sw_grip_red', wire='sw_gold', blade_len=1.55, yaw=-.4, lean=-.7)
 
 def line_inlay(A, pts, w, t, z, mat):
     """刃の平地に沿う細い筋（表裏）"""

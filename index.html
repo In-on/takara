@@ -997,6 +997,8 @@ Object.assign(MAT,{
   sw_glass:new THREE.MeshPhysicalMaterial({color:0xe8eef8,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,
     transmission:.18,thickness:.05,ior:1.5,emissive:0x5a6680,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
   sw_hone:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:1,roughness:.02,clearcoat:1,clearcoatRoughness:0,envMapIntensity:3,emissive:0xd8e2ff,emissiveIntensity:.55}),
+  sw_red_steel:new THREE.MeshPhysicalMaterial({color:0xc0121c,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x6a0408,emissiveIntensity:.45}),
+  sw_grip_red:new THREE.MeshPhysicalMaterial({color:0xa8141a,metalness:0,roughness:.45,clearcoat:.4,clearcoatRoughness:.3,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color(0xff6a6a),emissive:0x3a0204,emissiveIntensity:.4}),
   sw_black_steel:new THREE.MeshPhysicalMaterial({color:0x14151a,metalness:.9,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.2}),
   sw_grip_black:new THREE.MeshPhysicalMaterial({color:0x111113,metalness:0,roughness:.5,clearcoat:.35,clearcoatRoughness:.35,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color(0x4a4a52)}),
   sw_steel_blue:new THREE.MeshPhysicalMaterial({color:0x86a4ff,metalness:.7,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x2c4ed8,emissiveIntensity:.45}),
@@ -1203,7 +1205,7 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_ice','sword_shadow','sword_flame','sword_angel','sword_leaf','sword_royal','sword_abyss','sword_light','sword_iron'];
-const WF={sword_crystal:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.65,sword_ice:1.32,sword_shadow:1.32,sword_flame:1.32,sword_angel:1.32,sword_leaf:1.32,sword_royal:1.32,sword_abyss:1.32,sword_light:1.32,sword_iron:1.32,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const WF={sword_crystal:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_ice:1.32,sword_shadow:1.32,sword_flame:1.32,sword_angel:1.32,sword_leaf:1.32,sword_royal:1.32,sword_abyss:1.32,sword_light:1.32,sword_iron:1.32,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1269,7 +1271,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set84','coins.gltf.json?v=set84','gear.gltf.json?v=set84','swords.gltf.json?v=set84'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set85','coins.gltf.json?v=set85','gear.gltf.json?v=set85','swords.gltf.json?v=set85'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
