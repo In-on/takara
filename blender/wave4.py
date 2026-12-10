@@ -111,7 +111,9 @@ def pirate_hat():
             t = k / NE
             # 角のすぐ脇は縁が少し反り上がる
             if (a, b) == (0, 1):
-                pk = Z * (.4 * math.exp(-((t - .5) / .21) ** 2) + .16 * math.exp(-((t - .5) / .42) ** 2))   # 真ん中の大きな山。左右の角へゆるやかに下がる
+                pk = Z * (.58 * math.exp(-((t - .5) / .24) ** 2) + .16 * math.exp(-((t - .5) / .42) ** 2))   # 真ん中の大きな山。左右の角へゆるやかに下がる
+                u_ = (min(t, 1 - t) - .14) / .035
+                pk += Vector((0, .045 * u_ * math.exp(-u_ * u_) * 1.6, 0))                                     # 端の少し手前に前後の小さな波（左右対称）
             else:
                 pk = Vector()
             R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
@@ -136,18 +138,18 @@ def pirate_hat():
     def NO(i, s): return N(i, s) * SG
     def TS(i, s): return (S(i, min(s + .02, 1)) - S(i, max(s - .02, 0))).normalized()
     # --- 金の縁飾り ---
-    band = [[S(i, s) + NO(i, s) * .019 for s in (.9, .93, .965, 1.0)] for i in range(NR)]
+    band = [[S(i, s) + NO(i, s) * .019 for s in (.95, .965, .983, 1.0)] for i in range(NR)]
     A.add(solidify(grid_uv(band, cu=True), .008, 0, False), 'gold_satin')
-    band_in = [[S(i, s) - NO(i, s) * .019 for s in (1.0, .965, .93)] for i in range(NR)]
+    band_in = [[S(i, s) - NO(i, s) * .019 for s in (1.0, .983, .965)] for i in range(NR)]
     A.add(solidify(grid_uv(band_in, cu=True), .008, 0, False), 'gold_satin')
-    A.add(tube([S(i, 1) + TS(i, 1) * .006 for i in range(NR)], .022, cyclic=True, bres=3), 'gold')
+    A.add(tube([S(i, 1) + TS(i, 1) * .004 for i in range(NR)], .015, cyclic=True, bres=3), 'gold')
     # ねじり紐（2本のらせん）
     for ph0 in (0, math.pi):
         pts = []
         for i in range(NR):
-            ph = ph0 + TAU * i / 5; c = S(i, .88) + NO(i, .88) * .024
-            pts.append(c + NO(i, .88) * .008 * math.cos(ph) + TS(i, .88) * .009 * math.sin(ph))
-        A.add(tube(pts, .0075, cyclic=True, bres=1), 'gold')
+            ph = ph0 + TAU * i / 5; c = S(i, .935) + NO(i, .935) * .022
+            pts.append(c + NO(i, .935) * .006 * math.cos(ph) + TS(i, .935) * .007 * math.sin(ph))
+        A.add(tube(pts, .0058, cyclic=True, bres=1), 'gold')
     # つばの裏（平らな部分の下面）は赤い裏地
     lin = [[S(i, s) + NO(i, s) * .019 for s in [k / 10 * .32 for k in range(11)]] for i in range(NR)]
     A.add(grid_uv(lin, cu=True), 'velvet')
@@ -158,30 +160,32 @@ def pirate_hat():
     # つばの縫い目もいったん外した（山の付け根の縫い目だけ残す）
     seam = [Vector((math.cos(TAU * i / 150), math.sin(TAU * i / 150), 0)) * (CR * 1.004) + Z * .12 for i in range(150)]
     A.add(merge([tube([seam[i], seam[i] + (seam[(i + 1) % 150] - seam[i]) * .55], .005, bres=1) for i in range(150)]), 'rope')
-    # --- 正面のドクロ（ふくらんだ頭骨とあご、くぼんだ目と鼻、歯） ---
-    i0, s0 = NE // 2, .71
+    # --- 正面のドクロ：縦長の丸い頭骨、ほお骨、細いあごと歯、大きく暗い目のくぼみ。後ろで細い骨が交差する ---
+    i0, s0 = NE // 2, .64
     print('SKULL AT', S(i0, s0), NO(i0, s0))
-    Ms = frame(S(i0, s0) + NO(i0, s0) * .012, NO(i0, s0), TS(i0, s0)) @ Matrix.Scale(1.3, 4)
-    sk = ell((0, .035, 0), .135, .128, .085)
-    sk = boolop(sk, ell((0, -.075, -.004), .088, .062, .066), 'UNION')
-    for x in (-.052, .052):
-        sk = boolop(sk, ell((x, .002, .08), .04, .044, .05, 24, 14))
-    sk = boolop(sk, plate([(0, -.022), (.022, -.066), (-.022, -.066)], .2, 0, Matrix.Translation((0, 0, -.02))))
-    for x in (-.048, -.024, 0, .024, .048):
-        sk = boolop(sk, plate(rrect(.0035, .024, .0015, 2), .2, 0, Matrix.Translation((x, -.112, -.02))))
-    sk = boolop(sk, plate(rrect(.07, .003, .0015, 2), .2, 0, Matrix.Translation((0, -.1, -.02))))
+    Ms = frame(S(i0, s0) + NO(i0, s0) * .012, NO(i0, s0), TS(i0, s0)) @ Matrix.Scale(1.25, 4)
+    sk = ell((0, .045, 0), .112, .125, .078)                                   # 頭骨（縦長）
+    sk = boolop(sk, ell((0, -.045, .004), .092, .06, .066), 'UNION')          # ほお骨・上あご
+    sk = boolop(sk, ell((0, -.112, -.004), .062, .036, .052), 'UNION')        # 下あご
+    for x in (-.045, .045):
+        sk = boolop(sk, ell((x, .002, .07), .041, .047, .048, 24, 14))       # 目のくぼみ
+    sk = boolop(sk, plate([(0, -.048), (.017, -.082), (-.017, -.082)], .2, 0, Matrix.Translation((0, 0, -.02))))   # 鼻
+    for x in (-.036, -.018, 0, .018, .036):
+        sk = boolop(sk, plate(rrect(.003, .02, .0012, 2), .2, 0, Matrix.Translation((x, -.112, -.02))))       # 歯のすき間
+    sk = boolop(sk, plate(rrect(.056, .0028, .0012, 2), .2, 0, Matrix.Translation((0, -.098, -.02))))        # 上下の歯の境
     sk.data.transform(Ms); A.add(sk, 'bone')
-    dk = ell((-.052, .002, .03), .036, .04, .03, 16, 10); dk2 = ell((.052, .002, .03), .036, .04, .03, 16, 10); dk3 = ell((0, -.05, .03), .02, .02, .025, 12, 8)
-    for o in (dk, dk2, dk3): o.data.transform(Ms)
-    A.add(merge([dk, dk2, dk3]), 'iron')
-    # 交差した骨（両端は2つ玉の骨頭）
+    dk = [ell((x, .002, .026), .039, .045, .03, 16, 10) for x in (-.045, .045)] + [ell((0, -.068, .03), .016, .02, .03, 12, 8)]
+    for o in dk: o.data.transform(Ms)
+    A.add(merge(dk), 'hat_leather')                                            # 目と鼻の奥は暗く
+    # 交差した骨：ドクロのあごの後ろで交差。細い軸と、両端は2つ玉の骨頭
     for sg in (1, -1):
-        a = math.radians(36) * sg; dv = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-dv.y, dv.x, 0)); c0 = Vector((0, -.05, -.005))
-        e1 = c0 + dv * .25; e2 = c0 - dv * .25
-        bn = tube([e1.lerp(e2, t) for t in (0, .5, 1)], .027, radii=[1, .8, 1], bres=3); bn.data.transform(Ms); A.add(bn, 'bone')
+        a = math.radians(32) * sg; dv = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-dv.y, dv.x, 0)); c0 = Vector((0, -.12, .0))
+        e1 = c0 + dv * .26 + Vector((0, 0, .035)); e2 = c0 - dv * .26 + Vector((0, 0, .035))      # 端は面から浮かせて見えるように
+        mid_ = [c0 + dv * .26 * (1 - 2 * t) + Vector((0, 0, .035 * (1 - 2 * t) ** 2)) for t in (0, .15, .5, .85, 1)]
+        bn = tube(mid_, .02, radii=[1.25, .95, .8, .95, 1.25], bres=3); bn.data.transform(Ms); A.add(bn, 'bone')
         for e in (e1, e2):
-            out = e + (e - c0).normalized() * .014
-            kb = beads([out + side * ss * .027 for ss in (1, -1)], .035, 14, 10); kb.data.transform(Ms); A.add(kb, 'bone')
+            out = e + (e - c0).normalized() * .012
+            kb = beads([out + side * ss * .022 for ss in (1, -1)], .028, 14, 10); kb.data.transform(Ms); A.add(kb, 'bone')
     # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
     import random
     def plume(ctrl, W, seed=0):

@@ -853,7 +853,7 @@ const tagTex=canvasTex(256,384,(g,w,h)=>{agedPaper(g,w,h,41,.25);g.strokeStyle='
 for(const t of [corkTex,tagTex,shellTex,nacreTex,ingotTex,vaseTex,leatherTex,featherTex,mapTex,mapBackTex])t.flipY=false;
 Object.assign(MAT,{
   hat_leather:new THREE.MeshPhysicalMaterial({map:leatherTex,bumpMap:leatherTex,bumpScale:3.2,roughness:.72,clearcoat:.12,clearcoatRoughness:.6,sheen:.3,sheenColor:new THREE.Color(0x504038),side:THREE.DoubleSide}),
-  bone:new THREE.MeshPhysicalMaterial({color:0xeee6d2,roughness:.42,clearcoat:.35,clearcoatRoughness:.3,sheen:.2,sheenColor:new THREE.Color(0xfff6e0)}),
+  bone:new THREE.MeshPhysicalMaterial({color:0xe2d8c4,roughness:.5,clearcoat:.35,clearcoatRoughness:.3,sheen:.2,sheenColor:new THREE.Color(0xfff6e0)}),
   feather:new THREE.MeshPhysicalMaterial({map:featherTex,bumpMap:featherTex,bumpScale:3,roughness:.55,sheen:1,sheenRoughness:.35,sheenColor:new THREE.Color(0xff5060),side:THREE.DoubleSide}),
   porcelain:new THREE.MeshPhysicalMaterial({map:vaseTex,color:0xffffff,roughness:.12,clearcoat:1,clearcoatRoughness:.04,side:THREE.DoubleSide}),
   parchment:new THREE.MeshStandardMaterial({map:mapTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xffffff,roughness:.88}),
@@ -1222,7 +1222,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set58','coins.gltf.json?v=set58','gear.gltf.json?v=set58'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set62','coins.gltf.json?v=set62','gear.gltf.json?v=set62'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
