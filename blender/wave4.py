@@ -203,6 +203,10 @@ def pirate_hat():
                     if (Vector((q.x - max(-.022, min(.022, q.x)), q.y, q.z))).length < .028: lo = m_
                     else: hi = m_
                 v.co = d_ * lo
+            od = -1 if e is e1 else 1                                # 骨の外側（先端）の向き
+            for v in kb.data.vertices:
+                yo = v.co.y * od
+                if yo > 0: v.co.y -= od * .016 * math.exp(-(v.co.x / .016) ** 2) * (yo / .028) ** 1.5   # 先端の真ん中だけくぼませる
             kb.data.transform(Matrix.Translation(out) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, 'Z'))
             flat_back(kb); kb.data.transform(Ms); A.add(kb, 'bone')
     # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
