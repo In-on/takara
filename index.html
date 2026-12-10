@@ -262,7 +262,6 @@ const T=[
  {id:'coin_compass',name:'羅針の銀貨',rar:2,w:20,desc:'八方位の羅針を刻んだ銀貨。持ち主を次のお宝の在りかへ導くという。'},
  {id:'coin_swords',name:'双剣の金貨',rar:2,w:20,desc:'交差した二本の剣と月桂樹を刻んだ金貨。勇者の誓いの証として贈られた。'},
  {id:'coin_paw',name:'肉球の銀貨',rar:1,w:30,desc:'まるい肉球を刻んだ銀貨。旅の途中で出会った猫が、そっと置いていったという。'},
- {id:'shield_star',name:'星の騎士の盾',rar:3,w:12,desc:'青い盾に金の星をいただく騎士の盾。どんな夜道でも、持ち主を導く星が光るという。'},
  {id:'heart_pendant',name:'紅いハートのペンダント',rar:2,w:22,desc:'炎のような金の縁にハートの紅玉。大切な人を想う心を映すといわれる。'},
  {id:'sword_crystal',name:'水晶の剣',rar:3,w:10,desc:'白銀に輝く刃に、蒼玉をはめた金の鍔。振るうたびに澄んだ音が鳴る。'},
  {id:'sword_shadow',name:'宵闇の剣',rar:3,w:10,desc:'夜色の刃に紫の光が走る。鎌のように反った鍔が闇を払う。'},
@@ -278,7 +277,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col
 if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.crystal_sword;S.lv.sword_crystal=Math.max(S.lv.sword_crystal||1,S.lv.crystal_sword||1);
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
   delete S.col.crystal_sword;delete S.lv.crystal_sword;delete S.show.crystal_sword}
-/* 図鑑から外したお宝（剣 8 本）を選んだままなら、王冠に戻す。集めた数は保存に残す */
+/* 図鑑から外したお宝（剣 8 本・盾）を選んだままなら、王冠に戻す。集めた数は保存に残す */
 if(S.sel&&!T.some(t=>t.id===S.sel))S.sel='crown';
 /* ブラウザ版（確認用）は全部 Lv.3 で持っている状態にする。アプリ版は最初から集める */
 const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(!NATIVE)for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
@@ -500,7 +499,7 @@ const PA=Math.atan2(7.4,1.1),PMIN=PA-.35,PMAX=PA+.3;let viewing=false,idleT=0;
 canvas.style.touchAction='pan-y';
 Object.assign(controls,{enabled:true,enableDamping:true,enableZoom:false,enablePan:false,autoRotate:true,autoRotateSpeed:1.6,minPolarAngle:PMIN,maxPolarAngle:PMAX,zoomSpeed:.8});
 controls.addEventListener('start',()=>{controls.autoRotate=false;clearTimeout(idleT)});
-controls.addEventListener('end',()=>{clearTimeout(idleT);if(!viewing)idleT=setTimeout(()=>{if(!anim)controls.autoRotate=true},4000)});
+controls.addEventListener('end',()=>{clearTimeout(idleT);if(!viewing)idleT=setTimeout(()=>{if(!anim&&current)controls.autoRotate=true},4000)});
 
 /* ---- 背景・ライト ---- */
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
@@ -1004,7 +1003,8 @@ Object.assign(MAT,{
   sw_bl_abyss:new THREE.MeshPhysicalMaterial({color:0xbcb8c8,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x403a50,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
   sw_bl_iron:new THREE.MeshPhysicalMaterial({color:0xdcdce2,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,transmission:.18,thickness:.05,ior:1.5,emissive:0x4a4a52,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
   sw_core_ice:new THREE.MeshPhysicalMaterial({color:0x2a7cff,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x0a3aa0,emissiveIntensity:0.45}),
-  sw_core_shadow:new THREE.MeshPhysicalMaterial({color:0x3a2458,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x7a28d8,emissiveIntensity:0.7}),
+  /* 宵闇の剣の刃の紫：濃い紫のまま、中が透けるガラス */
+  sw_core_shadow:new THREE.MeshPhysicalMaterial({color:0x8a3cf0,metalness:0,roughness:.03,transmission:.75,thickness:.15,ior:1.5,attenuationColor:new THREE.Color(0x6a1ee0),attenuationDistance:.3,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,envMapIntensity:2.2,emissive:0x7a28d8,emissiveIntensity:.5}),
   sw_core_flame:new THREE.MeshPhysicalMaterial({color:0xd81818,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x7a0404,emissiveIntensity:0.45}),
   sw_core_blue:new THREE.MeshPhysicalMaterial({color:0x1f5ae8,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x0a2a90,emissiveIntensity:0.45}),
   sw_core_leaf:new THREE.MeshPhysicalMaterial({color:0x3aa018,metalness:.75,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x145a04,emissiveIntensity:0.45}),
@@ -1218,7 +1218,7 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
 const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame)}
 /* 紅蓮の剣：刃から本物の炎が立ちのぼる。炎の粒は刃の表面と刃先から生まれ、剣を回しても常に真上へ燃え上がる */
@@ -1274,7 +1274,8 @@ function addFire(grp){
       const f=.75+.25*Math.sin(t*13.)*Math.sin(t*7.3+1.)+.1*Math.sin(t*31.);
       bladeFire.uniforms.uTime.value=bladeFireEdge.uniforms.uTime.value=t;
       grp.getWorldPosition(v);light.position.set(v.x,v.y+.6,v.z+.8);light.intensity=7*f}}}
-const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
+/* 歩数計画面の宝箱：回さず、少し左を向けて、上下にゆっくり揺らすだけ */
+const CY=-.67,CYAW=-.35,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
 /* ---- 描画 ---- */
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
@@ -1286,12 +1287,12 @@ const ro=new ResizeObserver(resize);ro.observe(stageEl);ro.observe(vstage);resiz
 
 let current=null,anim=null;
 function show(id){anim=null;current=items[id]?id:null;for(const k in items){items[k].visible=k===current;items[k].scale.setScalar(1);items[k].position.set(0,0,0)}
-  chest.visible=!current;chest.position.set(0,CY,0);chest.rotation.set(0,0,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
-  floor.visible=true;bloom.strength=.2;controls.autoRotate=true}
+  chest.visible=!current;chest.position.set(0,CY,0);chest.rotation.set(0,CYAW,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
+  floor.visible=true;bloom.strength=.2;controls.autoRotate=!!current;if(!current&&!viewing)resetCam()}
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3), seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
 function openChest(id,cb){show(null);for(const k in items)items[k].visible=false;
   resetCam();controls.autoRotate=false;
-  chest.rotation.y=0;anim={id,cb,t0:performance.now()}}
+  chest.rotation.y=CYAW;anim={id,cb,t0:performance.now()}}
 function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,it=items[anim.id];
   chest.position.y=CY+3*(1-ease(seg(t,0,.55)));
   chest.rotation.z=t>.6&&t<1.4?Math.sin(t*42)*.05*Math.sin(seg(t,.6,1.4)*Math.PI):0;
@@ -1338,7 +1339,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set100','coins.gltf.json?v=set100','gear.gltf.json?v=set100','swords.gltf.json?v=set100'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set101','coins.gltf.json?v=set101','gear.gltf.json?v=set101','swords.gltf.json?v=set101'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
