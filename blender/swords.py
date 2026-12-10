@@ -145,7 +145,7 @@ M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
-def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, plain=0):
+def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7):
     """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
     rings = []
     for y, w, t in prof:
@@ -158,18 +158,17 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
     V = [v for r in rings for v in r]; F = {0: [], 1: [], 2: []}
     for k in range(len(rings) - 1):
         for i in range(n):
-            a, b = k * n + i, k * n + (i + 1) % n; c = cls.get(i, 2)
-            F[1 if (c == 2 and k < plain) else c].append((a, b, b + n, a + n))   # 付け根の延長部分は中央も鋼（赤い筋の長さは元のまま）
+            a, b = k * n + i, k * n + (i + 1) % n; F[cls.get(i, 2)].append((a, b, b + n, a + n))
     ti = len(V); V.append((0, tip, 0)); last = (len(rings) - 1) * n
     for i in range(n):
         F[cls.get(i, 2)].append((last + i, last + (i + 1) % n, ti))
-    F[1 if plain else 2].append(tuple(range(n - 1, -1, -1)))
+    F[2].append(tuple(range(n - 1, -1, -1)))
     for c, m in ((0, m_hone), (1, m_bevel), (2, m_core)):
         ob = clean(mk(V, F[c], True), recalc=True)
         ob.data.set_sharp_from_angle(angle=math.radians(14))   # 長さ方向はなめらか、面の境目は鋭く
         A.add(ob, m)
 
-def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, h=.9, ht=.14, be=.45, bt=.7):
+def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
     """輪郭どおりの立体：縁は薄く鋭く、内側へ向かって刃と同じ角度で厚くなる（刃の肩用）。縁の細い帯は研いだ刃先の素材"""
     P = _np.asarray(P, float); F = _np.asarray(F, int)
     from collections import Counter
@@ -178,15 +177,14 @@ def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, h=.9, ht=.14, be=.45, b
     bv = _np.unique(_np.array(bedges).ravel())
     XY = _np.c_[(P[:, 1] - cx) * S, -(P[:, 0] - r0) * S]
     d = _np.sqrt(((XY[:, None, :] - XY[None, bv, :]) ** 2).sum(-1)).min(1)
-    w = D                                                  # D：つながる所の刃の半幅。刃の断面と同じ高さの折れ線
-    H = t * _np.interp(d, [0, w * (1 - h), w * (1 - be), w], [0.02, ht, bt, 1.0])
+    H = t * (te + (1 - te) * _np.minimum(1, d / D) ** .9)
     n = len(P)
     V = [(x, y, h) for (x, y), h in zip(XY, H)] + [(x, y, -h) for (x, y), h in zip(XY, H)]
     body, edge = [], []
     for f in F:
         a, b, c, e = f
         q1 = (a, e, c, b); q2 = (a + n, b + n, c + n, e + n)
-        (edge if d[f].max() < D * (1 - h) * 1.05 else body).extend([q1, q2])
+        (edge if d[f].max() < D * hone else body).extend([q1, q2])
     # 縁の側面（ごく細い）
     adj = {}
     for f in F:
@@ -249,13 +247,9 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
-    if len(fl):                                            # 刃を付け根の下まで同じ幅で伸ばす（赤い筋が途切れない）
-        fl_w, fl_t = prof[0][1], prof[0][2]
-        ybot = -(float(_np.asarray(fl[0])[:, 0].max()) - r0) * S
-        prof = [(ybot, fl_w, fl_t)] + prof
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], plain=1 if len(fl) else 0)
-    if len(fl):                                            # 刃の肩：刃と同じ断面の折れ線で、輪郭どおりに
-        roof_plate(A, fl[0], fl[1], fl_t, fl_w, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'])
+    if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
+        roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
     V = D['gold_V']; P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
     og = mk(P.tolist(), D['gold_F'].tolist(), True); clean(og, recalc=True)
