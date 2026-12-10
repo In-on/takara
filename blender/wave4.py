@@ -113,8 +113,8 @@ def pirate_hat():
             if (a, b) == (0, 1):
                 hill = lambda x: .5 * math.exp(-(abs(x - .5) / .22) ** 3)          # 頂上はなだらか、外へ行くほど急に下がる
                 pk = Z * (hill(t) - hill(0.0))                       # 丸くゆるやかな大きな山（角では0）   # 真ん中の大きな山。左右の角へゆるやかに下がる
-                u_ = (min(t, 1 - t) - .14) / .035
-                pk += Vector((0, .045 * u_ * math.exp(-u_ * u_) * 1.6, 0))                                     # 端の少し手前に前後の小さな波（左右対称）
+                u_ = (min(t, 1 - t) - .15) / .06
+                pk += Vector((0, .075 * u_ * math.exp(-u_ * u_) * 1.6, .07 * u_ * math.exp(-u_ * u_) * 1.6))                                     # 端の少し手前に前後の小さな波（左右対称）
             else:
                 pk = Vector()
             R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
@@ -162,7 +162,7 @@ def pirate_hat():
     seam = [Vector((math.cos(TAU * i / 150), math.sin(TAU * i / 150), 0)) * (CR * 1.004) + Z * .12 for i in range(150)]
     A.add(merge([tube([seam[i], seam[i] + (seam[(i + 1) % 150] - seam[i]) * .55], .005, bres=1) for i in range(150)]), 'rope')
     # --- 正面のドクロ：縦長の丸い頭骨、ほお骨、細いあごと歯、大きく暗い目のくぼみ。後ろで細い骨が交差する ---
-    i0, s0 = NE // 2, .64
+    i0, s0 = NE // 2, .8
     print('SKULL AT', S(i0, s0), NO(i0, s0))
     Ms = frame(S(i0, s0) + NO(i0, s0) * .012, NO(i0, s0), TS(i0, s0)) @ Matrix.Scale(1.25, 4)
     sk = ell((0, .045, 0), .112, .125, .078)                                   # 頭骨（縦長）
