@@ -145,7 +145,7 @@ M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
-def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7):
+def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, plain=0):
     """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
     rings = []
     for y, w, t in prof:
@@ -158,11 +158,12 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
     V = [v for r in rings for v in r]; F = {0: [], 1: [], 2: []}
     for k in range(len(rings) - 1):
         for i in range(n):
-            a, b = k * n + i, k * n + (i + 1) % n; F[cls.get(i, 2)].append((a, b, b + n, a + n))
+            a, b = k * n + i, k * n + (i + 1) % n; c = cls.get(i, 2)
+            F[1 if (c == 2 and k < plain) else c].append((a, b, b + n, a + n))   # 付け根の延長部分は中央も鋼（赤い筋の長さは元のまま）
     ti = len(V); V.append((0, tip, 0)); last = (len(rings) - 1) * n
     for i in range(n):
         F[cls.get(i, 2)].append((last + i, last + (i + 1) % n, ti))
-    F[2].append(tuple(range(n - 1, -1, -1)))
+    F[1 if plain else 2].append(tuple(range(n - 1, -1, -1)))
     for c, m in ((0, m_hone), (1, m_bevel), (2, m_core)):
         ob = clean(mk(V, F[c], True), recalc=True)
         ob.data.set_sharp_from_angle(angle=math.radians(14))   # 長さ方向はなめらか、面の境目は鋭く
@@ -252,7 +253,7 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         fl_w, fl_t = prof[0][1], prof[0][2]
         ybot = -(float(_np.asarray(fl[0])[:, 0].max()) - r0) * S
         prof = [(ybot, fl_w, fl_t)] + prof
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'])
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], plain=1 if len(fl) else 0)
     if len(fl):                                            # 刃の肩：刃と同じ断面の折れ線で、輪郭どおりに
         roof_plate(A, fl[0], fl[1], fl_t, fl_w, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
