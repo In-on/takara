@@ -128,6 +128,9 @@ def pirate_hat():
         u = 1 - s
         p = b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
         g = s ** 1.3                                           # 付け根は動かさず、外ほど大きくうねる
+        if ii < NE:                                            # 正面の板は前へふくらませる（横から見て平たくならないように）
+            tf = ii / NE; wf = math.exp(-((tf - .5) / .24) ** 2)
+            p = p + Vector((0, -1, 0)) * wf * (.13 * math.sin(math.pi * s) ** 1.2 + .05 * s)
         return p + Vector((math.tanh(p.x / .06) * lumpy(p * 1.0, .06) * .8, lumpy(p * 1.1 + Vector((0, 1, 0)), .06) * .8, lumpy(p + Vector((0, 2, 1)), .1) * 1.4)) * g   # 左右の向きは鏡写し
     NS = 24
     P = [[S(i, j / (NS - 1)) for j in range(NS)] for i in range(NR)]
