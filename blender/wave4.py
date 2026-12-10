@@ -195,7 +195,14 @@ def pirate_hat():
         bn = flat_back(tube(mid_, .02, radii=[1.25, .95, .8, .95, 1.25], bres=3)); bn.data.transform(Ms); A.add(bn, 'bone')
         for e in (e1, e2):
             out = e + (e - c0).normalized() * .012
-            kb = ell((0, 0, 0), .052, .03, .028, 28, 14)             # 骨頭は1つのなめらかな形（くびれ・継ぎ目なし）
+            kb = ell((0, 0, 0), .05, .028, .028, 32, 16)             # 骨頭：前と同じ2つ玉の大きさで、間のくぼみを埋めた1つの形（継ぎ目なし）
+            for v in kb.data.vertices:
+                d_ = v.co.normalized(); lo, hi = 0.0, .08
+                for _ in range(30):
+                    m_ = (lo + hi) / 2; q = d_ * m_
+                    if (Vector((q.x - max(-.022, min(.022, q.x)), q.y, q.z))).length < .028: lo = m_
+                    else: hi = m_
+                v.co = d_ * lo
             kb.data.transform(Matrix.Translation(out) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, 'Z'))
             flat_back(kb); kb.data.transform(Ms); A.add(kb, 'bone')
     # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
