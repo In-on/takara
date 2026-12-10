@@ -1173,7 +1173,7 @@ def coins():
             coin('coin_compass', 'gold', em_compass, 4), coin('coin_sun', 'bronze', em_sun, 5), coin('coin_dragon', 'bronze', em_dragon, 6)]
 
 def wave3():
-    return [key_item('key_gold', 'gold', bow_quatrefoil('sapphire')), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
+    return [key_item('key_gold', 'gold', bow_quatrefoil('sapphire', True)), key_item('key_silver', 'silver', bow_quatrefoil('ruby', True)),
             key_item('key_helm', 'gold', bow_helm), key_item('key_rhombus', 'silver', bow_rhombus)]
 
 # 第4弾（海賊帽子・青花の壺・宝の地図・銀の延べ棒・巻貝・ポーション）は wave4.py に分けて書く

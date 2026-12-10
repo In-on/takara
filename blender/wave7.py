@@ -348,18 +348,37 @@ def heart_pendant():
     fo = offset(ho, .03)
     A.add(sweep(fo, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
     gold_back(A, offset(ho, .045), -.04)
-    # 炎のようなとげ：上の山から外へ反り、横にも小さく
-    for ang, L, lift in ((150, .15, .5), (128, .18, .6), (105, .12, .5), (75, .12, .5), (52, .18, .6), (30, .15, .5),
-                         (180, .12, .3), (0, .12, .3), (207, .1, .2), (-27, .1, .2), (-90, .13, 0)):
+    # まわりの飾り：とげの代わりに、外へ向いた丸い唐草（左右対の渦巻き）と金の玉。先はどれも丸い
+    def scroll(p, d, s=1.0):
+        d = d.normalized(); pp = Vector((-d.y, d.x))
+        b = V2(p) + d * .03 * s
+        for sg in (1, -1):
+            c = b + d * .035 * s + pp * sg * .032 * s
+            a0 = math.atan2((b - c).y, (b - c).x)
+            sp = [(c.x + .034 * s * (1 - .55 * t) * math.cos(a0 - sg * t * 1.5 * TAU), c.y + .034 * s * (1 - .55 * t) * math.sin(a0 - sg * t * 1.5 * TAU), 0)
+                  for t in [i / 30 for i in range(31)]]
+            A.add(tube(sp, .012 * s, radii=[1 - .45 * i / 30 for i in range(31)], bres=2), 'gold')
+            A.add(beads([sp[-1]], .014 * s, 10, 7), 'gold')
+        A.add(beads([(b + d * .085 * s).to_3d()], .024 * s, 14, 10), 'gold')
+        A.add(beads([(b - d * .004).to_3d()], .02 * s, 12, 8), 'gold')
+    for ang, s in ((152, 1.0), (28, 1.0), (185, .9), (-5, .9), (222, .85), (-42, .85)):
         a = math.radians(ang); d = Vector((math.cos(a), math.sin(a)))
-        best = max(fo, key=lambda p: V2(p).dot(d))
-        A.add(spike((best[0] - d.x * .02, best[1] - d.y * .02, 0), (d.x, d.y + lift, 0), L, .085, .06), 'gold')
-    # 上の小さな冠（3本のとげ）と金具
-    A.add(rhomb((0, .13, .01), .055, .06, .045), 'gold')
-    for sx, L in ((-1, .07), (0, .1), (1, .07)):
-        A.add(spike((sx * .035, .15, .0), (sx * .45, 1, 0), L, .04, .035), 'gold')
-    bail(A, .3)
-    necklace_loop(A, .34)
+        scroll(max(fo, key=lambda p: V2(p).dot(d)), d, s)
+    low = min(fo, key=lambda p: p[1])
+    A.add(beads([(low[0], low[1] - .03, 0)], .03, 14, 10), 'gold')
+    A.add(beads([(low[0], low[1] - .075, 0)], .02, 12, 8), 'gold')
+    # 上の王冠：帯の上に5つの山（中央がいちばん高い）、山の先に金の玉、帯に小さな紅玉。鎖の金具は中央の玉につながる
+    cr = [(-.105, .07), (.105, .07), (.115, .14), (.13, .23), (.085, .17), (.05, .25), (.025, .18), (0, .29), (-.025, .18), (-.05, .25), (-.085, .17), (-.13, .23), (-.115, .14)]
+    A.add(plate(cr, .05, .012, Matrix.Translation((0, 0, -.025))), 'gold')
+    A.add(tube([(-.11, .1, .03), (0, .108, .036), (.11, .1, .03)], .011, bres=1), 'gold')
+    A.add(tube([(-.11, .1, -.03), (0, .108, -.036), (.11, .1, -.03)], .011, bres=1), 'gold')
+    A.add(beads([(x, y + .012, 0) for x, y in ((-.13, .23), (-.05, .25), (.05, .25), (.13, .23))], .02, 12, 8), 'gold')
+    A.add(beads([(0, .31, 0)], .026, 14, 10), 'gold')
+    for s in (1, -1):
+        A.add(rhomb((0, .125, s * .034), .026, .03, .022 if s > 0 else .004, .004 if s > 0 else .022), 'ruby_big')
+        A.add(beads([(x, .125, s * .03) for x in (-.07, .07)], .013, 10, 7), 'gold')
+    bail(A, .385)
+    necklace_loop(A, .425)
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== 紅玉の指輪 ======================

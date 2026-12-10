@@ -77,9 +77,21 @@ def pirate_hat():
     縁は金の玉縁・ねじり紐・金の帯と鋲。正面に立体のドクロと交差した骨、後ろへ大きく広がる赤い羽根"""
     A = Acc('pirate_hat'); CR = .5
     # --- 山（クラウン）：正面の板の後ろから頭がのぞく。上面は前後にくぼむ ---
+    import random as _r
+    hr = _r.Random(31)
+    WV = [(Vector((hr.uniform(-1, 1), hr.uniform(-1, 1), hr.uniform(-1, 1))).normalized() * hr.uniform(2.2, 5.5), hr.uniform(0, 6), hr.uniform(.5, 1)) for _ in range(9)]
+    DN = [(Vector((hr.uniform(-1.3, 1.3), hr.uniform(-.8, 1.0), hr.uniform(.3, .9))), hr.uniform(.12, .26), hr.uniform(.012, .03)) for _ in range(10)]
+    def lumpy(p, amp):
+        """使い込んだ革のうねりと押されたへこみ（なめらかな3次元のゆらぎ）"""
+        w = sum(a * math.sin(k.dot(p) + ph) for k, ph, a in WV) / 4.5
+        d = sum(dep * math.exp(-((p - c).length / rr) ** 2) for c, rr, dep in DN)
+        return amp * w - d
     def cmod(th, j, r, z):
         k = 1 + .02 * math.sin(3 * th + z * 5) + .01 * math.sin(11 * th + 1.3) * min(1, z / .2)
-        return r * k * (1 + .06 * math.sin(th) ** 2), z - .07 * math.cos(th) ** 2 * max(0.0, (z - .6) / .3)
+        k += .035 * math.sin(2 * th + 1.1) * math.sin(z * 4.5) + .02 * math.sin(5 * th + 2.3 + z * 3) * min(1, z / .3)
+        k -= .05 * math.exp(-((th - 2.2) / .35) ** 2) * math.exp(-((z - .55) / .18) ** 2)      # 横の大きなへこみ
+        dz = -.07 * math.cos(th) ** 2 * max(0.0, (z - .6) / .3) - .05 * max(0.0, (z - .7) / .26) * (.6 + .4 * math.sin(3 * th + .8))
+        return r * k * (1 + .06 * math.sin(th) ** 2), z + dz
     crown = [(CR + .005, -.06), (CR + .01, .12), (CR * .99, .34), (CR * .955, .54), (CR * .88, .7), (CR * .74, .83), (CR * .52, .91), (CR * .26, .95), (.0005, .96)]
     A.add(solidify(lathe_uv(crown, 128, cmod), .02), 'hat_leather')
     A.add(lathe([(.0005, -.045), (CR * .985, -.045), (CR * .99, .03)], 96), 'velvet')
@@ -100,7 +112,9 @@ def pirate_hat():
         b = Vector((CR * math.cos(th), CR * math.sin(th), 0)); rp = Vector((r.x, r.y, 0))
         k1 = b + (rp - b) * .4; k2 = rp + Z * (r.z * .5)
         u = 1 - s
-        return b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
+        p = b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
+        g = s ** 1.3                                           # 付け根は動かさず、外ほど大きくうねる
+        return p + Vector((lumpy(p * 1.0, .045) * .7, lumpy(p * 1.1 + Vector((3, 1, 0)), .045) * .7, lumpy(p + Vector((7, 2, 1)), .075) * 1.2)) * g
     NS = 24
     P = [[S(i, j / (NS - 1)) for j in range(NS)] for i in range(NR)]
     A.add(solidify(grid_uv(P, cu=True, uscale=7, vscale=1), .032, 0, False), 'hat_leather')
@@ -245,13 +259,15 @@ def treasure_map():
         h += .006 * math.sin(31 * x + 2 * y) * math.sin(23 * y - x)
         return h
     # 縁のすり切れ：奥・手前の縁が不規則に欠ける
-    ef = [(rnd.uniform(5, 40), rnd.uniform(0, 6), rnd.uniform(.004, .02)) for _ in range(10)]
-    notch = [(rnd.uniform(0, 4.5), rnd.choice((-1, 1)), rnd.uniform(.012, .035), rnd.uniform(.015, .04)) for _ in range(22)]
+    ef = [(rnd.uniform(5, 40), rnd.uniform(0, 6), rnd.uniform(.006, .028)) for _ in range(12)]
+    notch = [(rnd.uniform(0, 4.5), rnd.choice((-1, 1)), rnd.uniform(.015, .05), rnd.uniform(.012, .04)) for _ in range(34)]
+    # 大きく破れた所（深く、細かいギザギザつき）
+    notch += [(l0, sd, dep, wd) for l0, sd, dep, wd in ((1.3, 1, .13, .07), (2.9, -1, .1, .05), (3.6, 1, .08, .04), (.9, -1, .07, .035))]
     def edge(l, side):
         e = HD - sum(a * (1 + math.sin(f * l + p + side * 1.7)) for f, p, a in ef) * .5
         for l0, sd, dep, wd in notch:   # すり切れて欠けた切り込み
             if sd == side: e -= dep * math.exp(-((l - l0) / wd) ** 2)
-        return e - .004 * abs(math.sin(57 * l + side)) 
+        return e - .006 * abs(math.sin(57 * l + side)) - .004 * abs(math.sin(131 * l + 2 * side))
     def nrm_at(i):
         a = path[max(0, i - 1)]; b = path[min(len(path) - 1, i + 1)]
         t = (b - a).normalized(); return Vector((-t.z, 0, t.x))   # 表側の法線（平らな部分で +Z）
@@ -333,12 +349,24 @@ def silver_ingot():
         ca, sa = math.cos(a), math.sin(a)
         return [(ox + x * ca - y * sa, oy + x * sa + y * ca) for x, y in pts]
     def rect(x0, x1, y0, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    def rough(P, amp, step=.008, seed=0, jag=.5):
+        """手で打った刻印のように：辺を細かく分けて、外向きに不規則なゆらぎとギザギザを加える"""
+        rr = random.Random(seed); out = []; n = len(P)
+        ph = [rr.uniform(0, 6) for _ in range(4)]
+        for i in range(n):
+            a, b = Vector(P[i]), Vector(P[(i + 1) % n]); L = (b - a).length; m = max(1, int(L / step))
+            t_ = (b - a).normalized(); nn = Vector((t_.y, -t_.x))
+            for j in range(m):
+                q = a.lerp(b, j / m); s_ = (q.x * 3.1 + q.y * 2.3)
+                w = amp * (.6 * math.sin(s_ * 9 + ph[0]) + .4 * math.sin(s_ * 23 + ph[1]) + jag * rr.uniform(-1, 1))
+                out.append(tuple(q + nn * w))
+        return out
     cut = []
     Mz = Matrix.Translation((0, 0, Z0))
     # 柄（2本が交差）
     AG = math.radians(30)
     for a in (AG, -AG):
-        cut.append(plate(rot(rect(-.34, .34, -.024, .024), a, 0, 0), .03, 0, Mz))
+        cut.append(plate(rough(rot(rect(-.34, .34, -.022, .022), a, 0, 0), .006, seed=int(a * 10) + 5), .03, 0, Mz))
     # ツルハシの頭（三日月形）：柄の右上端
     a = AG; hx, hy = .31 * math.cos(a), .31 * math.sin(a)
     pick = []
@@ -346,14 +374,22 @@ def silver_ingot():
         t = -1 + 2 * i / 24; pick.append((t * .17, .034 - .07 * t * t))
     for i in range(24, -1, -1):
         t = -1 + 2 * i / 24; pick.append((t * .17 * .93, -.03 - .05 * t * t))
-    cut.append(plate(rot(pick, a + math.pi / 2, hx, hy), .03, 0, Mz))
+    cut.append(plate(rough(rot(pick, a + math.pi / 2, hx, hy), .006, seed=8), .03, 0, Mz))
     # 金槌の頭：もう一本の柄の左上端
     a = math.pi - AG; hx, hy = .31 * math.cos(a), .31 * math.sin(a)
-    cut.append(plate(rot(rect(-.13, .13, -.055, .055), a + math.pi / 2, hx, hy), .03, 0, Mz))
+    cut.append(plate(rough(rot([(-.13, -.05), (-.1, -.058), (.12, -.052), (.135, .05), (.1, .058), (-.12, .054)], a + math.pi / 2, hx, hy), .007, seed=9), .03, 0, Mz))
     # 刻印のまわりの四角い枠（彫り込み線）
     W2, D2 = TW - .12, TD - .09
-    outer = rect(-W2, W2, -D2, D2); inner = rect(-W2 + .022, W2 - .022, -D2 + .022, D2 - .022)
+    # 枠の線：手打ちのようにギザギザで、太さもまちまち
+    outer = rough(rect(-W2, W2, -D2, D2), .007, seed=11, jag=.9); inner = rough(rect(-W2 + .024, W2 - .024, -D2 + .024, D2 - .024), .007, seed=12, jag=.9)
     cut.append(plate_h([outer, inner[::-1]], .03, 0, Mz))
+    # 刻印のまわりの打ち跡（小さな点の打刻）
+    pr = random.Random(21)
+    for _ in range(14):
+        x, y = pr.uniform(-W2 + .06, W2 - .06), pr.uniform(-D2 + .05, D2 - .05)
+        if abs(x) < .4 and abs(y) < .26: continue
+        rr_ = pr.uniform(.008, .016)
+        cut.append(plate([(x + rr_ * math.cos(TAU * k / 9) * pr.uniform(.7, 1.2), y + rr_ * math.sin(TAU * k / 9) * pr.uniform(.7, 1.2)) for k in range(9)], .03, 0, Mz))
     for tool in cut:
         n0 = len(ob.data.polygons)
         bo = ob.modifiers.new('bool', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = tool; bo.solver = 'EXACT'
@@ -367,7 +403,8 @@ def silver_ingot():
     # 彫り込みの底と壁（上面より下で、枠の内側）は黒ずんだ別素材に
     def groove(f):
         c = f.calc_center_median()
-        return H - .04 < c.z < H - .007 and abs(c.x) < W2 + .01 and abs(c.y) < D2 + .01
+        if not (H - .045 < c.z < H - .006 and abs(c.x) < W2 + .015 and abs(c.y) < D2 + .015): return False
+        return c.z < H - .026 or abs(f.normal.z) < .6            # 彫りの底と壁だけ（上面のへこみは含めない）
     dk = ob.copy(); dk.data = ob.data.copy(); link(dk)
     for o, keep in ((ob, False), (dk, True)):
         bm = bmesh.new(); bm.from_mesh(o.data)
@@ -495,27 +532,28 @@ def potion():
             tw = a * 5 + strand * math.pi
             P.append(Vector((math.cos(a) * (ROPE_R + .01 * math.cos(tw)), math.sin(a) * (ROPE_R + .01 * math.cos(tw)), z + .01 * math.sin(tw))))
         A.add(tube(P, .0135, bres=2), 'rope')
-    az = math.radians(-35); dr = Vector((math.cos(az), math.sin(az), 0))
+    az = math.radians(-20); dr = Vector((math.cos(az), math.sin(az), 0))
     knot = dr * (ROPE_R + .03) + Vector((0, 0, 1.35))
     A.add(beads([knot, knot + Vector((0, 0, .03)) + dr * .01], .03, 12, 8), 'rope')
     # 札：右手前に大きく吊るす。角を落とした長方形、上に金属の輪の穴
-    fw = Vector((0, -1, 0)); up = Z                 # 札は正面を向ける
+    fw = Vector((1, 0, 0)); up = Z                  # 札は瓶の右の側面に平行に沿わせる
     side = up.cross(fw).normalized()
-    tilt = Matrix.Rotation(-.22, 3, fw); sx, sz = tilt @ side, tilt @ up
+    tilt = Matrix.Rotation(.16, 3, fw); sx, sz = tilt @ side, tilt @ up
     Wt, Ht = .25, .35
-    c0 = Vector((.8, -.56, .5))
+    c0 = Vector((.655, -.04, .47))
     hole = c0 + sz * (Ht * .74)
     # 結び目から札の穴へ垂れるひも（2本）
     for o in (-.012, .012):
-        dh = Vector((hole.x, hole.y, 0)).normalized()          # 肩の外側を回って札へ垂れる（瓶の中を通らない）
-        p1 = knot + dr * .14 + Vector((0, 0, -.02)); p2 = dh * .8 + Vector((0, 0, 1.04))
-        A.add(tube(catmull([knot + sx * o, p1 + sx * o, p2 + sx * o, hole + sx * o * .5], 8), .008, bres=1), 'rope')
+        dh = Vector((hole.x, hole.y, 0)).normalized()          # 肩の上をなぞって外側へ下り、札の穴へ（瓶の中を通らない）
+        q = lambda r, z: dh * r + Vector((0, 0, z))
+        pts = [knot, q(.34, 1.27), q(.5, 1.16), q(.62, 1.03), q(.69, .9), hole + fw * .012]
+        A.add(tube(catmull([p + sx * o for p in pts[:-1]] + [pts[-1] + sx * o * .5], 8), .008, bres=1), 'rope')
     nu, nv = 10, 14; P = []
     for i in range(nu + 1):
         row = []
         for j in range(nv + 1):
             u = -1 + 2 * i / nu; v = -1 + 2 * j / nv
-            bend = .025 * (1 - u * u) - .02 * v + .008 * math.sin(5 * u + 3 * v)
+            bend = -.012 * (1 - u * u) + .006 * v + .006 * math.sin(5 * u + 3 * v)
             cut = .3 * max(0.0, v - .7) / .3          # 上の角を斜めに落とす
             row.append(c0 + sx * (u * Wt * (1 - cut)) + sz * (v * Ht) + fw * bend)
         P.append(row)
