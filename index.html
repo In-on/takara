@@ -990,7 +990,11 @@ Object.assign(MAT,{
 /* 10本の剣：刃（中と刃先の面取り帯）・結晶の刃・光る筋・羽根・葉・握りの革・宝石 */
 const swLeather=c=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:.58,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenRoughness:.6,sheenColor:new THREE.Color(c).multiplyScalar(1.6)});
 Object.assign(MAT,{
-  sw_steel:new THREE.MeshPhysicalMaterial({color:0xd4e0ff,metalness:.45,roughness:.2,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.3,emissive:0x4a62b0,emissiveIntensity:.38}),
+  sw_steel:new THREE.MeshPhysicalMaterial({color:0xf0f3ff,metalness:.45,roughness:.2,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.3,emissive:0x606a90,emissiveIntensity:.35}),
+  sw_gold:new THREE.MeshPhysicalMaterial({color:0xffc848,metalness:.85,roughness:.2,clearcoat:.8,clearcoatRoughness:.08,envMapIntensity:1.5,emissive:0x7a4a00,emissiveIntensity:.45,side:THREE.DoubleSide}),
+  sw_sapphire:gemX(0x0a2a9a,0x5a9cff,2.2),
+  sw_steel_blue:new THREE.MeshPhysicalMaterial({color:0x7c9cff,metalness:.35,roughness:.12,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4,emissive:0x2c4ed8,emissiveIntensity:.55}),
+  sw_grip_blue:new THREE.MeshPhysicalMaterial({color:0x2a68f0,metalness:.15,roughness:.36,clearcoat:.7,clearcoatRoughness:.2,emissive:0x0a2a90,emissiveIntensity:.35,sheen:.4,sheenColor:new THREE.Color(0x8ab0ff)}),
   sw_steel_edge:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.4,roughness:.1,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.6,emissive:0x7a88b0,emissiveIntensity:.4}),
   sw_ice:new THREE.MeshPhysicalMaterial({color:0x2a8cff,metalness:.1,roughness:.06,clearcoat:1,clearcoatRoughness:.04,iridescence:.3,emissive:0x1250d8,emissiveIntensity:.6,envMapIntensity:1.4}),
   sw_ice_edge:new THREE.MeshPhysicalMaterial({color:0x6ec0ff,metalness:.1,roughness:.05,clearcoat:1,clearcoatRoughness:.04,iridescence:.3,emissive:0x2a80f0,emissiveIntensity:.6,envMapIntensity:1.5}),
@@ -1259,7 +1263,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set80','coins.gltf.json?v=set80','gear.gltf.json?v=set80','swords.gltf.json?v=set80'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set81','coins.gltf.json?v=set81','gear.gltf.json?v=set81','swords.gltf.json?v=set81'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

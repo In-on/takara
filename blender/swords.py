@@ -101,9 +101,10 @@ def grip(A, y0, y1, r, mat, wire=None, turns=3.0, segs=40):
     A.add(xf(lathe(prof[::-1], segs, mod=mod), RY), mat)
     if wire:
         for sgn in (1, -1):
-            P = [(r * .9 * math.cos(-sgn * t * turns * TAU), y0 - .01 - t * (L - .02), r * .9 * math.sin(-sgn * t * turns * TAU))
-                 for t in [i / 60 for i in range(61)]]
-            A.add(tube(P, .0062, bres=1), wire)
+            for ph in (0, math.pi):
+                P = [(r * .9 * math.cos(-sgn * (ph + t * turns * TAU)), y0 - .01 - t * (L - .02), r * .9 * math.sin(-sgn * (ph + t * turns * TAU)))
+                     for t in [i / 80 for i in range(81)]]
+                A.add(tube(P, .0055, bres=1), wire)
 
 def collar(A, y, r, mat='gold', h=.034, sgn=1):
     """握りの上下の段のある金の輪（sgn=1 で上が太い）"""
@@ -130,35 +131,73 @@ def finish_sword(A, gy0, gy1):
         c.data.transform(Matrix.Translation((0, -cy, 0)))
     return hero(root, math.pi / 2, 0)
 
-# ====================== 1. 水晶の剣（銀の刃・金の鍔・蒼玉） ======================
+# ====================== 参考画像から起こす剣（正面の輪郭・部位と側面の厚み） ======================
+# blender/ref/gen.py が参考画像を色で 刃・金・宝石・握り に分け、正面の輪郭と側面の幅から各部位の厚みを決めたメッシュを書く
+import numpy as _np
+M['sw_steel_blue'] = get_mat('sw_steel_blue', (.45, .6, 1), .6, .12)
+M['sw_gold'] = get_mat('sw_gold', (1, .78, .3), 1, .15)
+M['sw_sapphire'] = get_mat('sw_sapphire', (.05, .2, .8), 0, 0)
+M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
+
+def gold_plate(P, F, t, bev, S, cx, r0):
+    """平らな輪郭メッシュ（行・列）を厚さ 2t の板に。縁は面取り"""
+    V = [((c - cx) * S, -(r - r0) * S, 0) for r, c in P]
+    ob = mk(V, F.tolist(), False)
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for f in bm.faces:
+        if f.normal.z < 0: f.normal_flip()
+    for v in bm.verts: v.co.z = -t * S
+    ex = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+    for v in [e for e in ex['geom'] if isinstance(e, bmesh.types.BMVert)]: v.co.z = t * S
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(e.link_faces[1].normal) > 1.0]
+    bmesh.ops.bevel(bm, geom=rim + list({v for e in rim for v in e.verts}), offset=bev * t * S, segments=1, profile=.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data); bm.free(); set_smooth(ob.data, False)
+    return ob
+
+def _signed(g):
+    x = g[:, 1]; y = -g[:, 0]
+    return float((x * _np.roll(y, -1) - _np.roll(x, -1) * y).sum())
+
+def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade_t=.8, guard_down=160):
+    D = _np.load(os.path.join(HERE, 'ref', npz), allow_pickle=True); cx = float(D['cx'])
+    g0, g1, gr = [float(x) for x in D['grip5']]; r0 = (g0 + g1) / 2       # 握りの中心を原点に
+    A = Acc(name)
+    # 刃：行ごとの半幅と側面の厚みでロフト（刃先の面取り＝白、中の面＝青）
+    B = D['blade']; prof = []
+    fl = D['flare']; fr = float(fl[3]) if len(fl) else 1e9
+    for r, w, t in B[::-1]:
+        if r > fr + 8: continue                            # 肩より下は板で作る
+        if w * S < .012: break
+        prof.append((-(r - r0) * S, w * S, max(.012, blade_t * t * S)))
+    tip = -(float(D['tip']) - r0) * S
+    blade(A, prof, tip, mats['blade_blue'], mats['blade'], be=.45, bt=.7)
+    if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
+        A.add(gold_plate(_np.asarray(fl[0]), _np.asarray(fl[1]), blade_t * float(fl[2]) * .6, .9, S, cx, r0), mats['blade'])
+    # 金：一体の立体（側面の厚み・面取り・彫り）
+    V = D['gold_V']; P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
+    og = mk(P.tolist(), D['gold_F'].tolist(), True); clean(og, recalc=True)
+    dm = og.modifiers.new('d', 'DECIMATE'); dm.ratio = .4            # 面数を減らす（形は保つ）
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(og.evaluated_get(dg))
+    og.modifiers.clear(); og.data = me
+    og.data.set_sharp_from_angle(angle=math.radians(40))
+    A.add(og, mats['gold'])
+    # 宝石：参考画像の輪郭からカットした石（表裏）。金の台の上に座る
+    for g in D['gems']:
+        g = _np.asarray(g, float)
+        if _signed(g) < 0: g = g[::-1]
+        o = [((c - cx) * S, -(r - r0) * S) for r, c, _ in g]
+        both(A, lambda o=o: facet_gem(o, .8, .3, .4), mats['gem'], float(g[0, 2]) * S)
+    y0 = -(g0 - r0) * S + .012; y1 = -(g1 - r0) * S - .012
+    grip(A, y0, y1, gr * S, grip_mat, wire=wire, turns=turns)
+    collar(A, y0 - (y0 - y1) * .16, gr * S * .78, mats['gold'], .012)
+    root = A.finish()
+    return hero(root, math.pi / 2, 0)
+
+# ====================== 1. 水晶の剣 ======================
 def sword_crystal():
-    A = Acc('sword_crystal')
-    # 刃：根元が広がり、ゆるく細まって先の 1/5 でとがる。中央の稜線と、両側の面取り
-    blade(A, [(.02, .245, .046), (.07, .24, .046), (.14, .21, .046), (.22, .178, .045), (.32, .162, .044), (.6, .155, .043), (.95, .148, .042), (1.2, .14, .04)], 1.48,
-          'sw_steel', 'sw_steel_edge', be=.58, bt=.55, flat=.02)
-    # 根元の金の V 字の飾り：刃の両側を包んで上でとがり、内側に細長い蒼玉
-    for sx in (1, -1):
-        A.add(facet_loft([(sx * .225, .0), (sx * .19, .08), (sx * .14, .18), (sx * .08, .29), (0, .41)], [.05, .044, .036, .027, 0], [.06, .058, .056, .054, .05]), 'gold')
-    blue = dense([(.085, .04), (.07, .14), (.045, .24), (0, .32), (-.045, .24), (-.07, .14), (-.085, .04), (0, .02)], 3)
-    both(A, lambda: xf(facet_gem(blue, .22, .02, .4), Matrix.Diagonal((1, 1, .8, 1))), 'sapphire_big', .046)
-    # 鍔：中央の菱形の蒼玉を厚い金の枠で、上下に小さなとがり
-    gem_set(A, rh(0, -.02, .095, .14, .16), 'sapphire_big', .045, .028)
-    horn(A, [(0, .15), (0, .2), (0, .25)], .04, .045)
-    horn(A, [(0, -.2), (0, -.24), (0, -.28)], .035, .04)
-    for sx in (1, -1):
-        # 腕：稜線のある金の棒が外へ、先は大きな矢じり（上下にも小さなとげ）
-        A.add(facet_loft([(sx * .1, -.03), (sx * .2, -.04), (sx * .27, -.04), (sx * .3, -.035)], [.09, .074, .062, .056], [.066, .06, .054, .05]), 'gold')
-        A.add(facet_loft([(sx * .28, -.035), (sx * .33, -.035), (sx * .4, -.035), (sx * .5, -.04)], [.04, .13, .08, 0], [.05, .064, .046, 0]), 'gold')
-        horn(A, [(sx * .33, 0), (sx * .35, .06), (sx * .37, .12)], .03, .034)
-        horn(A, [(sx * .33, -.07), (sx * .35, -.13), (sx * .37, -.19)], .03, .034)
-        # 根元の上に反る角、下へ曲がるかぎ
-        horn(A, arc((sx * .17, .0), (sx * .25, .14), sx * -.02, 5), .03, .036)
-        horn(A, arc((sx * .16, -.08), (sx * .22, -.2), sx * .02, 5), .028, .034)
-    # 握り・柄頭
-    collar(A, -.16, .07)
-    grip(A, -.19, -.57, .068, 'grip_blue', wire='gold', turns=3)
-    pommel(A, -.6, 'sapphire_big')
-    return finish_sword(A, -.19, -.57)
+    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_steel', 'blade_blue': 'sw_steel_blue', 'gold': 'sw_gold', 'gem': 'sw_sapphire'}, 'sw_grip_blue', wire='sw_gold')
 
 def line_inlay(A, pts, w, t, z, mat):
     """刃の平地に沿う細い筋（表裏）"""
