@@ -421,21 +421,21 @@ def silver_ingot():
 def conch():
     """対数らせんの管：殻頂から体層へ指数的に太くなる。肩に一周9本のとげ、らせん状の細い畝、成長線。
     最後の体層は外唇が大きく広がり、殻の内側（真珠層）は別素材の面。下側は水管溝へ細く伸びる"""
-    A = Acc('conch'); k = .12; TM = 25.0; nt, nf = 260, 60
+    A = Acc('conch'); k = .085; TM = 25.0; nt, nf = 260, 60
     FS = .62                                         # 肩（とげが並ぶ位置）の断面角
     SP = [TM - j * TAU / 9 for j in range(40)]        # とげの位置（θ）
     def frame_at(th, inner=False):
         g = math.exp(k * (th - TM)); er_ = Vector((math.cos(th), math.sin(th), 0))
-        c = er_ * (.55 * g) + Vector((0, 0, 1.0 - 1.1 * g))
+        c = er_ * (.55 * g) + Vector((0, 0, 1.0 - 1.5 * g))     # 殻頂を長く
         rs = .5 * g; fl = 0.0
-        s_ = (th - (TM - 1.3)) / 1.3
+        s_ = (th - (TM - .9)) / .9
         if s_ > 0: fl = s_ * s_
         return g, er_, c, rs, fl
     def pt(th, f, inner=False):
         g, er_, c, rs, fl = frame_at(th)
         sf, cf = math.sin(f), math.cos(f)
-        el = 1.0 + (1.3 if sf < 0 else .15) * abs(sf) ** 1.5      # 下は水管溝へ長く、上も少し
-        rr = rs * (1 + .55 * fl * max(0.0, cf + .2))                # 外唇の張り出し
+        el = 1.0 + (.5 if sf < 0 else .1) * abs(sf) ** 1.5       # 下は水管溝へ少し長く
+        rr = rs * (1 + .16 * fl * max(0.0, cf + .2))                # 外唇は少しだけ張り出す
         d = (er_ * cf + Vector((0, 0, sf * el))) * rr
         n = (er_ * cf * el + Vector((0, 0, sf))).normalized()
         if not inner:
@@ -490,6 +490,8 @@ def conch():
         ch.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0))))   # 参考画像と同じ向き（殻口が左、殻頂が右）に鏡像
         ch.data.flip_normals()
         ch.data.transform(Matrix.Rotation(.4, 4, 'Y'))       # 殻頂を右へ寝かせる
+        import os
+        ch.data.transform(Matrix.Rotation(float(os.environ.get('CONCH_RX', '0')), 4, 'X'))
     return hero(root, .12, 0)
 
 # ====================== 翠の秘薬 ======================
