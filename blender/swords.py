@@ -177,9 +177,17 @@ def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, h=.9, ht=.14, be=.45, b
     bedges = [e for e, c in ec.items() if c == 1]
     bv = _np.unique(_np.array(bedges).ravel())
     XY = _np.c_[(P[:, 1] - cx) * S, -(P[:, 0] - r0) * S]
-    d = _np.sqrt(((XY[:, None, :] - XY[None, bv, :]) ** 2).sum(-1)).min(1)
-    w = D                                                  # D：つながる所の刃の半幅。刃の断面と同じ高さの折れ線
-    H = t * _np.interp(d, [0, w * (1 - h), w * (1 - be), w], [0.02, ht, bt, 1.0])
+    w = D                                                  # D：つながる所の刃の半幅
+    ytop = XY[:, 1].max()
+    side = bv[XY[bv, 1] < ytop - .25 * w]                   # 刃へつながる上の縁は「縁」に数えない
+    d = _np.sqrt(((XY[:, None, :] - XY[None, side, :]) ** 2).sum(-1)).min(1)
+    # 以前と同じ立体感：縁から急に立ち上がる厚み
+    Hold = t * (.06 + .94 * _np.minimum(1, d / (w * .55)) ** .9)
+    # 刃へつながる所だけ、刃の断面の高さへなめらかに合わせる（段差なし）
+    de = w - _np.abs(XY[:, 0])
+    Hbl = t * _np.interp(de, [0, w * (1 - h), w * (1 - be), w], [0.02, ht, bt, 1.0], left=.02)
+    sb = _np.clip(1 - (ytop - XY[:, 1]) / (w * .6), 0, 1) ** 1.5
+    H = _np.minimum(Hold, (1 - sb) * Hold + sb * Hbl)
     n = len(P)
     V = [(x, y, h) for (x, y), h in zip(XY, H)] + [(x, y, -h) for (x, y), h in zip(XY, H)]
     body, edge = [], []
