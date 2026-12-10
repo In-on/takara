@@ -341,24 +341,23 @@ def heart_pendant():
     A = Acc('heart_pendant')
     ho = []
     # きれいなハート：左右の丸いふくらみ（円弧）と、下のとがりへ向かうなだらかな曲線
-    lr, lc = .088, Vector((.078, .035)); tip = Vector((0, -.19))
+    lr, lc = .073, Vector((.065, .03)); tip = Vector((0, -.158))
     right = []
     for k in range(25):                                    # 右のふくらみ：切れ込み → 頂上 → 右外側
-        a = math.radians(160 - 175 * k / 24); right.append(lc + Vector((math.cos(a), math.sin(a))) * lr)
+        a = math.radians(146 - 161 * k / 24); right.append(lc + Vector((math.cos(a), math.sin(a))) * lr)   # 切れ込みは中心線の手前で止める（左右が交差しない）
     e = right[-1]; tg = Vector((math.sin(math.radians(-15)), -math.cos(math.radians(-15))))
     for k in range(1, 15):                                 # 右外側 → 下のとがり（2次ベジェ）
-        t = k / 14; c = e + tg * .12
+        t = k / 14; c = e + tg * .1
         right.append(e * (1 - t) ** 2 + c * 2 * (1 - t) * t + tip * t * t)
     ho = [(p.x, p.y) for p in right] + [(-p.x, p.y) for p in reversed(right[:-1])]
     ho = ho[::-1] if sum(ho[i][0] * ho[(i + 1) % len(ho)][1] - ho[(i + 1) % len(ho)][0] * ho[i][1] for i in range(len(ho))) < 0 else ho
     A.add(xf(facet_gem(ho, .3, .6, .5), Matrix.Translation((0, 0, .03))), 'ruby_big')
-    fo = offset(ho, .03)
-    A.add(sweep(fo, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
-    gold_back(A, offset(ho, .045), -.04)
+    fo = offset(ho, .019)                                  # 細めの金のふち
+    A.add(sweep(fo, [(-.028, -.03), (.018, -.036), (.025, 0), (.018, .034), (-.006, .044), (-.028, .03)]), 'gold')
+    gold_back(A, offset(ho, .03), -.03)
     # 上の小さな冠（菱形と3本のとげ）と金具。まわりと下のとげはなし
-    A.add(rhomb((0, .14, .01), .055, .06, .045), 'gold')
-    bail(A, .24)
-    necklace_loop(A, .28)
+    bail(A, .185)
+    necklace_loop(A, .225)
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== 紅玉の指輪 ======================
