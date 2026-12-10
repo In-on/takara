@@ -110,7 +110,13 @@ def pirate_hat():
         for k in range(NE):
             t = k / NE
             # 角のすぐ脇は縁が少し反り上がる
-            pk = Z * (.34 * math.exp(-((t - .5) / .16) ** 2) + .1 * math.exp(-((t - .5) / .35) ** 2)) if (a, b) == (0, 1) else Vector()   # 正面の真ん中の大きな山
+            if (a, b) == (0, 1):
+                ends = math.exp(-((t - .16) / .065) ** 2) + math.exp(-((t - .84) / .065) ** 2)
+                near = math.exp(-((t - .16) / .12) ** 2) + math.exp(-((t - .84) / .12) ** 2)
+                pk = Z * (.34 * math.exp(-((t - .5) / .16) ** 2) + .1 * math.exp(-((t - .5) / .35) ** 2) + .11 * ends)   # 真ん中の大きな山と左右の端の小さな山
+                pk += Vector((0, .07 * math.cos((t - .5) * 2 * math.pi * 6) * near, 0))                                   # 端のあたりを前後にでこぼこ（左右対称）
+            else:
+                pk = Vector()
             R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
     NR = len(R)
     def S(i, s):
@@ -119,9 +125,6 @@ def pirate_hat():
         b = Vector((CR * math.cos(th), CR * math.sin(th), 0)); rp = Vector((r.x, r.y, 0))
         k1 = b + (rp - b) * .4; k2 = rp + Z * (r.z * .5)
         ii = i % NR; ic = min(ii, (NE - ii) % NR)                              # ic：左右で同じになる番号
-        bite = sum(dep * math.exp(-(min(abs(ii - c), NR - abs(ii - c)) / wd) ** 2) for c0, wd, dep in TEARS for c in (c0, (NE - c0) % NR))
-        bite += .012 * abs(math.sin(ic * .9)) * abs(math.sin(ic * .37 + 1))      # すり切れた細かなギザギザ
-        s = s * (1 - bite * s ** 6)
         u = 1 - s
         p = b * u ** 3 + k1 * 3 * u * u * s + k2 * 3 * u * s * s + r * s ** 3
         g = s ** 1.3                                           # 付け根は動かさず、外ほど大きくうねる
