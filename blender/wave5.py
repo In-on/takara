@@ -149,7 +149,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None, w0=None):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None, w0=None, pinch=0.0):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -217,7 +217,16 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                 return w * (.22 + .78 * u ** .5)                  # 結び目で絞る
         def wd(t, p, tg):
             return up - tg * up.dot(tg)                           # 帯の幅はほぼ上下（正面を向いた面）
-        put(band(path, wd, ww, cup=.1, uscale=1.4, NC=9), soft=w0 is not None)
+        ob = band(path, wd, ww, cup=.1, uscale=1.4, NC=9)
+        if pinch:
+            # 輪の外端の真ん中だけを内側へ寄せる（上下の角は残り、Σのように少しくびれる）
+            for v in ob.data.vertices:
+                q = v.co - c; x = q.dot(sd); ax = abs(x) / sc
+                f = min(max((ax - span * .55) / (span * .45), 0.0), 1.0); f = f * f * (3 - 2 * f)
+                if f <= 0: continue
+                vd = min(max((q.dot(up) - rise * sc) / (w * sc * .5), -1.0), 1.0)
+                v.co = v.co - sd * (math.copysign(1, x) * pinch * sc * f * (1 - vd * vd) ** 1.5)
+        put(ob, soft=w0 is not None)
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
     kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
     put(band(kp, sd, w * sc * .55, cup=.3, cyclic=True, uscale=1.4))
@@ -364,7 +373,7 @@ def bell():
                     p = p.copy(); k = (rb + m) / max(r, 1e-5); p.x *= k; p.y *= k
                     if r < 1e-5: p.y = -(rb + m)
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid, w0=.1, dep=.2,   # 輪はプレゼントと同じ作り
+    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid, w0=.1, dep=.2, pinch=.075,   # 輪はプレゼントと同じ作り、外端の真ん中を少しくびれさせる
         tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.53, -.59, -.06)])   # 元の長さより少し短く
     holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95, lsc=1.2)
     return hero(A.finish(), -.28, 0)             # 少し下から見上げる向き：鐘の中が少しのぞく
