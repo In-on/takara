@@ -168,7 +168,7 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
         ob.data.set_sharp_from_angle(angle=math.radians(14))   # 長さ方向はなめらか、面の境目は鋭く
         A.add(ob, m)
 
-def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
+def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, h=.9, ht=.14, be=.45, bt=.7):
     """輪郭どおりの立体：縁は薄く鋭く、内側へ向かって刃と同じ角度で厚くなる（刃の肩用）。縁の細い帯は研いだ刃先の素材"""
     P = _np.asarray(P, float); F = _np.asarray(F, int)
     from collections import Counter
@@ -177,14 +177,15 @@ def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
     bv = _np.unique(_np.array(bedges).ravel())
     XY = _np.c_[(P[:, 1] - cx) * S, -(P[:, 0] - r0) * S]
     d = _np.sqrt(((XY[:, None, :] - XY[None, bv, :]) ** 2).sum(-1)).min(1)
-    H = t * (te + (1 - te) * _np.minimum(1, d / D) ** .9)
+    w = D                                                  # D：つながる所の刃の半幅。刃の断面と同じ高さの折れ線
+    H = t * _np.interp(d, [0, w * (1 - h), w * (1 - be), w], [0.02, ht, bt, 1.0])
     n = len(P)
     V = [(x, y, h) for (x, y), h in zip(XY, H)] + [(x, y, -h) for (x, y), h in zip(XY, H)]
     body, edge = [], []
     for f in F:
         a, b, c, e = f
         q1 = (a, e, c, b); q2 = (a + n, b + n, c + n, e + n)
-        (edge if d[f].max() < D * hone else body).extend([q1, q2])
+        (edge if d[f].max() < D * (1 - h) * 1.05 else body).extend([q1, q2])
     # 縁の側面（ごく細い）
     adj = {}
     for f in F:
@@ -247,9 +248,13 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
+    if len(fl):                                            # 刃を付け根の下まで同じ幅で伸ばす（赤い筋が途切れない）
+        fl_w, fl_t = prof[0][1], prof[0][2]
+        ybot = -(float(_np.asarray(fl[0])[:, 0].max()) - r0) * S
+        prof = [(ybot, fl_w, fl_t)] + prof
     honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'])
-    if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
-        roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
+    if len(fl):                                            # 刃の肩：刃と同じ断面の折れ線で、輪郭どおりに
+        roof_plate(A, fl[0], fl[1], fl_t, fl_w, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
     V = D['gold_V']; P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
     og = mk(P.tolist(), D['gold_F'].tolist(), True); clean(og, recalc=True)
