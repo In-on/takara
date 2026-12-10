@@ -137,6 +137,7 @@ import numpy as _np
 M['sw_steel_blue'] = get_mat('sw_steel_blue', (.45, .6, 1), .6, .12)
 M['sw_gold'] = get_mat('sw_gold', (1, .78, .3), 1, .15)
 M['sw_sapphire'] = get_mat('sw_sapphire', (.05, .2, .8), 0, 0)
+M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
 def gold_plate(P, F, t, bev, S, cx, r0):
@@ -160,7 +161,7 @@ def _signed(g):
     x = g[:, 1]; y = -g[:, 0]
     return float((x * _np.roll(y, -1) - _np.roll(x, -1) * y).sum())
 
-def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade_t=.8, guard_down=160):
+def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade_t=.8, guard_down=160, blade_len=1.0, yaw=0.0):
     D = _np.load(os.path.join(HERE, 'ref', npz), allow_pickle=True); cx = float(D['cx'])
     g0, g1, gr = [float(x) for x in D['grip5']]; r0 = (g0 + g1) / 2       # 握りの中心を原点に
     A = Acc(name)
@@ -172,6 +173,10 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         if w * S < .012: break
         prof.append((-(r - r0) * S, w * S, max(.012, blade_t * t * S)))
     tip = -(float(D['tip']) - r0) * S
+    if blade_len != 1.0:                                   # 刃（肩より上）だけを長く伸ばす
+        yb = -(fr - r0) * S
+        prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
+        tip = yb + (tip - yb) * blade_len
     blade(A, prof, tip, mats['blade_blue'], mats['blade'], be=.45, bt=.7)
     if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
         A.add(gold_plate(_np.asarray(fl[0]), _np.asarray(fl[1]), blade_t * float(fl[2]) * .6, .9, S, cx, r0), mats['blade'])
@@ -193,11 +198,14 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
     grip(A, y0, y1, gr * S, grip_mat, wire=wire, turns=turns)
     collar(A, y0 - (y0 - y1) * .16, gr * S * .78, mats['gold'], .012)
     root = A.finish()
-    return hero(root, math.pi / 2, 0)
+    hero(root, math.pi / 2, 0)
+    root.rotation_euler = (math.pi / 2, yaw, 0)          # 刃の軸のまわりに回し、最初から斜め横を向ける
+    return root
 
 # ====================== 1. 水晶の剣 ======================
 def sword_crystal():
-    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_steel', 'blade_blue': 'sw_steel_blue', 'gold': 'sw_gold', 'gem': 'sw_sapphire'}, 'sw_grip_blue', wire='sw_gold')
+    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_glass', 'blade_blue': 'sw_steel_blue', 'gold': 'sw_gold', 'gem': 'sw_sapphire'}, 'sw_grip_blue',
+                     wire='sw_gold', blade_len=1.3, yaw=-.75)
 
 def line_inlay(A, pts, w, t, z, mat):
     """刃の平地に沿う細い筋（表裏）"""

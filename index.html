@@ -993,6 +993,8 @@ Object.assign(MAT,{
   sw_steel:new THREE.MeshPhysicalMaterial({color:0xf0f3ff,metalness:.45,roughness:.2,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.3,emissive:0x606a90,emissiveIntensity:.35}),
   sw_gold:new THREE.MeshPhysicalMaterial({color:0xffc848,metalness:.85,roughness:.2,clearcoat:.8,clearcoatRoughness:.08,envMapIntensity:1.5,emissive:0x7a4a00,emissiveIntensity:.45,side:THREE.DoubleSide}),
   sw_sapphire:gemX(0x0a2a9a,0x5a9cff,2.2),
+  sw_glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.06,transmission:.55,thickness:.12,ior:1.5,attenuationColor:new THREE.Color(0xe4ecff),attenuationDistance:1.5,
+    clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,envMapIntensity:1.8,emissive:0xa8b4dc,emissiveIntensity:.42,iridescence:.3,iridescenceIOR:1.3}),
   sw_steel_blue:new THREE.MeshPhysicalMaterial({color:0x7c9cff,metalness:.35,roughness:.12,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4,emissive:0x2c4ed8,emissiveIntensity:.55}),
   sw_grip_blue:new THREE.MeshPhysicalMaterial({color:0x2a68f0,metalness:.15,roughness:.36,clearcoat:.7,clearcoatRoughness:.2,emissive:0x0a2a90,emissiveIntensity:.35,sheen:.4,sheenColor:new THREE.Color(0x8ab0ff)}),
   sw_steel_edge:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.4,roughness:.1,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.6,emissive:0x7a88b0,emissiveIntensity:.4}),
@@ -1197,7 +1199,7 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_ice','sword_shadow','sword_flame','sword_angel','sword_leaf','sword_royal','sword_abyss','sword_light','sword_iron'];
-const WF={gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.32,sword_ice:1.32,sword_shadow:1.32,sword_flame:1.32,sword_angel:1.32,sword_leaf:1.32,sword_royal:1.32,sword_abyss:1.32,sword_light:1.32,sword_iron:1.32,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const WF={gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.75,sword_ice:1.32,sword_shadow:1.32,sword_flame:1.32,sword_angel:1.32,sword_leaf:1.32,sword_royal:1.32,sword_abyss:1.32,sword_light:1.32,sword_iron:1.32,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8)}
 const CY=-.67,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1263,7 +1265,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set81','coins.gltf.json?v=set81','gear.gltf.json?v=set81','swords.gltf.json?v=set81'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set82','coins.gltf.json?v=set82','gear.gltf.json?v=set82','swords.gltf.json?v=set82'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
