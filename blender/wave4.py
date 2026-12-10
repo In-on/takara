@@ -195,7 +195,9 @@ def pirate_hat():
         bn = flat_back(tube(mid_, .02, radii=[1.25, .95, .8, .95, 1.25], bres=3)); bn.data.transform(Ms); A.add(bn, 'bone')
         for e in (e1, e2):
             out = e + (e - c0).normalized() * .012
-            kb = flat_back(beads([out + side * ss * .022 for ss in (1, -1)], .028, 14, 10)); kb.data.transform(Ms); A.add(kb, 'bone')
+            kb = ell((0, 0, 0), .052, .03, .028, 28, 14)             # 骨頭は1つのなめらかな形（くびれ・継ぎ目なし）
+            kb.data.transform(Matrix.Translation(out) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, 'Z'))
+            flat_back(kb); kb.data.transform(Ms); A.add(kb, 'bone')
     # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
     import random
     def plume(ctrl, W, seed=0):
