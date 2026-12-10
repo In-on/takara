@@ -112,9 +112,7 @@ def pirate_hat():
             # 角のすぐ脇は縁が少し反り上がる
             if (a, b) == (0, 1):
                 ends = math.exp(-((t - .16) / .065) ** 2) + math.exp(-((t - .84) / .065) ** 2)
-                near = math.exp(-((t - .16) / .12) ** 2) + math.exp(-((t - .84) / .12) ** 2)
                 pk = Z * (.34 * math.exp(-((t - .5) / .16) ** 2) + .1 * math.exp(-((t - .5) / .35) ** 2) + .11 * ends)   # 真ん中の大きな山と左右の端の小さな山
-                pk += Vector((0, .07 * math.cos((t - .5) * 2 * math.pi * 6) * near, 0))                                   # 端のあたりを前後にでこぼこ（左右対称）
             else:
                 pk = Vector()
             R.append(P0 * (1 - t) ** 2 + Q * 2 * t * (1 - t) + P2 * t * t + Z * .05 * (math.exp(-t * 18) + math.exp(-(1 - t) * 18)) + pk)
