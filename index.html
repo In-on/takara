@@ -265,15 +265,7 @@ const T=[
  {id:'shield_star',name:'星の騎士の盾',rar:3,w:12,desc:'青い盾に金の星をいただく騎士の盾。どんな夜道でも、持ち主を導く星が光るという。'},
  {id:'heart_pendant',name:'紅いハートのペンダント',rar:2,w:22,desc:'炎のような金の縁にハートの紅玉。大切な人を想う心を映すといわれる。'},
  {id:'sword_crystal',name:'水晶の剣',rar:3,w:10,desc:'白銀に輝く刃に、蒼玉をはめた金の鍔。振るうたびに澄んだ音が鳴る。'},
- {id:'sword_ice',name:'氷晶の剣',rar:3,w:10,desc:'凍てつく結晶を削りだした刃。鍔には氷の棘が花のように開く。'},
  {id:'sword_shadow',name:'宵闇の剣',rar:3,w:10,desc:'夜色の刃に紫の光が走る。鎌のように反った鍔が闇を払う。'},
- {id:'sword_flame',name:'紅蓮の剣',rar:3,w:10,desc:'燃えさかる炎の形をした刃。紅玉が熱を帯びて脈打つ。'},
- {id:'sword_angel',name:'天翼の剣',rar:3,w:10,desc:'白銀の刃に蒼い筋、鍔には白い翼。天の使いが授けた一振り。'},
- {id:'sword_leaf',name:'若葉の剣',rar:3,w:10,desc:'若葉色の結晶の刃。鍔に芽吹いた葉が森の息吹を宿す。'},
- {id:'sword_royal',name:'王家の剣',rar:3,w:10,desc:'王冠を戴く鍔と蒼い樋。代々の王が掲げてきた宝剣。'},
- {id:'sword_abyss',name:'深淵の剣',rar:3,w:10,desc:'黒い刃にひびのような紫の光。こうもりの翼の鍔が影を呼ぶ。'},
- {id:'sword_light',name:'白銀の剣',rar:3,w:10,desc:'金の穂先を刻んだ白銀の刃。白い翼の鍔が光をはじく。'},
- {id:'sword_iron',name:'黒鉄の大剣',rar:3,w:10,desc:'幅広い黒鉄の刃に金の象嵌。紅玉の十字鍔をもつ大剣。'},
  {id:'ruby_ring',name:'紅玉の指輪',rar:4,w:5,desc:'大粒の紅玉を、とげのある金の爪がしっかりと抱く指輪。王家に伝わる秘宝。'}];
 const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
@@ -286,6 +278,8 @@ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col
 if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.crystal_sword;S.lv.sword_crystal=Math.max(S.lv.sword_crystal||1,S.lv.crystal_sword||1);
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
   delete S.col.crystal_sword;delete S.lv.crystal_sword;delete S.show.crystal_sword}
+/* 図鑑から外したお宝（剣 8 本）を選んだままなら、王冠に戻す。集めた数は保存に残す */
+if(S.sel&&!T.some(t=>t.id===S.sel))S.sel='crown';
 /* ブラウザ版（確認用）は全部 Lv.3 で持っている状態にする。アプリ版は最初から集める */
 const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(!NATIVE)for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
 unlockAll();
@@ -511,6 +505,12 @@ controls.addEventListener('end',()=>{clearTimeout(idleT);if(!viewing)idleT=setTi
 /* ---- 背景・ライト ---- */
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+/* 丸いぼかし光：ブラウザのグラデーションは細かい点（ディザ）が入り、光を強めると色の点々に見えるので、なめらかな値で計算して作る */
+function radialTex(n,stops){const d=new Uint8Array(n*n*4),h=n/2;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const t=Math.min(1,Math.hypot(x+.5-h,y+.5-h)/h);let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
+    const [t0,a]=stops[k],[t1,b]=stops[k+1],f=Math.min(1,Math.max(0,(t-t0)/(t1-t0))),i=(y*n+x)*4;
+    for(let c=0;c<4;c++)d[i+c]=Math.round(a[c]+(b[c]-a[c])*f)}
+  const t=new THREE.DataTexture(d,n,n);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 const bg=canvasTex(512,512,(g,w,h)=>{const r=g.createRadialGradient(256,210,10,256,256,380);
   r.addColorStop(0,'#55202a');r.addColorStop(.5,'#200b0e');r.addColorStop(1,'#090304');g.fillStyle=r;g.fillRect(0,0,w,h)});
 scene.background=bg;
@@ -1143,11 +1143,11 @@ const sparks=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteM
 sparks.forEach(s=>s.visible=false);
 /* Lv.3：金のオーラ（後光・放射する光・立ちのぼる金の粒・足元の光輪） */
 const AD={blending:THREE.AdditiveBlending,depthWrite:false,transparent:true};
-const glowTex=canvasTex(256,256,(g)=>{const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,236,170,1)');r.addColorStop(.25,'rgba(255,196,80,.55)');r.addColorStop(.6,'rgba(230,140,30,.16)');r.addColorStop(1,'rgba(200,100,0,0)');g.fillStyle=r;g.fillRect(0,0,256,256)});
+const glowTex=radialTex(256,[[0,[255,236,170,255]],[.25,[255,196,80,140]],[.6,[230,140,30,41]],[1,[200,100,0,0]]]);
 const rayTex=canvasTex(512,512,(g)=>{g.translate(256,256);for(let i=0;i<24;i++){const a=i/24*Math.PI*2,w=i%2?.035:.06,l=i%2?190:250;
     const gr=g.createLinearGradient(0,0,Math.cos(a)*l,Math.sin(a)*l);gr.addColorStop(0,'rgba(255,230,150,.9)');gr.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=gr;
     g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a-w)*l,Math.sin(a-w)*l);g.lineTo(Math.cos(a+w)*l,Math.sin(a+w)*l);g.closePath();g.fill()}});
-const dotTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,245,200,1)');r.addColorStop(.35,'rgba(255,200,90,.7)');r.addColorStop(1,'rgba(255,160,40,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const dotTex=radialTex(64,[[0,[255,245,200,255]],[.35,[255,200,90,179]],[1,[255,160,40,0]]]);
 const ringTex=canvasTex(256,256,(g)=>{for(const [r,w,a] of [[112,10,.9],[92,4,.6],[76,2,.5]]){g.strokeStyle=`rgba(255,200,90,${a})`;g.lineWidth=w;g.shadowColor='#ffb040';g.shadowBlur=14;g.beginPath();g.arc(128,128,r,0,Math.PI*2);g.stroke()}
   g.fillStyle='rgba(255,220,140,.9)';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.beginPath();g.arc(128+Math.cos(a)*102,128+Math.sin(a)*102,4,0,7);g.fill()}});
 const aura=new THREE.Group();aura.visible=false;scene.add(aura);
@@ -1218,8 +1218,8 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_ice','sword_shadow','sword_flame','sword_angel','sword_leaf','sword_royal','sword_abyss','sword_light','sword_iron'];
-const WF={sword_crystal:1,sword_ice:1,sword_shadow:1,sword_flame:1,sword_angel:1,sword_leaf:1,sword_royal:1,sword_abyss:1,sword_light:1,sword_iron:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_ice:1.78,sword_shadow:1.78,sword_flame:1.78,sword_angel:1.78,sword_leaf:1.78,sword_royal:1.78,sword_abyss:1.78,sword_light:1.78,sword_iron:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','shield_star','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
+const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame)}
 /* 紅蓮の剣：刃から本物の炎が立ちのぼる。炎の粒は刃の表面と刃先から生まれ、剣を回しても常に真上へ燃え上がる */
 let FIRE=null;
@@ -1338,7 +1338,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set98','coins.gltf.json?v=set98','gear.gltf.json?v=set98','swords.gltf.json?v=set98'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set100','coins.gltf.json?v=set100','gear.gltf.json?v=set100','swords.gltf.json?v=set100'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

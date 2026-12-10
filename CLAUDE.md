@@ -22,7 +22,7 @@
 | `treasures.gltf.json` | お宝のモデル（ランプ・望遠鏡・聖杯・砂時計・魔導書・王冠・クリスタル・ダイヤ・鍵・海賊帽・壺・地図・銀の延べ棒・薬瓶・ギフト箱・ベル など） |
 | `coins.gltf.json` | コイン 4 種（coin_compass, coin_crown, coin_paw, coin_swords） |
 | `gear.gltf.json` | 盾・ハートのペンダント・ルビーの指輪（shield_star, heart_pendant, ruby_ring） |
-| `swords.gltf.json` | 剣 10 種（sword_crystal, sword_ice, sword_shadow, sword_flame, sword_angel, sword_leaf, sword_royal, sword_abyss, sword_light, sword_iron） |
+| `swords.gltf.json` | 剣 2 種（sword_crystal, sword_shadow）。ほかの 8 本はユーザーの指示でゲームから外した（作り方は `swords.py` に残っている） |
 | `blender/treasures.py` | モデルを作って GLB に書き出す本体。`wave4.py`〜`wave7.py`・`swords.py` を読み込む |
 | `blender/swords.py` | 剣 10 本（参考画像から起こす `ref_sword`） |
 | `blender/glb2json.py` | GLB → ゲームが読む `*.gltf.json` に変換 |
@@ -59,6 +59,7 @@ python blender/glb2json.py swords.glb swords.gltf.json
 
 - 1 つのファイルには、そのファイルのモデルを**全部** ONLY に並べて作る（上の「ファイル」の表の名前）。1 つだけ作って上書きすると、他のモデルが消える。
 - 剣（`sword_*`）は ONLY で名前を挙げたときだけ作られる（treasures には入らない）。
+- 剣のファイルを作り直すときは `ONLY=sword_crystal,sword_shadow`（宵闇の剣は `s8.npz` も使う）。
 - 試すときは `test.glb` → `test.gltf.json` に書き出し、ゲームを `index.html?models=test.gltf.json` で開くと、そのファイルだけを読む（`test.*` は git に入れない）。
 - 素材は名前で決まる。Blender 側の素材名（`get_mat('名前', …)`）と同じ名前の素材を、`index.html` の `MAT`（`Object.assign(MAT,{…})` のところ）に高品質な three.js の素材として書く。新しい素材名を増やしたら両方に足す。
 - 図鑑での大きさ・向き：`index.html` の `SZ`（大きさの倍率）と `WF`（横幅の扱い）。最初の向きはモデルの根元の回転で決まる（剣は `ref_sword` の `yaw`・`lean`）。
