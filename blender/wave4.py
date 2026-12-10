@@ -177,8 +177,13 @@ def pirate_hat():
     for x in (-.036, -.018, 0, .018, .036):
         sk = boolop(sk, plate(rrect(.003, .02, .0012, 2), .2, 0, Matrix.Translation((x, -.112, -.02))))       # 歯のすき間
     sk = boolop(sk, plate(rrect(.056, .0028, .0012, 2), .2, 0, Matrix.Translation((0, -.098, -.02))))        # 上下の歯の境
+    def flat_back(o, zmin=-.004):
+        """裏側は帽子の面で平らに切る（つばを突き抜けないように）"""
+        for v in o.data.vertices:
+            if v.co.z < zmin: v.co.z = zmin
+        return o
     Mf = Ms @ Matrix.Translation((0, .015, 0)) @ Matrix.Scale(1.2, 4)              # 顔は骨より一回り大きく
-    sk.data.transform(Mf); A.add(sk, 'bone')
+    flat_back(sk, -.003); sk.data.transform(Mf); A.add(sk, 'bone')
     dk = [ell((x, .002, .026), .039, .045, .03, 16, 10) for x in (-.045, .045)] + [ell((0, -.068, .03), .016, .02, .03, 12, 8)]
     for o in dk: o.data.transform(Mf)
     A.add(merge(dk), 'hat_leather')                                            # 目と鼻の奥は暗く
@@ -187,10 +192,10 @@ def pirate_hat():
         a = math.radians(32) * sg; dv = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-dv.y, dv.x, 0)); c0 = Vector((0, -.12, .0))
         e1 = c0 + dv * .26 + Vector((0, 0, .035)); e2 = c0 - dv * .26 + Vector((0, 0, .035))      # 端は面から浮かせて見えるように
         mid_ = [c0 + dv * .26 * (1 - 2 * t) + Vector((0, 0, .035 * (1 - 2 * t) ** 2)) for t in (0, .15, .5, .85, 1)]
-        bn = tube(mid_, .02, radii=[1.25, .95, .8, .95, 1.25], bres=3); bn.data.transform(Ms); A.add(bn, 'bone')
+        bn = flat_back(tube(mid_, .02, radii=[1.25, .95, .8, .95, 1.25], bres=3)); bn.data.transform(Ms); A.add(bn, 'bone')
         for e in (e1, e2):
             out = e + (e - c0).normalized() * .012
-            kb = beads([out + side * ss * .022 for ss in (1, -1)], .028, 14, 10); kb.data.transform(Ms); A.add(kb, 'bone')
+            kb = flat_back(beads([out + side * ss * .022 for ss in (1, -1)], .028, 14, 10)); kb.data.transform(Ms); A.add(kb, 'bone')
     # --- 赤い羽根（ふわふわの羽根飾り：細い羽枝が左右に何本も垂れる。後ろ上へ大きく広がる） ---
     import random
     def plume(ctrl, W, seed=0):
