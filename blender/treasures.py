@@ -480,12 +480,21 @@ def lamp():
     # 胴体＋細長い注ぎ口を一体化（ボクセルリメッシュで滑らかに接合）
     prof = [(max(.0005, rx * math.sin(math.pi - math.pi * i / 48)), zc + rz * math.cos(math.pi - math.pi * i / 48)) for i in range(49)]
     body = lathe(prof, 128); body.data.transform(Matrix.Diagonal((SX, 1, 1, 1)))
-    sp_ctrl = [(.45, 0, .8), (.78, 0, .82), (1.04, 0, .87), (1.25, 0, .96), (1.4, 0, 1.1), (1.5, 0, 1.27), (1.58, 0, 1.42), (1.67, 0, 1.53), (1.77, 0, 1.59)]
+    # 注ぎ口：つなぎ目は太く、下の線は反りながらゆるく上がり、上の線は先だけ少し反る。先は真っ直ぐな管。先端は斜めに切った切り口に穴が開く
+    TA = math.radians(25); td = Vector((math.cos(TA), 0, math.sin(TA)))     # 先の真っ直ぐな部分の向き
+    t0 = Vector((1.45, 0, 1.2))                                               # 真っ直ぐな部分の始まり
+    sp_ctrl = [(.3, 0, .78), (.55, 0, .86), (.8, 0, .95), (1.0, 0, 1.03), (1.2, 0, 1.1), (1.35, 0, 1.16)]
+    sp_ctrl += [tuple(t0 + td * (.12 * k)) for k in range(5)]
     spath = catmull(sp_ctrl, 14); nn = len(spath)
-    def srad(t):
-        flare = max(0.0, (t - .86) / .14) ** 2
-        return .25 * (1 - t) ** 1.6 + .038 + .018 * flare
-    spout = tube(spath, 1.0, [srad(i / (nn - 1)) for i in range(nn)], bres=6)
+    rtab = [(.3, .34), (.55, .31), (.8, .21), (1.0, .14), (1.2, .095), (1.35, .075), (1.45, .07)]
+    def srad(x):
+        if x <= rtab[0][0]:
+            return rtab[0][1]
+        for (x0, r0), (x1, r1) in zip(rtab, rtab[1:]):
+            if x <= x1:
+                return r0 + (r1 - r0) * (x - x0) / (x1 - x0)
+        return rtab[-1][1]
+    spout = tube(spath, 1.0, [srad(p.x) for p in spath], bres=6)
     neck = lathe([(.0005, 1.05), (.33, 1.05), (.33, 1.2), (.0005, 1.2)], 96)
     blob = merge([body, spout, neck])
     m = blob.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .011
@@ -495,7 +504,22 @@ def lamp():
         pass
     s = blob.modifiers.new('s', 'SMOOTH'); s.factor = .6; s.iterations = 8
     dm = blob.modifiers.new('d', 'DECIMATE'); dm.ratio = .45
-    A.add(to_mesh(blob, True), 'gold_engr')
+    blob = to_mesh(blob, True)
+    # 先端を斜めに切り落とす（切り口は上向き、下の縁が前へ出る）
+    tu = Vector((-td.z, 0, td.x)); cc = t0 + td * .26
+    cn = (td * math.cos(math.radians(40)) + tu * math.sin(math.radians(40))).normalized()
+    ca = tu.cross(cn).normalized() if abs(cn.y) < .9 else Vector((1, 0, 0)); cb = cn.cross(ca)
+    cutter = box(-.6, .6, -.6, .6, 0, 1.2); cutter.data.transform(Matrix.Translation(cc) @ Matrix((ca, cb, cn)).transposed().to_4x4())
+    blob = boolop(blob, cutter)
+    # 切り口から管の中へ穴をあける
+    hole = tube([cc + td * .2, cc - td * .3], .052, bres=4)
+    blob = boolop(blob, hole)
+    set_smooth(blob.data, True)
+    A.add(blob, 'gold_engr')
+    # 穴の奥は暗く（すすけた内側）。切り口より少し奥で止める
+    liner = tube([cc + td * .2, cc - td * .3], .051, bres=4)
+    cut2 = box(-.6, .6, -.6, .6, 0, 1.2); cut2.data.transform(Matrix.Translation(cc - cn * .03) @ Matrix((ca, cb, cn)).transposed().to_4x4())
+    A.add(boolop(liner, cut2), 'iron')
     # 注ぎ口の先端（開いた口）
     # 楕円体の表面
     def epos(th, z):
