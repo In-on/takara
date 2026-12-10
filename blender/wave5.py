@@ -149,7 +149,7 @@ def band(path, wdir, w, cup=.12, cyclic=False, uscale=2.0, notch=False, NC=7):
             a = i * NC + c; F.append((a, a + NC, a + NC + 1, a + 1))
     return mk_uv(V, F, UV, True, False)
 
-def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None, w0=None, pinch=0.0):
+def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, rise=.1, tail_fixed=False, avoid=None, dep=.09, tail_flat=False, tail_frame=None, w0=None, pinch=0.0, mirror=False):
     """布リボンの蝶結び。輪は本物のリボンのように、結び目から手前の層で外へ出て、外の端で折り返し、奥の層で戻る。
     手前の層は少し上、奥の層は少し下にずらして上下に重なって見え、真ん中（結び目）は帯を絞って潰す。
     中央は小さく巻いた結び目、そこから左右斜め下へ幅広の端がV字に切れて垂れる。avoid：頂点を他の物から押し出す関数"""
@@ -181,7 +181,14 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                     f += hit
                 for v, q in zip(vs, co): v.co = avoid(q + Vector((0, 0, f * g(q))))
         A.add(ob, 'ribbon')
-    for sg in (1, -1):
+    def mirrored(ob):
+        """結び目を通る左右の面で鏡に映した複製（面の向きも裏返す）"""
+        me = ob.data.copy()
+        for v in me.vertices:
+            v.co = v.co - sd * (2 * (v.co - c).dot(sd))
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
+        return link(bpy.data.objects.new('m', me))
+    for sg in ((-1,) if mirror else (1, -1)):
         if w0 is not None:
             # 箱の上の蝶結び：上の層・下の層を結び目から外へ平行にのばし、外端を半円の曲線1本でつなぐ（折れ・段差・くぼみなし）
             Df, Db = dep * .62, .03                               # 手前（上）の層・奥（下）の層の離れ量
@@ -226,7 +233,10 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                 if f <= 0: continue
                 vd = min(max((q.dot(up) - rise * sc) / (w * sc * .5), -1.0), 1.0)
                 v.co = v.co - sd * (math.copysign(1, x) * pinch * sc * f * (1 - vd * vd) ** 1.5)
-        put(ob, soft=w0 is not None)
+        if mirror:
+            ob2 = mirrored(ob); put(ob, soft=w0 is not None); put(ob2, soft=w0 is not None)
+        else:
+            put(ob, soft=w0 is not None)
     # 結び目：左右の軸のまわりに帯を巻く（小さく、ふっくら）
     kp = [c + (up * math.cos(TAU * k / 32) * .07 - fw * math.sin(TAU * k / 32) * .06) * sc for k in range(32)]
     put(band(kp, sd, w * sc * .55, cup=.3, cyclic=True, uscale=1.4))
@@ -235,7 +245,7 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
             sd, fw = sd0, fw0
         if tail_frame:                         # 端だけ別の向き（sd, up, fw）で置く
             sd, up, fw = (Vector(v).normalized() for v in tail_frame)
-        for sg in (1, -1):
+        for sg in ((-1,) if mirror else (1, -1)):
             path = catmull([P(sg * .03, -.04, -.02)] + [P(sg * x, z, y) for x, z, y in tail], 12)
             def wd(t, p, tg, sg=sg):
                 if tail_flat:                  # 箱のふたに寝かせてぴったり沿わせる（幅は水平）
@@ -243,7 +253,11 @@ def bow(A, c, up, fw, span=.6, w=.09, tail=None, sc=1.0, yaw=0.0, small=False, r
                 base = tg.cross(fw).normalized()
                 tw = .55 * math.sin(t * math.pi * 1.2) * sg
                 return base * math.cos(tw) + fw * math.sin(tw)
-            put(band(path, wd, lambda t: w * sc * (.6 + .25 * t), cup=.15, uscale=1.4, notch=True, NC=9))
+            tb = band(path, wd, lambda t: w * sc * (.6 + .25 * t), cup=.15, uscale=1.4, notch=True, NC=9)
+            if mirror:
+                tb2 = mirrored(tb); put(tb); put(tb2)
+            else:
+                put(tb)
 
 def shard(a, b, w, t, k0=.2, k1=.8, e=.008):
     """平たい氷の結晶片：両端が尖った六角の板で、中央に稜線（上下）。縁にも少し厚み。面はフラット"""
@@ -373,7 +387,7 @@ def bell():
                     p = p.copy(); k = (rb + m) / max(r, 1e-5); p.x *= k; p.y *= k
                     if r < 1e-5: p.y = -(rb + m)
         return p
-    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid, w0=.1, dep=.2, pinch=.03,   # 輪はプレゼントと同じ作り、外端の真ん中を少しくびれさせる
+    bow(A, c, Z, Vector((0, -1, 0)), span=.6, w=.19, sc=1.05, yaw=0, rise=.14, avoid=avoid, w0=.1, dep=.2, pinch=.03, mirror=True,   # 左側を右へ鏡写しにして左右対称。輪はプレゼントと同じ作り、外端の真ん中を少しくびれさせる
         tail=[(.12, -.1, -.03), (.26, -.26, -.06), (.42, -.44, -.08), (.53, -.59, -.06)])   # 元の長さより少し短く
     holly_cluster(A, c + Vector((0, -.1, .05)), Z, Vector((0, -1, .3)), 3, 2, .95, lsc=1.2)
     return hero(A.finish(), -.28, 0)             # 少し下から見上げる向き：鐘の中が少しのぞく
