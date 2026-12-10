@@ -810,6 +810,7 @@ const mapTex=canvasTex(2048,1365,(g,W,H)=>{const r=RND(21);agedPaper(g,W,H,21);
   /* 長い年月で色あせる：全体をセピアに寄せて彩度を落とし、黄ばませる */
   g.save();g.globalCompositeOperation='color';g.fillStyle='rgba(150,110,62,.5)';g.fillRect(0,0,W,H);
   g.globalCompositeOperation='multiply';g.fillStyle='rgba(222,196,150,.55)';g.fillRect(0,0,W,H);g.restore();
+  g.save();g.globalCompositeOperation='multiply';g.fillStyle='rgba(176,140,98,.6)';g.fillRect(0,0,W,H);g.restore();
   /* 折り目に沿ったすり切れ（白くかすれ、まわりが茶色い） */
   for(const [x0,y0,x1,y1] of [[W/3,0,W/3,H],[W*2/3,0,W*2/3,H],[0,H/2,W,H/2]]){for(let k=0;k<3;k++){g.strokeStyle=k<2?'rgba(110,70,30,.16)':'rgba(240,225,190,.35)';g.lineWidth=k==0?26:k==1?10:3;g.beginPath();g.moveTo(x0,y0);
     for(let t=0;t<=1;t+=.02)g.lineTo(x0+(x1-x0)*t+(x0==x1?(r()-.5)*6:0),y0+(y1-y0)*t+(y0==y1?(r()-.5)*6:0));g.stroke()}}
@@ -857,8 +858,8 @@ Object.assign(MAT,{
   bone:new THREE.MeshPhysicalMaterial({color:0xeee6d2,roughness:.42,clearcoat:.35,clearcoatRoughness:.3,sheen:.2,sheenColor:new THREE.Color(0xfff6e0)}),
   feather:new THREE.MeshPhysicalMaterial({map:featherTex,bumpMap:featherTex,bumpScale:3,roughness:.55,sheen:1,sheenRoughness:.35,sheenColor:new THREE.Color(0xff5060),side:THREE.DoubleSide}),
   porcelain:new THREE.MeshPhysicalMaterial({map:vaseTex,color:0xffffff,roughness:.12,clearcoat:1,clearcoatRoughness:.04,side:THREE.DoubleSide}),
-  parchment:new THREE.MeshStandardMaterial({map:mapTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xffffff,roughness:.88}),
-  parchment_back:new THREE.MeshStandardMaterial({map:mapBackTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xf2dcbc,roughness:.9,emissive:0x3a2410,emissiveIntensity:.6}),
+  parchment:new THREE.MeshStandardMaterial({map:mapTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xc9ae86,roughness:.9}),
+  parchment_back:new THREE.MeshStandardMaterial({map:mapBackTex,bumpMap:mapBackTex,bumpScale:1.2,color:0xc4a47a,roughness:.92,emissive:0x2a1808,emissiveIntensity:.45}),
   ingot:new THREE.MeshPhysicalMaterial({color:0xc4c7ce,metalness:1,roughness:.85,roughnessMap:ingotTex,bumpMap:ingotTex,bumpScale:.8,clearcoat:.25,clearcoatRoughness:.25}),
   shell:new THREE.MeshPhysicalMaterial({map:shellTex,bumpMap:shellTex,bumpScale:1.5,color:0xffffff,roughness:.42,clearcoat:.6,clearcoatRoughness:.25,side:THREE.DoubleSide}),
   nacre:new THREE.MeshPhysicalMaterial({map:nacreTex,color:0xffe2e6,roughness:.18,clearcoat:.8,clearcoatRoughness:.08,iridescence:.75,iridescenceIOR:1.6,iridescenceThicknessRange:[250,900],sheen:.4,sheenColor:new THREE.Color(0xb090ff),emissive:0x5a1a2a,emissiveIntensity:.35,side:THREE.DoubleSide}),
@@ -1221,7 +1222,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set42','coins.gltf.json?v=set42','gear.gltf.json?v=set42'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set43','coins.gltf.json?v=set43','gear.gltf.json?v=set43'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

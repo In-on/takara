@@ -133,7 +133,19 @@ def pirate_hat():
     SG = -1 if N(NE // 2, .7).y > 0 else 1   # 外側（正面の板の表）を向く符号
     def NO(i, s): return N(i, s) * SG
     def TS(i, s): return (S(i, min(s + .02, 1)) - S(i, max(s - .02, 0))).normalized()
-    # 縁の金の線・ねじり紐はいったん外した
+    # --- 金の縁飾り ---
+    band = [[S(i, s) + NO(i, s) * .019 for s in (.9, .93, .965, 1.0)] for i in range(NR)]
+    A.add(solidify(grid_uv(band, cu=True), .008, 0, False), 'gold_satin')
+    band_in = [[S(i, s) - NO(i, s) * .019 for s in (1.0, .965, .93)] for i in range(NR)]
+    A.add(solidify(grid_uv(band_in, cu=True), .008, 0, False), 'gold_satin')
+    A.add(tube([S(i, 1) + TS(i, 1) * .006 for i in range(NR)], .022, cyclic=True, bres=3), 'gold')
+    # ねじり紐（2本のらせん）
+    for ph0 in (0, math.pi):
+        pts = []
+        for i in range(NR):
+            ph = ph0 + TAU * i / 5; c = S(i, .88) + NO(i, .88) * .024
+            pts.append(c + NO(i, .88) * .008 * math.cos(ph) + TS(i, .88) * .009 * math.sin(ph))
+        A.add(tube(pts, .0075, cyclic=True, bres=1), 'gold')
     # つばの裏（平らな部分の下面）は赤い裏地
     lin = [[S(i, s) + NO(i, s) * .019 for s in [k / 10 * .32 for k in range(11)]] for i in range(NR)]
     A.add(grid_uv(lin, cu=True), 'velvet')

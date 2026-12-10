@@ -217,28 +217,39 @@ def coin_unicorn():
     head = [(-.44, -.07), (-.41, .02), (-.33, .12), (-.25, .2), (-.19, .29), (-.15, .34), (-.08, .38), (.02, .37), (.12, .37),
             (.24, .3), (.33, .14), (.37, -.04), (.33, -.22), (.23, -.38), (.09, -.5), (-.05, -.57), (-.175, -.61),
             (-.12, -.5), (-.08, -.38), (-.05, -.27), (-.07, -.2), (-.16, -.225), (-.25, -.25), (-.33, -.215), (-.41, -.18), (-.455, -.13)]
-    locks = [[(.0, .39), (.14, .46), (.3, .43), (.39, .3), (.27, .34), (.12, .36)],          # たてがみ：首すじから右下へ流れる房
-             [(.18, .36), (.33, .37), (.45, .25), (.47, .1), (.38, .18), (.26, .25)],
-             [(.3, .22), (.43, .15), (.5, -.02), (.48, -.15), (.41, -.04), (.33, .04)],
-             [(.35, .04), (.47, -.08), (.52, -.24), (.48, -.37), (.42, -.24), (.34, -.14)],
-             [(.33, -.15), (.44, -.28), (.47, -.44), (.42, -.53), (.37, -.4), (.28, -.3)],
-             [(-.16, .35), (-.1, .46), (-.02, .47), (-.03, .4), (-.06, .36)]]              # 前髪
+    def strand(p0, p1, p2, W):
+        """根元が太く、先がとがって外へ流れるたてがみの房"""
+        C = qbez(p0, p1, p2, 14); up = []; lo = []
+        for i in range(len(C)):
+            a_, b_ = Vector(C[max(i - 1, 0)]), Vector(C[min(i + 1, len(C) - 1)]); t_ = (b_ - a_).normalized(); n_ = Vector((-t_.y, t_.x))
+            u = i / (len(C) - 1); w_ = W * (1 - u) ** .8 * (.7 + .3 * math.sin(math.pi * min(1, u * 1.6)))
+            up.append(tuple(Vector(C[i]) + n_ * w_)); lo.append(tuple(Vector(C[i]) - n_ * w_ * .7))
+        return up + lo[::-1][1:-1], C
+    STR = [((-.02, .34), (.12, .52), (.3, .5), .075), ((.08, .32), (.27, .46), (.42, .36), .08), ((.17, .26), (.37, .33), (.5, .19), .08),
+           ((.24, .14), (.44, .17), (.54, .0), .08), ((.28, .0), (.47, -.02), (.53, -.19), .075), ((.27, -.14), (.45, -.2), (.48, -.37), .072),
+           ((.21, -.28), (.38, -.37), (.39, -.53), .068), ((.11, -.4), (.26, -.51), (.22, -.64), .06),
+           ((-.13, .34), (-.1, .45), (.0, .49), .05)]
+    locks = [strand(*st_)[0] for st_ in STR]
     cheek = [(-.2, -.2), (-.05, -.2), (.06, -.06), (.07, .08), (-.01, .14), (-.1, .09), (-.18, -.04)]
     for s in (1, -1):
         Mx = faceM(s); K = .86; P = KM(Mx, K, (.02, .02))
         cadd(A, plate(catmull(head, 3, closed=True), .035, .032, P @ Matrix.Translation((0, 0, .04))), mc)
         for k, lk in enumerate(locks):
-            cadd(A, plate(catmull(lk, 4, closed=True), .018, .016, P @ Matrix.Translation((0, 0, .085 + .008 * k))), mc)
-            if k < 5:
-                cadd(A, tube([P @ Vector((x, y, .12 + .008 * k)) for x, y in catmull([lk[0], lk[2], lk[3]], 6)][1:-2], .006, bres=1), mc)
+            zk = .082 + .007 * (len(locks) - k)
+            cadd(A, plate(lk, .016, .014, P @ Matrix.Translation((0, 0, zk))), mc)
+            C = strand(*STR[k])[1]
+            cadd(A, tube([P @ Vector((x, y, zk + .032)) for x, y in C[2:-4]], .0055, bres=1), mc)
         cadd(A, tube([P @ Vector((x, y, .108)) for x, y in catmull([(-.2, -.215), (-.06, -.19), (.03, -.1), (.06, .02), (.02, .12)], 6)], .013, bres=2), mc)   # 頬からあごの線
-        ear = catmull([(-.035, .34), (-.01, .47), (.025, .56), (.06, .46), (.1, .36)], 4, closed=True)
+        ear = catmull([(-.04, .34), (-.02, .48), (.02, .6), (.05, .5), (.09, .36)], 4, closed=True)
         cadd(A, plate(ear, .025, .02, P @ Matrix.Translation((0, 0, .07))), mc)
-        cadd(A, plate(catmull([(-.005, .37), (.02, .5), (.05, .38)], 4, closed=True), .008, .006, P @ Matrix.Translation((0, 0, .1))), mc)
+        cadd(A, plate(catmull([(-.01, .38), (.015, .52), (.045, .39)], 4, closed=True), .008, .006, P @ Matrix.Translation((0, 0, .1))), mc)
         # 角：ねじれの段がある円すい（額から左上へ）
-        base, tip = Vector((-.17, .33)), Vector((-.38, .585)); dv = tip - base; L = dv.length; ang = math.atan2(dv.y, dv.x) - math.pi / 2
-        horn = lathe([(.0005, 0), (.06, 0)] + [(.06 * (1 - t / 14) * (1 + .14 * (t % 2)), L * t / 14) for t in range(1, 14)] + [(.0005, L)], 40)
-        cadd(A, xf(horn, P @ Matrix.Translation((base.x, base.y, .1)) @ Matrix.Scale(.55, 4, (0, 0, 1)) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'X')), mc)
+        base, tip = Vector((-.16, .33)), Vector((-.4, .68)); dv = tip - base; L = dv.length; ang = math.atan2(dv.y, dv.x) - math.pi / 2
+        HM = P @ Matrix.Translation((base.x, base.y, .1)) @ Matrix.Scale(.55, 4, (0, 0, 1)) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+        horn = lathe([(.0005, 0), (.062, 0)] + [(.062 * (1 - t / 16) ** .9, L * t / 16) for t in range(1, 16)] + [(.0005, L)], 40)
+        cadd(A, xf(horn, HM), mc)
+        hx = [Vector(((.062 * (1 - t) ** .9 + .004) * math.cos(t * 5.5 * TAU), L * t, (.062 * (1 - t) ** .9 + .004) * math.sin(t * 5.5 * TAU))) for t in [i / 160 for i in range(4, 150)]]
+        cadd(A, tube([HM @ v for v in hx], .009, radii=[1 - .7 * i / len(hx) for i in range(len(hx))], bres=1), mc)   # らせんの溝
         # 目（アーモンド形のふちと瞳）、眉の段、鼻の穴、口、頬の線
         eye = [(-.2, .14), (-.15, .175), (-.1, .17), (-.13, .145), (-.17, .13)]
         cadd(A, plate(catmull(eye, 4, closed=True), .006, .006, P @ Matrix.Translation((0, 0, .112))), mc)
@@ -254,24 +265,27 @@ def coin_unicorn():
 # ---------------- 銀貨：宝箱 ----------------
 def coin_chest():
     A = Acc('coin_chest'); coin_body(A, 'silver'); field_stars(A, 'silver', 12, .6, skip=(1, 11)); mc = 'coin_silver_relief'
-    w, d = .74, .46; R = d / 2; yb, yt = -.38, .19                 # 箱の幅・奥行き・底と上端（立体で作り、斜めに向けて浅く押しつぶす）
+    w, d = .8, .5; R = d / 2; RY = R * 1.15; yb, yt = -.3, .1                 # 箱の幅・奥行き・底と上端（立体で作り、斜めに向けて浅く押しつぶす）
     def box(sx, sy, sz, c, bev=.012):
         return plate([(-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)], sz / 2, bev, Matrix.Translation(c))
     lid_o = [(R, yt)] + [(R * math.cos(math.pi * i / 20), yt + .03 + R * .85 * math.sin(math.pi * i / 20)) for i in range(21)] + [(-R, yt)]
     Ry = Matrix.Rotation(math.pi / 2, 4, 'Y')
     for s in (1, -1):
-        Mx = faceM(s); K = .9; fl = .14; a = math.radians(-26)
-        RT = Matrix.Rotation(.3, 4, 'X') @ Matrix.Rotation(a, 4, 'Y')            # 少し上から見下ろす向き（ふたの上面が見える）
-        zoff = -min((RT @ Vector((x, y, z))).z for x in (-w / 2 - .05, w / 2 + .05) for y in (yb - .03, yt + .26) for z in (-d / 2 - .05, d / 2 + .05)) * fl - .012
+        Mx = faceM(s); K = .9; fl = .14; a = math.radians(-13)
+        RT = Matrix.Rotation(.2, 4, 'X') @ Matrix.Rotation(a, 4, 'Y')            # 少し上から見下ろす向き（ふたの上面が見える）
+        zoff = -min((RT @ Vector((x, y, z))).z for x in (-w / 2 - .05, w / 2 + .05) for y in (yb - .03, yt + .06 + RY) for z in (-d / 2 - .05, d / 2 + .05)) * fl - .012
         CT = KM(Mx, K, (-.05, .0)) @ Matrix.Translation((0, 0, zoff)) @ Matrix.Diagonal((1, 1, fl, 1)) @ RT
         parts = [box(w, yt - yb, d, (0, (yt + yb) / 2, 0), .01)]
         for x, z in ((-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)):     # 角の金具（縦）
             parts.append(box(.07, yt - yb, .07, (x, (yt + yb) / 2, z)))
         parts.append(box(w + .06, .065, d + .06, (0, yt - .01, 0)))         # 上の帯
-        parts.append(box(w + .08, .08, d + .08, (0, yb + .02, 0)))          # 底の帯（台座）
+        parts.append(box(w + .08, .07, d + .08, (0, yb + .04, 0)))          # 底の帯（台座）
+        for x in (-w / 2, w / 2):                                           # 四隅の足
+            for z in (-d / 2, d / 2):
+                parts.append(box(.1, .07, .1, (x, yb - .02, z)))
         for o in parts:
             cadd(A, xf(o, CT), mc)
-        for y in (-.2, -.06, .07):                                           # 板の継ぎ目（前と横）
+        for y in (-.17, -.04):                                               # 板の継ぎ目（前と横）
             cadd(A, tube([CT @ Vector((x, y, d / 2 + .004)) for x in (-w / 2 + .04, w / 2 - .04)], .009, bres=1), mc)
             cadd(A, tube([CT @ Vector((w / 2 + .004, y, z)) for z in (d / 2 - .04, -d / 2 + .04)], .009, bres=1), mc)
         def lid_mesh(x0, x1, rr, ry):                                        # かまぼこ形（両端はふさぐ）
@@ -286,16 +300,16 @@ def coin_chest():
                 F.append((0, 2 + i, 1 + i)); F.append((m, m + 1 + i, m + 2 + i))
             F.append((1, m + 1, m, 0)); F.append((0, m, m + n + 1, n + 1))
             ob = mk(V, F, True); clean(ob, True); return ob
-        cadd(A, xf(lid_mesh(-w / 2, w / 2, R, R * .85), CT), mc)
+        cadd(A, xf(lid_mesh(-w / 2, w / 2, R + .015, RY), CT), mc)
         for x in (-w / 2 + .03, w / 2 - .03):                                # ふたの両端の帯
-            cadd(A, xf(lid_mesh(x - .035, x + .035, R + .02, R * .85 + .02), CT), mc)
-        for t in (.25, .5, .75):                                             # ふたの板の継ぎ目
-            ang = math.pi * t; y = yt + .03 + (R * .85 + .006) * math.sin(ang); z = (R + .006) * math.cos(ang)
+            cadd(A, xf(lid_mesh(x - .035, x + .035, R + .035, RY + .02), CT), mc)
+        for t in (.2, .4, .6, .8):                                           # ふたの板の継ぎ目
+            ang = math.pi * t; y = yt + .03 + (RY + .006) * math.sin(ang); z = (R + .021) * math.cos(ang)
             cadd(A, tube([CT @ Vector((x, y, z)) for x in (-w / 2 + .07, w / 2 - .07)], .012, bres=1), mc)
-        lock = catmull([(-.075, -.13), (.075, -.13), (.085, .05), (.06, .09), (-.06, .09), (-.085, .05)], 3, closed=True)
+        lock = catmull([(-.085, -.12), (.085, -.12), (.095, .06), (.065, .1), (-.065, .1), (-.095, .06)], 3, closed=True)
         key = [(-.012, -.045), (-.02, -.09), (.02, -.09), (.012, -.045)] + [(.022 * math.cos(a_), .0 + .022 * math.sin(a_)) for a_ in [-1.0 + i * (math.pi + 2.0) / 14 for i in range(15)]]
-        cadd(A, plate(lock, .03, .012, CT @ Matrix.Translation((0, yt - .14, d / 2 + .045))), mc)   # 錠前
-        cadd(A, plate(key, .006, .004, CT @ Matrix.Translation((0, yt - .14, d / 2 + .09))), 'coin_silver_field')   # 鍵穴（暗い色）
+        cadd(A, plate(lock, .03, .012, CT @ Matrix.Translation((0, yt - .06, d / 2 + .045))), mc)   # 錠前（ふたと箱の合わせ目）
+        cadd(A, plate(key, .006, .004, CT @ Matrix.Translation((0, yt - .06, d / 2 + .09))), 'coin_silver_field')   # 鍵穴（暗い色）
     return finish_coin(A)
 
 # ---------------- 銀貨：肉球 ----------------

@@ -551,6 +551,29 @@ def lamp():
     curl = [Vector((x, 0, z)) for x, z in c_spiral(-1.5, .86, .075, 0.3, 1.3, 26, -1)]
     A.add(tube([Vector((-1.36, 0, .97))] + curl, .02, bres=2), 'gold')
     A.add(beads([Vector((-1.4, 0, 1.2)) + Vector((0, s * .05, 0)) for s in (-1, 1)], .018), 'gold')
+    # 飾り：取っ手の両脇に細い玉縁、内側にもう1本の細い弧、その間に唐草（C字の渦巻き）と蒼玉、付け根に葉
+    for sy in (-1, 1):
+        A.add(tube([p + Vector((0, sy * .046, 0)) for p in hp[3:-3]], .011, bres=1), 'gold')
+    hc = Vector((-1.12, 0, 1.08))
+    def inward(i):
+        t = (hp[min(i + 1, hn - 1)] - hp[max(i - 1, 0)]).normalized(); n = Vector((-t.z, 0, t.x))
+        return n if n.dot(hc - hp[i]) > 0 else -n
+    inner = [hp[i] + inward(i) * (.15 * math.sin(math.pi * i / (hn - 1)) ** .8) for i in range(hn)]
+    A.add(tube(inner[4:-4], .016, bres=2), 'gold')
+    A.add(beads([inner[i] for i in range(8, hn - 8, 10)], .022, 12, 8), 'gold')
+    for (cx, cz, a0, d) in ((-1.02, 1.2, math.pi * .9, -1), (-1.24, 1.15, math.pi * 1.7, 1), (-1.2, .94, math.pi * .2, -1), (-1.0, .92, math.pi * 1.1, 1)):
+        sp = [Vector((x, 0, z)) for x, z in c_spiral(cx, cz, .07, a0, 1.15, 24, d)]
+        A.add(tube(sp, .012, radii=[1 - .5 * k / 23 for k in range(24)], bres=2), 'gold')
+        A.add(beads([sp[-1]], .014, 10, 7), 'gold')
+    jewel(A, hc + Vector((0, -.02, 0)), Vector((0, -1, 0)), .045, .06, 'sapphire', prongs=4)
+    jewel(A, hc + Vector((0, .02, 0)), Vector((0, 1, 0)), .045, .06, 'sapphire', prongs=0)
+    A.add(beads([hc], .05, 16, 12), 'gold')
+    for base, dirs in ((Vector((-.64, 0, 1.0)), (Vector((.5, 0, 1)), Vector((.9, 0, .3)), Vector((-.3, 0, 1)))),
+                       (Vector((-.7, 0, .73)), (Vector((.6, 0, -1)), Vector((1, 0, -.2)), Vector((-.2, 0, -1))))):
+        for dv in dirs:
+            A.add(blade(base, dv.normalized(), .16, .05, .02), 'gold')
+        A.add(beads([base], .04, 14, 10), 'gold')
+    A.add(beads([hp[hn // 2 - 6] + (hp[hn // 2 - 6] - hc).normalized() * .05], .03, 12, 8), 'gold')
     # 台座：くびれた柄とノブ、広がる裾
     foot = [(.0005, -.26), (.47, -.26), (.49, -.24), (.485, -.21), (.455, -.19), (.4, -.16), (.32, -.12), (.24, -.07), (.17, -.01), (.13, .05),
             (.11, .1), (.13, .14), (.165, .18), (.17, .21), (.14, .25), (.11, .29), (.105, .35), (.13, .42), (.18, .48), (.24, .53)]
