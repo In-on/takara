@@ -543,8 +543,8 @@ def potion():
     fw = Vector((1, 0, 0)); up = Z                  # 札は瓶の右の側面に平行に沿わせる
     side = up.cross(fw).normalized()
     tilt = Matrix.Rotation(.16, 3, fw); sx, sz = tilt @ side, tilt @ up
-    Wt, Ht = .25, .35
-    c0 = Vector((.655, -.04, .47))
+    Wt, Ht = .19, .27
+    c0 = Vector((.655, -.04, .53))
     hole = c0 + sz * (Ht * .74)
     # 結び目から札の穴へ垂れるひも（2本）
     for o, sag in ((-1, 0.0), (1, .028)):                      # 2本は結び目と札の穴でだけ寄り、途中は自然に離れて少し垂れ方も違う

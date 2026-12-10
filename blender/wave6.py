@@ -326,5 +326,67 @@ def coin_paw():
             cadd(A, plate(oval(rx, ry), .025, .04, P @ Matrix.Translation((x, y, .04)) @ Matrix.Rotation(rot, 4, 'Z')), mc)
     return finish_coin(A)
 
+
+# ---------------- 銀貨：海賊旗（ドクロと交差した骨） ----------------
+def coin_skull():
+    A = Acc('coin_unicorn'); coin_body(A, 'silver'); field_stars(A, 'silver', 12, .6, skip=(0,)); mc = 'coin_silver_relief'; dk = 'coin_silver_field'
+    def oval(cx, cy, rx, ry, n=36, rot=0.0):
+        return [(cx + rx * math.cos(TAU * i / n) * math.cos(rot) - ry * math.sin(TAU * i / n) * math.sin(rot),
+                 cy + rx * math.cos(TAU * i / n) * math.sin(rot) + ry * math.sin(TAU * i / n) * math.cos(rot)) for i in range(n)]
+    # 頭：丸い頭頂、少しすぼまる頬、四角いあご
+    cran = [(.29 * math.cos(math.radians(a)), .12 + .3 * math.sin(math.radians(a))) for a in range(-30, 211, 8)]
+    head = cran + [(-.22, -.07), (-.17, -.12), (-.16, -.25), (-.1, -.29), (.1, -.29), (.16, -.25), (.17, -.12), (.22, -.07)]
+    for sd in (1, -1):
+        Mx = faceM(sd); K = .9; P = KM(Mx, K, (0, .03))
+        # 交差した骨（頭の後ろ）：太い軸と両端のふたこぶ
+        for a0 in (math.radians(38), math.radians(142)):
+            d = Vector((math.cos(a0), math.sin(a0))); n_ = Vector((-d.y, d.x)); c = Vector((0, -.1))
+            e0, e1 = c - d * .5, c + d * .5
+            cadd(A, tube([P @ Vector((q.x, q.y, .05)) for q in (e0 + d * .04, e1 - d * .04)], .045, bres=3), mc)
+            for e in (e0, e1):
+                cadd(A, beads([P @ Vector((q.x, q.y, .05)) for q in (e + n_ * .045, e - n_ * .045)], .058, 16, 12), mc)
+        cadd(A, plate(head, .035, .04, P @ Matrix.Translation((0, 0, .07))), mc)
+        # 目のくぼみ・鼻・歯（暗い色の象嵌）と、眉の段
+        for x in (-.11, .11):
+            cadd(A, plate(oval(x, .07, .078, .07, 36, -.25 * (1 if x > 0 else -1)), .006, .004, P @ Matrix.Translation((0, 0, .15))), dk)
+            cadd(A, tube([P @ Vector((x + .09 * math.cos(t), .07 + .085 * math.sin(t), .152)) for t in [math.radians(a) for a in range(25, 160, 10)]], .012, bres=1), mc)
+        cadd(A, plate([(0, -.025), (.035, -.1), (0, -.09), (-.035, -.1)], .006, .004, P @ Matrix.Translation((0, 0, .15))), dk)
+        for x in (-.075, -.025, .025, .075):
+            cadd(A, tube([P @ Vector((x, y, .153)) for y in (-.19, -.27)], .008, bres=1), dk)
+        cadd(A, tube([P @ Vector((x, -.19, .153)) for x in (-.12, .12)], .008, bres=1), dk)
+        # 頭頂のひびと、ほお骨の線
+        cadd(A, tube([P @ Vector((x, y, .148)) for x, y in ((.05, .41), (.08, .33), (.06, .27), (.1, .22))], .007, bres=1), dk)
+    return finish_coin(A)
+
+# ---------------- 銀貨：錨（ロープが巻きつく） ----------------
+def coin_anchor():
+    A = Acc('coin_chest'); coin_body(A, 'silver'); field_stars(A, 'silver', 12, .6, skip=(0, 6)); mc = 'coin_silver_relief'
+    for sd in (1, -1):
+        Mx = faceM(sd); K = .92; P = KM(Mx, K, (0, 0))
+        V3 = lambda x, y, z: P @ Vector((x, y, z))
+        # 軸と上の輪
+        cadd(A, plate([(-.04, -.42), (.04, -.42), (.035, .3), (-.035, .3)], .03, .02, P @ Matrix.Translation((0, 0, .05))), mc)
+        cadd(A, tube([V3(.075 * math.sin(TAU * k / 32), .4 + .075 * math.cos(TAU * k / 32), .065) for k in range(32)], .026, cyclic=True, bres=2), mc)
+        # 横木（両端に丸い玉）
+        cadd(A, plate([(-.25, .2), (.25, .2), (.25, .26), (-.25, .26)], .03, .02, P @ Matrix.Translation((0, 0, .06))), mc)
+        cadd(A, beads([V3(x, .23, .085) for x in (-.27, .27)], .042, 16, 12), mc)
+        # 腕：下にふくらむ弧と、先の矢じり形の爪
+        arc = [Vector((.38 * math.cos(math.radians(a)), -.06 + .38 * math.sin(math.radians(a)))) for a in range(200, 341, 5)]
+        cadd(A, tube([V3(q.x, q.y, .07) for q in arc], .038, bres=3), mc)
+        for q, nq in ((arc[0], arc[1]), (arc[-1], arc[-2])):
+            d = (q - nq).normalized(); n_ = Vector((-d.y, d.x)); tip = q + d * .14
+            fl = [tip, q + n_ * .075 - d * .02, q + d * .02, q - n_ * .075 - d * .02]
+            cadd(A, plate([(v.x, v.y) for v in fl], .025, .015, P @ Matrix.Translation((0, 0, .06))), mc)
+        cadd(A, plate([(0, -.52), (.06, -.42), (0, -.4), (-.06, -.42)], .025, .015, P @ Matrix.Translation((0, 0, .06))), mc)   # 下のとがり
+        # ロープ：輪から軸に巻きつきながら下り、右の腕へ垂れる
+        R = []
+        for k in range(90):
+            t = k / 89; y = .34 - .56 * t; ph = t * 4.5 * TAU
+            R.append(Vector((.07 * math.sin(ph), y, .1 + .035 * math.cos(ph))))
+        tail = [R[-1], Vector((.12, -.28, .1)), Vector((.2, -.22, .11)), Vector((.26, -.14, .1)), Vector((.3, -.04, .1))]
+        path = R + catmull(tail, 6)[1:]
+        cadd(A, tube([P @ v for v in path], .018, bres=2), mc)
+    return finish_coin(A)
+
 WAVE6 = {'coin_crown': coin_crown, 'coin_compass': coin_compass, 'coin_swords': coin_swords,
-         'coin_unicorn': coin_unicorn, 'coin_chest': coin_chest, 'coin_paw': coin_paw}
+         'coin_unicorn': coin_skull, 'coin_chest': coin_anchor, 'coin_paw': coin_paw}

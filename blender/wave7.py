@@ -50,7 +50,7 @@ def facet_gem(outline, crown=.35, pav=.75, table=.58):
     for rg in R:
         idx.append(list(range(len(V), len(V) + n))); V += rg
     cul = len(V); V.append((cx, cy, -pav * s))
-    F = [tuple(idx[0])]
+    ctr = len(V); V.append((cx, cy, crown * s)); F = [(idx[0][k], idx[0][(k + 1) % n], ctr) for k in range(n)]   # テーブルは中心から扇形に（へこんだ輪郭でも崩れない）
     def zig(A_, B_):
         for k in range(n):
             F.append((A_[k], A_[(k + 1) % n], B_[k])); F.append((B_[k], A_[(k + 1) % n], B_[(k + 1) % n]))
@@ -340,20 +340,25 @@ def wing_pendant():
 def heart_pendant():
     A = Acc('heart_pendant')
     ho = []
-    for k in range(48):
-        t = TAU * k / 48
-        ho.append((.0105 * 16 * math.sin(t) ** 3, .0105 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
-    ho = ho[::-1] if sum(ho[i][0] * ho[(i + 1) % 48][1] - ho[(i + 1) % 48][0] * ho[i][1] for i in range(48)) < 0 else ho
+    # きれいなハート：左右の丸いふくらみ（円弧）と、下のとがりへ向かうなだらかな曲線
+    lr, lc = .088, Vector((.078, .035)); tip = Vector((0, -.19))
+    right = []
+    for k in range(25):                                    # 右のふくらみ：切れ込み → 頂上 → 右外側
+        a = math.radians(160 - 175 * k / 24); right.append(lc + Vector((math.cos(a), math.sin(a))) * lr)
+    e = right[-1]; tg = Vector((math.sin(math.radians(-15)), -math.cos(math.radians(-15))))
+    for k in range(1, 15):                                 # 右外側 → 下のとがり（2次ベジェ）
+        t = k / 14; c = e + tg * .12
+        right.append(e * (1 - t) ** 2 + c * 2 * (1 - t) * t + tip * t * t)
+    ho = [(p.x, p.y) for p in right] + [(-p.x, p.y) for p in reversed(right[:-1])]
+    ho = ho[::-1] if sum(ho[i][0] * ho[(i + 1) % len(ho)][1] - ho[(i + 1) % len(ho)][0] * ho[i][1] for i in range(len(ho))) < 0 else ho
     A.add(xf(facet_gem(ho, .3, .6, .5), Matrix.Translation((0, 0, .03))), 'ruby_big')
     fo = offset(ho, .03)
     A.add(sweep(fo, [(-.045, -.04), (.03, -.05), (.04, 0), (.03, .045), (-.01, .06), (-.045, .04)]), 'gold')
     gold_back(A, offset(ho, .045), -.04)
     # 上の小さな冠（菱形と3本のとげ）と金具。まわりと下のとげはなし
-    A.add(rhomb((0, .13, .01), .055, .06, .045), 'gold')
-    for sx, L in ((-1, .07), (0, .1), (1, .07)):
-        A.add(spike((sx * .035, .15, .0), (sx * .45, 1, 0), L, .04, .035), 'gold')
-    bail(A, .3)
-    necklace_loop(A, .34)
+    A.add(rhomb((0, .14, .01), .055, .06, .045), 'gold')
+    bail(A, .24)
+    necklace_loop(A, .28)
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== 紅玉の指輪 ======================
