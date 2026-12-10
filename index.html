@@ -997,6 +997,8 @@ Object.assign(MAT,{
   sw_glass:new THREE.MeshPhysicalMaterial({color:0xe8eef8,metalness:.82,roughness:.1,clearcoat:1,clearcoatRoughness:.01,specularIntensity:1,envMapIntensity:2.2,
     transmission:.18,thickness:.05,ior:1.5,emissive:0x5a6680,emissiveIntensity:.32,iridescence:.18,iridescenceIOR:1.3}),
   sw_hone:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:1,roughness:.02,clearcoat:1,clearcoatRoughness:0,envMapIntensity:3,emissive:0xd8e2ff,emissiveIntensity:.55}),
+  sw_black_steel:new THREE.MeshPhysicalMaterial({color:0x14151a,metalness:.9,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.2}),
+  sw_grip_black:new THREE.MeshPhysicalMaterial({color:0x111113,metalness:0,roughness:.5,clearcoat:.35,clearcoatRoughness:.35,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color(0x4a4a52)}),
   sw_steel_blue:new THREE.MeshPhysicalMaterial({color:0x86a4ff,metalness:.7,roughness:.08,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2,emissive:0x2c4ed8,emissiveIntensity:.45}),
   sw_grip_blue:new THREE.MeshPhysicalMaterial({color:0x2a68f0,metalness:.15,roughness:.36,clearcoat:.7,clearcoatRoughness:.2,emissive:0x0a2a90,emissiveIntensity:.35,sheen:.4,sheenColor:new THREE.Color(0x8ab0ff)}),
   sw_steel_edge:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.4,roughness:.1,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.6,emissive:0x7a88b0,emissiveIntensity:.4}),
@@ -1267,7 +1269,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set83','coins.gltf.json?v=set83','gear.gltf.json?v=set83','swords.gltf.json?v=set83'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set84','coins.gltf.json?v=set84','gear.gltf.json?v=set84','swords.gltf.json?v=set84'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

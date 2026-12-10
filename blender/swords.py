@@ -138,6 +138,8 @@ M['sw_steel_blue'] = get_mat('sw_steel_blue', (.45, .6, 1), .6, .12)
 M['sw_gold'] = get_mat('sw_gold', (1, .78, .3), 1, .15)
 M['sw_sapphire'] = get_mat('sw_sapphire', (.05, .2, .8), 0, 0)
 M['sw_hone'] = get_mat('sw_hone', (1, 1, 1), 1, .05)
+M['sw_black_steel'] = get_mat('sw_black_steel', (.03, .03, .04), 1, .1)
+M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
@@ -197,12 +199,20 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         if w * S < .012: break
         prof.append((-(r - r0) * S, w * S, max(.012, blade_t * t * S)))
     tip = -(float(D['tip']) - r0) * S
-    if len(prof) > 12:                                     # 幅・厚みをなめらかにして間引く（反射に段が出ないように）
-        Wv = _np.array([p[1] for p in prof]); Tv = _np.array([p[2] for p in prof]); k = 9
-        ker = _np.ones(k) / k
-        Ws = _np.convolve(_np.pad(Wv, k // 2, mode='edge'), ker, 'valid'); Ts = _np.convolve(_np.pad(Tv, k // 2, mode='edge'), ker, 'valid')
-        keep = sorted(set(list(range(0, len(prof), 5)) + [len(prof) - 1]))
-        prof = [(prof[i][0], float(Ws[i]) if i > 3 else prof[i][1], float(Ts[i])) for i in keep]
+    if len(prof) > 12:                                     # 幅と厚みをなめらかな曲線に当てはめる（光がでこぼこに映らないように）
+        Y = _np.array([p[0] for p in prof]); Wv = _np.array([p[1] for p in prof]); Tv = _np.array([p[2] for p in prof])
+        ytip = Y.max(); u = (Y - Y.min()) / (ytip - Y.min())
+        body = u < .8                                      # 刃先の手前までは低次の多項式、刃先はまっすぐ細まる
+        cw = _np.polyfit(u[body], Wv[body], 3); ct = _np.polyfit(u, Tv, 2)
+        w80 = float(_np.polyval(cw, .8))
+        n = 40; uu = _np.linspace(0, .8, n)
+        prof = [(float(Y.min() + x * (ytip - Y.min())), float(_np.polyval(cw, x)), float(_np.polyval(ct, x))) for x in uu]
+        # 0.8 から先：幅は刃先の手前の行（実測）へ直線で、厚みも細く
+        ut = u[~body]
+        if len(ut):
+            wl = _np.linspace(w80, float(_np.interp(ut.max(), u, Wv)), 6)
+            for x, w in zip(_np.linspace(.8, ut.max(), 6)[1:], wl[1:]):
+                prof.append((float(Y.min() + x * (ytip - Y.min())), float(w), float(_np.polyval(ct, x))))
     if blade_len != 1.0:                                   # 刃（肩より上）だけを長く伸ばす
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
@@ -234,8 +244,8 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
 
 # ====================== 1. 水晶の剣 ======================
 def sword_crystal():
-    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_glass', 'hone': 'sw_hone', 'blade_blue': 'sw_steel_blue', 'gold': 'sw_gold', 'gem': 'sw_sapphire'},
-                     'sw_grip_blue', wire='sw_gold', blade_len=1.3, yaw=-.4, lean=-.7)
+    return ref_sword('sword_crystal', 's1.npz', {'blade': 'sw_glass', 'hone': 'sw_hone', 'blade_blue': 'sw_black_steel', 'gold': 'sw_gold', 'gem': 'sw_sapphire'},
+                     'sw_grip_black', wire='sw_gold', blade_len=1.3, yaw=-.4, lean=-.7)
 
 def line_inlay(A, pts, w, t, z, mat):
     """刃の平地に沿う細い筋（表裏）"""
