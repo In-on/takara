@@ -358,10 +358,13 @@ def crown():
                     (-.05, .15), (-.1, .1), (-.18, .06), (-.22, 0), (-.18, -.06), (-.1, -.1), (-.05, -.15)], 6, closed=True)
     for k in range(4):
         th = FRONT + k * math.pi / 2; big = k == 0; sc = 1.36 if big else .8
-        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .365 if big else .24)), th, sc)
-        A.add(plate(star, .024, .012, Mf), 'gold_satin')
-        A.add(plate([(x * .62, y * .62) for x, y in star], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
-        A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
+        Mf = stand(d(th) * (1.095 if big else 1.075) + Vector((0, 0, .315 if big else .24)), th, sc)   # 正面の大きな宝石と金のふちは少し下げる（.365 → .315）
+        # 正面は下げた分（.05）だけ下のとがりを短くして、帯の下へのはみ出しを前と同じにする
+        DB = .05 / sc if big else 0.0
+        st = [(x, y + DB * max(0.0, (-y - .15) / .12)) for x, y in star]
+        A.add(plate(st, .024, .012, Mf), 'gold_satin')
+        A.add(plate([(x * .62, y * .62) for x, y in st], .012, .008, Mf @ Matrix.Translation((0, 0, .03))), 'gold')
+        A.add(beads([Mf @ Vector((x, y, .035)) for x, y in ((0, -.25 + DB), (0, .27), (-.2, 0), (.2, 0))], .02), 'gold')
         w, h = (.15, .235) if big else (.08, .125)
         jewel(A, Mf @ Vector((0, 0, .04)), d(th), h, w, 'sapphire_big' if big else 'ruby', lift=.03 if big else .022, prongs=0, bezel=False, cut=6, rot=math.pi / 2)
     # --- 頂点：交点の宝珠・宝石付きの支柱・十字架 ---

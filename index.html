@@ -695,7 +695,9 @@ const MAT={
   gem_white:clearGem(0xffffff,0xe8f4ff,10,1.7,.35,0,.3),
   ruby_big:gemX(0x50000c,0xff3a58,3.0),
   sapphire_big:gemX(0x08206e,0x5a8cff,3.4),
-  sapphire_clear:Object.assign(gemX(0x3f78ff,0x8fb6ff,1.5),{transparent:true,opacity:.62,emissive:new THREE.Color(0x2a5cff),emissiveIntensity:.25,side:THREE.DoubleSide}),
+  /* 王冠の正面の蒼玉：濃い青で、表面に強い映り込みときらめき（クリアコートと虹色の干渉） */
+  sapphire_clear:Object.assign(gemX(0x0b2ad8,0x4a78ff,2.8,.35),{transparent:true,opacity:.86,emissive:new THREE.Color(0x1236e8),emissiveIntensity:.32,side:THREE.DoubleSide,
+    roughness:0,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.6,specularIntensity:1,iridescence:.35,iridescenceIOR:1.6}),
   crystal_core:new THREE.MeshStandardMaterial({color:0x200840,roughness:.4,emissive:0xe070ff,emissiveIntensity:2.6}),
   leather:engr(new THREE.MeshPhysicalMaterial({color:0x6e3a20,metalness:0,roughness:.6,clearcoat:.25,clearcoatRoughness:.45,sheen:.4,sheenColor:new THREE.Color(0x8a5030),side:THREE.DoubleSide}),2.6,.8,.55),
   paper:new THREE.MeshStandardMaterial({color:0xe6d2a8,roughness:.85}),
@@ -1339,7 +1341,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set103','coins.gltf.json?v=set103','gear.gltf.json?v=set103','swords.gltf.json?v=set103'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set105','coins.gltf.json?v=set105','gear.gltf.json?v=set105','swords.gltf.json?v=set105'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
