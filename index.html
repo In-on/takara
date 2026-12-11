@@ -265,7 +265,8 @@ const T=[
  {id:'heart_pendant',name:'紅いハートのペンダント',rar:2,w:22,desc:'炎のような金の縁にハートの紅玉。大切な人を想う心を映すといわれる。'},
  {id:'sword_crystal',name:'王家の剣',rar:3,w:10,desc:'紅の筋が走る白銀の刃に、蒼玉をはめた金の鍔。王家に代々伝わり、刃は淡い光をまとう。'},
  {id:'sword_shadow',name:'宵闇の剣',rar:3,w:10,desc:'夜色の刃に紫の光が走る。鎌のように反った鍔が闇を払う。'},
- {id:'ruby_ring',name:'翠玉の指輪',rar:4,w:5,desc:'大粒の翠玉を、なめらかな金の台がしっかりと包む指輪。王家に伝わる秘宝。'}];
+ {id:'ruby_ring',name:'翠玉の指輪',rar:4,w:5,desc:'大粒の翠玉を、なめらかな金の台がしっかりと包む指輪。王家に伝わる秘宝。'},
+ {id:'snowball',name:'ふわふわの雪玉',rar:1,w:30,desc:'初雪をぎゅっと丸めた雪玉。不思議と、手に持っても溶けない。'}];
 const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
@@ -1036,6 +1037,9 @@ Object.assign(MAT,{
   sw_fuller:new THREE.MeshPhysicalMaterial({color:0x1f50e8,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.05,emissive:0x0a2a90,emissiveIntensity:.25}),
   sw_dark:new THREE.MeshPhysicalMaterial({color:0x6a6080,metalness:.6,roughness:.24,clearcoat:.8,clearcoatRoughness:.1,envMapIntensity:1.4,emissive:0x3a3050,emissiveIntensity:.45,side:THREE.DoubleSide}),
   emerald_big:gemX(0x064a14,0x5aff7a,3.0),
+  snow:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});   /* 雪：まわりの暖かい光に染まらないよう、いつも左上から照らした白と青紫の影で塗る */
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 n=normalize(normal);vec3 L=normalize(vec3(-.45,.6,.65));float d=dot(n,L);float k=smoothstep(-.35,1.,d);vec3 c=k<.5?mix(vec3(.05,.08,.42),vec3(.40,.47,.88),k*2.):mix(vec3(.40,.47,.88),vec3(.97,.98,1.),k*2.-1.);c=mix(c,vec3(1.),pow(max(d,0.),5.)*.3);float rim=pow(1.-max(n.z,0.),3.);c+=vec3(.12,.14,.45)*rim*.5;gl_FragColor.rgb=c;}')};
+    m.customProgramCacheKey=()=>'snow';return m})(),
   amethyst_big:gemX(0x30085a,0xc878ff,3.2),
   sapphire_light:gemX(0x0e58c0,0x9ad8ff,3.3),
   grip_dark:swLeather(0x2c2434),grip_red:swLeather(0x8e1c14),grip_olive:swLeather(0x6e5e30),grip_white:swLeather(0xe4e0d8),
@@ -1220,8 +1224,8 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
-const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','snowball','sword_crystal','sword_shadow'];
+const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={snowball:.82,sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame);if(items.potion)addLiquid(items.potion);
   if(items.sword_crystal)addBladeFx('sword_crystal',items.sword_crystal,{mats:[MAT.sw_glass,MAT.sw_red_steel,MAT.sw_hone]});
   if(items.sword_shadow)addBladeFx('sword_shadow',items.sword_shadow,{dark:1,emit:[MAT.sw_hone],mats:[MAT.sw_bl_shadow,MAT.sw_core_shadow,MAT.sw_hone]})}
@@ -1348,8 +1352,17 @@ function addLiquid(grp){
     if(surf)sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>',
       '#include <dithering_fragment>\nif(!gl_FrontFacing){float e=clamp(length(vLW.xz-uC.xz)*3.,0.,1.);gl_FragColor.rgb=mix(vec3(.04,.36,.13),vec3(.16,.62,.28),e*e);}')};
     m.customProgramCacheKey=()=>'liquid'+(surf?1:0);m.needsUpdate=true};
-  clip(MAT.potion,true);clip(MAT.potion_spark,false);
+  clip(MAT.potion,true);
   L.geometry.computeBoundingBox();const bb=L.geometry.boundingBox,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
+  /* 中の白い光の粒：止まっていても、下からゆっくり上がっていき、液面の手前で消える（作り込みの粒は隠す） */
+  grp.traverse(o=>{if(o.isMesh&&o.material===MAT.potion_spark)o.visible=false});
+  const H=bb.max.y-bb.min.y,SC=(bb.max.x-bb.min.x)/2/.645,LQ=[[.145,.40],[.17,.47],[.24,.51],[.34,.555],[.46,.60],[.60,.632],[.74,.645],[.86,.635],[.97,.58]];
+  const rAt=y=>{const z=.145+(y-bb.min.y)/H*.825;for(let i=1;i<LQ.length;i++)if(z<=LQ[i][0]){const[z0,r0]=LQ[i-1],[z1,r1]=LQ[i];return(r0+(r1-r0)*(z-z0)/(z1-z0))*SC}return LQ.at(-1)[1]*SC};
+  const NP=90,pos=new Float32Array(NP*3),col=new Float32Array(NP*3),P=[];
+  for(let i=0;i<NP;i++)P.push({ph:Math.random(),sp:.05+Math.random()*.07,a:Math.random()*6.283,u:Math.sqrt(Math.random())*.82,w:.4+Math.random()*.6,wb:Math.random()*6.283});
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const pm=new THREE.PointsMaterial({map:radialTex(64,[[0,[255,255,255,255]],[.35,[220,255,215,150]],[1,[160,255,170,0]]]),size:H*.11,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending});
+  clip(pm,false);const pts=new THREE.Points(pg,pm);pts.frustumCulled=false;pts.renderOrder=2;L.add(pts);
   const F=.8,a=new THREE.Vector3(),b=new THREE.Vector3(),cam=new THREE.Vector3(),tilt=new THREE.Vector2(),vel=new THREE.Vector2();
   let pYaw=null,pPol=null;
   LIQ={step(t,dt){if(!grp.visible)return;dt=Math.min(dt,.05);L.updateWorldMatrix(true,false);
@@ -1363,7 +1376,11 @@ function addLiquid(grp){
     pYaw=yaw;pPol=pol;
     vel.x+=(-38*tilt.x-2.6*vel.x)*dt;vel.y+=(-38*tilt.y-2.6*vel.y)*dt;tilt.x+=vel.x*dt;tilt.y+=vel.y*dt;
     const m=tilt.length();if(m>.35)tilt.multiplyScalar(.35/m);
-    U.uTilt.value.copy(tilt);U.uRip.value=Math.min(.02,vel.length()*.012)}};
+    U.uTilt.value.copy(tilt);U.uRip.value=Math.min(.02,vel.length()*.012);
+    const top=F*.97;for(let i=0;i<NP;i++){const p=P[i];const f=(p.ph+t*p.sp)%1,yy=bb.min.y+H*(.03+f*(top-.03)),r=rAt(yy)*p.u,an=p.a+Math.sin(t*.6+p.wb)*.25;
+      pos[i*3]=cx+Math.cos(an)*r;pos[i*3+1]=yy;pos[i*3+2]=cz+Math.sin(an)*r;
+      const k=Math.min(1,f/.15)*Math.min(1,(1-f)/.3)*p.w*1.6*(.75+.25*Math.sin(t*2.3+p.wb));col[i*3]=col[i*3+1]=col[i*3+2]=k}
+    pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true}};
 }
 /* 歩数計画面の宝箱：回さず、少し左を向けて、上下にゆっくり揺らすだけ */
 const CY=-.67,CYAW=-.35,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
@@ -1430,7 +1447,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set144','coins.gltf.json?v=set144','gear.gltf.json?v=set144','swords.gltf.json?v=set144'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set146','coins.gltf.json?v=set146','gear.gltf.json?v=set146','swords.gltf.json?v=set146'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

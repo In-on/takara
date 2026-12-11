@@ -425,5 +425,23 @@ def ruby_ring():
     return hero(root, math.pi / 2 + .5, 0)
 
 # 翼のペンダントはゲームから外した（関数は残してある）
+M['snow'] = get_mat('snow', (.95, .97, 1), 0, .9)
+
+def snowball():
+    """雪玉：ただの球ではなく、手で丸めた雪のように表面がでこぼこ（大きなかたまり＋細かな粒）"""
+    from mathutils import noise
+    A = Acc('snowball'); R = .6
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=7, radius=1)
+    for v in bm.verts:
+        d = v.co.normalized(); q = d * 1.6
+        lump = noise.noise(q * 1.1 + Vector((3.1, 7.2, 1.3))) * .028                 # 手で押し固めた大きなかたまり
+        mid = noise.ridged_multi_fractal(q * 2.0 + Vector((9, 2, 5)), 1.0, 2.0, 2, 0.0, 1.0) * .03   # 押しつぶした面と縁
+        fine = noise.noise(q * 7 + Vector((1, 4, 8))) * .004                     # 雪の細かな粒
+        flat = -.03 * max(0.0, -d.z - .8) / .2                                   # 置いたところは少し平ら
+        v.co = Vector((0, 0, R)) + d * R * (1 + lump - mid + fine + flat)
+    me = bpy.data.meshes.new('sb'); bm.to_mesh(me); bm.free(); set_smooth(me, True)
+    A.add(link(bpy.data.objects.new('sb', me)), 'snow')
+    return hero(A.finish(), 0, 0)
+
 WAVE7 = {'shield_star': shield_star, 'crystal_sword': crystal_sword,
-         'heart_pendant': heart_pendant, 'ruby_ring': ruby_ring}
+         'heart_pendant': heart_pendant, 'ruby_ring': ruby_ring, 'snowball': snowball}
