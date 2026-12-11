@@ -400,6 +400,8 @@ def ruby_ring():
     A = Acc('ruby_ring')
     def mod(th, j, r, z):                                       # 上（宝石側）ほど幅広く厚く
         k = max(0.0, math.sin(th)) ** 3
+        kt = max(0.0, math.sin(th)) ** 6                        # 金の枠を少し細く：宝石の下（てっぺん）は台につながるよう元の太さのまま
+        r = .37 + (r - .37) * (.72 + .28 * kt); z = z * (.78 + .22 * kt)
         return (r + (r - .4) * .8 * k if r > .4 else r), z * (1 + .9 * k)
     prof = [(.37, -.11), (.43, -.125), (.465, -.1), (.475, -.05), (.47, -.03), (.478, 0), (.47, .03), (.475, .05), (.465, .1), (.43, .125), (.37, .11)]
     A.add(lathe(prof, 160, mod=mod, closed=True), 'gold')
@@ -409,24 +411,16 @@ def ruby_ring():
         t = TAU * k / 40; c_, s_ = math.cos(t), math.sin(t)
         co.append((.24 * (abs(c_) ** .55) * (1 if c_ >= 0 else -1), .24 * (abs(s_) ** .55) * (1 if s_ >= 0 else -1)))
     up = Matrix.Translation((0, .62, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
-    A.add(xf(facet_gem(co, .42, .7, .55), up @ Matrix.Translation((0, 0, .04))), 'ruby_big')
-    A.add(xf(sweep(offset(co, .025), [(-.03, -.12), (.03, -.13), (.045, -.04), (.035, .03), (.0, .05), (-.03, .03)]), up), 'gold')
-    # 4本の爪と、宝石を囲むとげ・肩の葉飾り
-    for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2; d = Vector((math.cos(a), math.sin(a)))
-        A.add(xf(spike((d.x * .25, d.y * .25, -.03), (d.x * .45, d.y * .45, 1), .14, .075, .06), up), 'gold')
-    for sx in (1, -1):
-        for ang, L in ((20, .2), (45, .24), (70, .18)):
-            a = math.radians(ang)
-            p = Vector((sx * .22, .5 - .1 * (ang / 70), 0))
-            d = Vector((sx * math.cos(a) * .6, math.sin(a), 0))
-            A.add(spike(p + Vector((0, 0, .07)), d, L * 1.2, .12, .08), 'gold')
-            A.add(spike(p + Vector((0, 0, -.07)), d, L * 1.2, .12, .08), 'gold')
-        for th in (.6, .9):                                       # 肩に沿う葉
-            p = Vector((sx * .5 * math.cos(math.pi / 2 - th), .5 * math.sin(math.pi / 2 - th), 0))
-            d = Vector((sx * math.cos(math.pi / 2 - th), math.sin(math.pi / 2 - th), 0))
-            for zz in (.1, -.1):
-                A.add(spike(p + Vector((0, 0, zz)), d + Vector((0, .6, 0)), .14, .09, .05), 'gold')
+    A.add(xf(facet_gem(co, .42, .7, .55), up @ Matrix.Translation((0, 0, .04))), 'emerald_big')
+    A.add(xf(sweep(offset(co, .018), [(-.02, -.12), (.02, -.13), (.03, -.04), (.024, .03), (.0, .05), (-.02, .03)]), up), 'gold')   # 宝石まわりの金のふちを少し細く
+    # 宝石の裏（下側）は金のお椀でおおう（裏から宝石が見えないように）
+    rim = offset(co, .02); n = len(rim)
+    rings = [(1.0, -.1), (.93, -.15), (.75, -.185), (.45, -.205)]
+    V = [(x * sc, y * sc, z) for sc, z in rings for x, y in rim] + [(0, 0, -.212)]
+    F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rings) - 1) for i in range(n)]
+    F += [((len(rings) - 1) * n + (i + 1) % n, (len(rings) - 1) * n + i, len(V) - 1) for i in range(n)]
+    A.add(xf(clean(mk(V, F), recalc=True), up), 'gold')
+    # 金のとげ（爪・宝石を囲むとげ・肩の葉飾り）はなくした
     root = A.finish()
     return hero(root, math.pi / 2 + .5, 0)
 
