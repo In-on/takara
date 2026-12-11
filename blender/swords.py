@@ -272,7 +272,7 @@ def _signed(g):
     return float((x * _np.roll(y, -1) - _np.roll(x, -1) * y).sum())
 
 def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade_t=.8, guard_down=160, blade_len=1.0, yaw=0.0, lean=0.0, smooth='poly', blade_npz=None):
-    D = _np.load(os.path.join(HERE, 'ref', npz), allow_pickle=True); cx = float(D['cx'])
+    D = _np.load(os.path.join(HERE, 'ref', npz), allow_pickle=True); cx = float(D['cx']); _capw = None
     g0, g1, gr = [float(x) for x in D['grip5']]; r0 = (g0 + g1) / 2       # 握りの中心を原点に
     A = Acc(name)
     # 刃：行ごとの半幅と側面の厚みでロフト（刃先の面取り＝白、中の面＝青）
@@ -280,8 +280,12 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
     if blade_npz:                                          # 別の剣の刃の形を使う（鍔の始まりをそろえて置く）
         D2 = _np.load(os.path.join(HERE, 'ref', blade_npz), allow_pickle=True); off = float(D['be']) - float(D2['be'])
         B = _np.array(D2['blade'], float); B[:, 0] += off; tip_r = float(D2['tip']) + off
-        last = B[-1].copy(); last[0] += 22 * 4; last[1] *= .92     # 付け根を鍔の中まで差し込む（浮かないように）
+        last = B[-1].copy(); last[0] += 22 * 4; last[1] *= .55     # 付け根を鍔の中まで差し込む（浮かないように）。鍔の中で細くして、鍔の丸い穴からのぞかないように
         B = _np.vstack([B, last])
+        be_ = float(D['be']); wcap = 112.0; wtop = float(B[:, 1].max())   # 鍔の上の真ん中（幅 ±128）に入るまでに刃をすぼめる（左右が鍔のすき間からはみ出ないように）
+        def _capw(r):
+            u = min(1.0, max(0.0, (r - (be_ - 100)) / 96)); u = u * u * (3 - 2 * u)   # 長い距離でなだらかに広げる（刃の最初が急に横へ広がらないように）
+            return 1e9 if u <= 0 else wtop * (1 - u) + wcap * u
     fl = D['flare']; fr = float(fl[3]) if len(fl) else 1e9
     one = name == 'sword_crystal' and len(fl)              # 水晶の剣：根元の銀の板を別の部品にせず、刃と一つの形でつなげる
     sh = []
@@ -292,7 +296,12 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         if w * S < .012: break
         prof.append((-(r - r0) * S, w * S, max(.012, blade_t * t * S)))
     tip = -(tip_r - r0) * S
-    if smooth == 'gauss' and len(prof) > 12:               # 波打つ・ふくらむ刃は形を残してなめらかに
+    if smooth == 'soft' and len(prof) > 12:                # 大きな形（くびれ・ふくらみ）は残し、細かい波は消す：幅は強めにならし、厚みはなめらかな曲線に（水晶の剣のようなきれいな面）
+        Y = _np.array([p[0] for p in prof]); Tv = _np.array([p[2] for p in prof])
+        Wv = nd_g1(nd_g1(_np.array([p[1] for p in prof]), 6), 4)
+        u = (Y - Y.min()) / (Y.max() - Y.min()); ct = _np.polyfit(u, Tv, 2)
+        prof = [(p[0], float(w), float(_np.polyval(ct, x))) for p, w, x in zip(prof, Wv, u)]
+    elif smooth == 'gauss' and len(prof) > 12:             # 波打つ・ふくらむ刃は形を残してなめらかに
         Wv = nd_g1(_np.array([p[1] for p in prof]), 2.5); Tv = nd_g1(_np.array([p[2] for p in prof]), 4)
         prof = [(p[0], float(w), float(t)) for p, w, t in zip(prof, Wv, Tv)]
     elif len(prof) > 12:                                   # 幅と厚みをなめらかな曲線に当てはめる（光がでこぼこに映らないように）
@@ -309,6 +318,8 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
             wl = _np.linspace(w80, float(_np.interp(ut.max(), u, Wv)), 6)
             for x, w in zip(_np.linspace(.8, ut.max(), 6)[1:], wl[1:]):
                 prof.append((float(Y.min() + x * (ytip - Y.min())), float(w), float(_np.polyval(ct, x))))
+    if _capw:                                              # なめらかにした後で、鍔の手前の幅をすぼめる
+        prof = [(y, min(w, _capw(r0 - y / S) * S), t) for y, w, t in prof]
     stretch = None
     if blade_len != 1.0 and not len(fl):                   # 肩のない剣：鍔より上（刃と、刃の上の金の筋）を伸ばす
         yb = -(float(D['be']) - r0) * S
@@ -318,6 +329,11 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
+    if one and len(prof) > 40:                             # 水晶の剣：切っ先（細まり始めから先端まで）は幅も厚みも一直線に細める（先端で折れて見えないように）
+        yk, wk, tk = prof[39]
+        prof = prof[:40] + [(yk + (tip - yk) * j / 8, wk * (1 - j / 8), tk * (1 - j / 8)) for j in range(1, 8)]
+        y0, _, t0 = prof[0]; L_ = .35                      # 付け根の近くは厚みの変わり方をゆるやかに始める（根元の銀の部分とのつなぎ目で光が折れて線に見えないように）
+        prof = [(y, w, t0 + (t - t0) * (lambda u: u * u * (3 - 2 * u))(min(1.0, (y - y0) / L_))) for y, w, t in prof]
     onep = None
     if one and sh:                                         # 板の高さは最初の板（roof_plate）と同じ決め方：輪郭からの距離で盛り上がる（刃につながる上の辺は縁にしない）
         Pf = _np.asarray(fl[0], float); Ff = _np.asarray(fl[1], int)
@@ -347,7 +363,7 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
             sh = [(y, w + dw * _fade(y)) for y, w in sh]
         prof = [(y, w, tj) for y, w in sh] + prof
         onep = (zfun, len(sh), yj, wj, tj, .25)
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14, one=onep)
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name in ('sword_crystal', 'sword_shadow') else 14, one=onep)
     if len(fl) and not onep:                               # 刃の肩：輪郭どおりの板（縁は面取り）
         roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
@@ -447,7 +463,7 @@ def _sw(name, k, bl, core, orn, gem, grip_m, wire, acc=None, smooth='poly', blad
     return ref_sword(name, 's%d.npz' % k, mats, grip_m, wire=wire, blade_len=1.55, yaw=-.4, lean=-.7, smooth=smooth, blade_npz=blade_npz)
 
 def sword_ice():    return _sw('sword_ice', 2, 'sw_bl_ice', 'sw_core_ice', 'sw_ice_edge', 'sapphire_big', 'grip_ice', 'sw_ice_edge', smooth='gauss')
-def sword_shadow(): return _sw('sword_shadow', 3, 'sw_bl_shadow', 'sw_core_shadow', 'sw_dark', 'amethyst_big', 'grip_purple', 'sw_dark', smooth='gauss', blade_npz='s8.npz')   # 刃の形は深淵の剣と同じ
+def sword_shadow(): return _sw('sword_shadow', 3, 'sw_bl_shadow', 'sw_core_shadow', 'sw_dark', 'amethyst_big', 'grip_purple', 'sw_dark', smooth='soft', blade_npz='s8.npz')   # 刃の形は深淵の剣と同じ（表面は水晶の剣のようになめらかに）
 def sword_flame():  return _sw('sword_flame', 4, 'sw_bl_flame', 'sw_core_flame', 'sw_gold', 'ruby_big', 'sw_grip_red', 'sw_gold', smooth='gauss')
 def sword_angel():  return _sw('sword_angel', 5, 'sw_glass', 'sw_core_blue', 'sw_gold', 'sapphire_light', 'sw_grip_blue', 'sw_gold', acc='sw_feather')
 def sword_leaf():   return _sw('sword_leaf', 6, 'sw_bl_leaf', 'sw_core_leaf', 'sw_gold', 'emerald_big', 'grip_olive', 'sw_gold', acc='sw_leaf', smooth='gauss')

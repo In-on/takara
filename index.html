@@ -1222,7 +1222,9 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
 const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
-function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame)}
+function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame);
+  if(items.sword_crystal)addBladeFx('sword_crystal',items.sword_crystal,{mats:[MAT.sw_glass,MAT.sw_red_steel,MAT.sw_hone]});
+  if(items.sword_shadow)addBladeFx('sword_shadow',items.sword_shadow,{dark:1,emit:[MAT.sw_hone],mats:[MAT.sw_bl_shadow,MAT.sw_core_shadow,MAT.sw_hone]})}
 /* 紅蓮の剣：刃から本物の炎が立ちのぼる。炎の粒は刃の表面と刃先から生まれ、剣を回しても常に真上へ燃え上がる */
 let FIRE=null;
 function addFire(grp){
@@ -1276,6 +1278,64 @@ function addFire(grp){
       const f=.75+.25*Math.sin(t*13.)*Math.sin(t*7.3+1.)+.1*Math.sin(t*31.);
       bladeFire.uniforms.uTime.value=bladeFireEdge.uniforms.uTime.value=t;
       grp.getWorldPosition(v);light.position.set(v.x,v.y+.6,v.z+.8);light.intensity=7*f}}}
+/* 水晶の剣と宵闇の剣：刃のまわりにまとう光（水晶）と闇（宵闇）。刃の形をふくらませた膜と、刃から生まれる粒で表す */
+const BLADEFX=[];
+function addBladeFx(id,grp,o){
+  const N3='float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}'+
+    'float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}'+
+    'float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n3(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}';
+  const VS='uniform float uGrow;varying vec3 vW;varying vec3 vN;varying vec3 vV;void main(){vec4 w=modelMatrix*vec4(position+normal*uGrow,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}';
+  const shell=(grow,frag,blend)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:blend,side:THREE.DoubleSide,
+    uniforms:{uTime:{value:0},uGrow:{value:grow}},vertexShader:VS,fragmentShader:'uniform float uTime;varying vec3 vW;varying vec3 vN;varying vec3 vV;'+N3+frag});
+  const sh=[];
+  /* 膜は裏側だけを描く：刃の近くほど濃く、外へ向かってやわらかく消える（刃の表面にはかからない） */
+  const halo=(grow,body,blend)=>shell(grow,'void main(){float d=dot(normalize(vN),vV);if(d>0.)discard;float c=-d;'+body+'}',blend);
+  if(o.dark){
+    /* 闇：刃を包んで揺らめく黒紫のもやと、刃のふちからにじむ紫の光 */
+    sh.push(halo(.17,'vec3 p=vW*2.3;p.y-=uTime*.5;float n=fbm(p+fbm(p*1.5+vec3(0.,-uTime*.35,0.))*1.5);'+
+      'float a=pow(c,1.3)*smoothstep(.25,.75,n)*.8;gl_FragColor=vec4(vec3(.04,0.,.07),a);',THREE.NormalBlending));
+    sh.push(halo(.08,'vec3 p=vW*3.;p.y-=uTime*.7;float n=fbm(p);float a=pow(c,1.8)*(.45+.8*n)*.5;gl_FragColor=vec4(vec3(.55,.1,1.)*a,a);',THREE.AdditiveBlending));
+  }else{
+    /* 光：宵闇と同じように、刃を包んで揺らめくうっすらとした白金の光（きらめく粒はつけない） */
+    sh.push(halo(.17,'vec3 p=vW*2.3;p.y-=uTime*.5;float n=fbm(p+fbm(p*1.5+vec3(0.,-uTime*.35,0.))*1.5);'+
+      'float a=pow(c,1.3)*smoothstep(.25,.75,n)*.32;gl_FragColor=vec4(vec3(1.,.92,.72)*a,a);',THREE.AdditiveBlending));
+    sh.push(halo(.08,'vec3 p=vW*3.;p.y-=uTime*.7;float n=fbm(p);float a=pow(c,1.8)*(.45+.8*n)*.4;gl_FragColor=vec4(vec3(1.,.96,.85)*a,a);',THREE.AdditiveBlending));
+  }
+  const em=[],m=new THREE.Matrix4();grp.updateWorldMatrix(true,true);const gi=grp.matrixWorld.clone().invert();
+  grp.traverse(c=>{if(!c.isMesh||!o.mats.includes(c.material))return;
+    /* 角で割れないよう、同じ位置の頂点の向きをそろえた膜の形を作る */
+    const g=c.geometry.clone(),P=g.attributes.position,Nn=g.attributes.normal,acc=new Map(),key=i=>P.getX(i).toFixed(4)+','+P.getY(i).toFixed(4)+','+P.getZ(i).toFixed(4);
+    for(let i=0;i<P.count;i++){const k=key(i),a=acc.get(k)||[0,0,0];a[0]+=Nn.getX(i);a[1]+=Nn.getY(i);a[2]+=Nn.getZ(i);acc.set(k,a)}
+    const ws=c.getWorldScale(V3(0,0,0)).x||1;
+    for(let i=0;i<P.count;i++){const a=acc.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;Nn.setXYZ(i,a[0]/l/ws,a[1]/l/ws,a[2]/l/ws)}
+    for(const mt of sh){const s2=new THREE.Mesh(g,mt);s2.renderOrder=6;s2.userData.bladeFx=1;c.add(s2)}
+    m.multiplyMatrices(gi,c.matrixWorld);
+    if(!o.emit||o.emit.includes(c.material))for(let i=0;i<P.count;i+=3)em.push([new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i)).applyMatrix4(m),new THREE.Vector3(Nn.getX(i),Nn.getY(i),Nn.getZ(i)).transformDirection(m)])});
+  if(!em.length||!o.dark){BLADEFX.push({pts:new THREE.Object3D(),step(t){for(const mt of sh)mt.uniforms.uTime.value=t}});return}
+  /* 刃から生まれる粒：水晶はきらめく光の粒、宵闇は立ちのぼる黒いもや */
+  const N=o.dark?260:180,pos=new Float32Array(N*3),vel=new Float32Array(N*3),age=new Float32Array(N),life=new Float32Array(N);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const aT=new THREE.BufferAttribute(new Float32Array(N),1),aS=new THREE.BufferAttribute(new Float32Array(N),1),aR=new THREE.BufferAttribute(new Float32Array(N),1);
+  g.setAttribute('aT',aT);g.setAttribute('aS',aS);g.setAttribute('aR',aR);
+  const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:o.dark?THREE.NormalBlending:THREE.AdditiveBlending,uniforms:{uScale:{value:400},uTime:{value:0}},
+    vertexShader:'attribute float aT;attribute float aS;attribute float aR;uniform float uScale;varying float vT;varying float vR;void main(){vT=aT;vR=aR;vec4 mv=modelViewMatrix*vec4(position,1.);'+
+      'gl_PointSize=aS*(.4+.6*smoothstep(0.,.3,aT))*uScale/-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'varying float vT;varying float vR;uniform float uTime;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;'+(o.dark?
+      'float a=exp(-d*d*2.2)*smoothstep(1.,.5,d)*sin(3.1416*vT)*.38;gl_FragColor=vec4(mix(vec3(.04,0.,.07),vec3(.22,.04,.36),exp(-d*d*6.)*.6),a);}':
+      'float tw=.55+.45*sin(uTime*9.+vR*40.);float star=max(0.,1.-abs(q.x)*14.)*max(0.,1.-abs(q.y)*2.2)+max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x)*2.2);'+
+      'float a=(exp(-d*d*9.)+star*.55)*sin(3.1416*vT)*tw*.8;gl_FragColor=vec4(vec3(1.,.94,.78)*a,a);}')});
+  const pts=new THREE.Points(g,pm);pts.frustumCulled=false;pts.renderOrder=7;pts.userData.bladeFx=1;grp.add(pts);
+  function spawn(i){const [p,n]=em[(Math.random()*em.length)|0],k=i*3;pos[k]=p.x;pos[k+1]=p.y;pos[k+2]=p.z;age[i]=0;aR.array[i]=Math.random();
+    if(o.dark){life[i]=1.+Math.random()*1.;aS.array[i]=.22+Math.random()*.22;const sp=.14+Math.random()*.14;vel[k]=n.x*sp+(Math.random()-.5)*.04;vel[k+1]=n.y*sp+.03+Math.random()*.04;vel[k+2]=n.z*sp+(Math.random()-.5)*.04}
+    else{life[i]=.8+Math.random()*1.1;aS.array[i]=.06+Math.random()*.1;const sp=.08+Math.random()*.14;vel[k]=n.x*sp+(Math.random()-.5)*.05;vel[k+1]=n.y*sp+.05+Math.random()*.08;vel[k+2]=n.z*sp+(Math.random()-.5)*.05}}
+  for(let i=0;i<N;i++){spawn(i);age[i]=Math.random()*life[i]}
+  BLADEFX.push({pts,step(t,dt){const on=grp.visible&&current===id&&!anim;pts.visible=on;if(!on)return;dt=Math.min(dt,.05);
+    pm.uniforms.uTime.value=t;pm.uniforms.uScale.value=renderer.domElement.height*2.4;for(const mt of sh)mt.uniforms.uTime.value=t;
+    for(let i=0;i<N;i++){age[i]+=dt;if(age[i]>=life[i]){spawn(i);continue}const k=i*3;
+      if(o.dark){vel[k]+=Math.sin(t*2.+aR.array[i]*20.)*dt*.06;vel[k+2]+=Math.cos(t*1.7+aR.array[i]*13.)*dt*.06}
+      pos[k]+=vel[k]*dt;pos[k+1]+=vel[k+1]*dt;pos[k+2]+=vel[k+2]*dt;aT.array[i]=age[i]/life[i]}
+    g.attributes.position.needsUpdate=aT.needsUpdate=aS.needsUpdate=aR.needsUpdate=true}});
+}
 /* 歩数計画面の宝箱：回さず、少し左を向けて、上下にゆっくり揺らすだけ */
 const CY=-.67,CYAW=-.35,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1306,7 +1366,7 @@ function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,i
 const clock=new THREE.Clock();
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
-  stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));loop.lt=t;
+  stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));for(const f of BLADEFX)f.step(t,t-(loop.lt??t));loop.lt=t;
   {const w=current&&WINTER.has(current)&&!anim;rimW.intensity=w?1.6:0;if(w){rimW.position.copy(camera.position).sub(controls.target).multiplyScalar(-1).add(new THREE.Vector3(0,4,0));rimW.target.position.copy(controls.target)}}
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
   /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
@@ -1315,10 +1375,10 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
 
 function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
   const cam=new THREE.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.9,6.6);cam.lookAt(0,0,0);const pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(320,320,false);
-  scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);if(FIRE){FIRE.pts.visible=FIRE.light.visible=false}aura.visible=false;renderer.setClearColor(0,0);
+  scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);if(FIRE){FIRE.pts.visible=FIRE.light.visible=false}for(const f of BLADEFX)f.pts.visible=false;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=false});aura.visible=false;renderer.setClearColor(0,0);
   for(const k in items){for(const j in items)items[j].visible=j===k;items[k].rotation.y=-.5;renderer.render(scene,cam);
     const s=320*.86;x.clearRect(0,0,256,256);x.drawImage(canvas,(320-s)/2,(320-s)/2,s,s,0,0,256,256);out[k]=c2.toDataURL('image/png');items[k].rotation.y=0}
-  scene.background=bgS;chest.visible=cs;renderer.setPixelRatio(pr);resize();show(current);return out}
+  scene.background=bgS;chest.visible=cs;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=true});renderer.setPixelRatio(pr);resize();show(current);return out}
 
 function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
 /* 図鑑で見る：キャンバスをビューアへ移し、回転を有効にする */
@@ -1341,7 +1401,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set129','coins.gltf.json?v=set129','gear.gltf.json?v=set129','swords.gltf.json?v=set129'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set138','coins.gltf.json?v=set138','gear.gltf.json?v=set138','swords.gltf.json?v=set138'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
