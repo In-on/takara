@@ -156,6 +156,19 @@ def _smooth_ring(S_, it=2):
         Z = [Z[i] if Z[i] == 0 else (Z[i - 1] if Z[i - 1] != 0 else Z[i]) * .25 + Z[i] * .5 + (Z[(i + 1) % n] if Z[(i + 1) % n] != 0 else Z[i]) * .25 for i in range(n)]
     return [(x, z) for (x, _), z in zip(S_, Z)]
 
+def _core_ramp(S_, W_, core, SUB, D):
+    """赤い筋のふちの横の銀の点を、距離 D の中で筋のふちの高さへなめらかに寄せる（W_ も同じだけ弱める）"""
+    edges = [2 * SUB, 5 * SUB, 9 * SUB, 12 * SUB]
+    out = list(S_); W2 = list(W_) if len(W_) == len(S_) else [0] * len(S_)
+    for p_, (x, z) in enumerate(S_):
+        if z == 0 or core(p_): continue
+        e = [q for q in edges if (S_[q][0] > 0) == (x > 0) and (S_[q][1] > 0) == (z > 0)]
+        if not e: continue
+        ex, ez = S_[e[0]]
+        u = min(1.0, max(0.0, (abs(x) - abs(ex)) / D)); b = 1 - u * u * (3 - 2 * u)
+        out[p_] = (x, z + (ez - z) * b); W2[p_] *= (1 - b)
+    return out, W2
+
 def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14, one=None):
     """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
     # one=(zfun, core_start, yj, wj, tj, Lb)：根元の銀の板も同じ輪で作る（板の行の高さは zfun）。刃の付け根の断面は板の上の行と同じにし、Lb かけて本来の刃の断面へ
@@ -168,9 +181,10 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
         S_ = top + [(-w, 0), (-w * h, -t * ht), (-w * be, -t * bt), (-f, -t), (f, -t), (w * be, -t * bt), (w * h, -t * ht)]
         W_ = []
         if one and len(rings) < one[1]:                    # 板の行：赤い筋は付け根の行と同じ幅・同じ高さのまま根元まで伸ばす
-            wj_, tj_ = one[3], one[4]; bx = min(w * be, wj_ * be)
-            top = [(w, 0), (w * h, t * ht), (bx, tj_ * bt), (f, tj_), (-f, tj_), (-bx, tj_ * bt), (-w * h, t * ht)]
-            S_ = top + [(-w, 0), (-w * h, -t * ht), (-bx, -tj_ * bt), (-f, -tj_), (f, -tj_), (bx, -tj_ * bt), (w * h, -t * ht)]
+            wj_, tj_ = one[3], one[4]                      # 刃の付け根の断面をそのまま鍔まで：刃先の研ぎ面は同じ幅、広いところは面取りの面が外へ広がる
+            k_w = min(1.0, w / wj_); bx = wj_ * be * k_w; hx = max(bx + 1e-4, w - wj_ * (1 - h) * k_w)
+            top = [(w, 0), (hx, tj_ * ht), (bx, tj_ * bt), (f, tj_), (-f, tj_), (-bx, tj_ * bt), (-hx, tj_ * ht)]
+            S_ = top + [(-w, 0), (-hx, -tj_ * ht), (-bx, -tj_ * bt), (-f, -tj_), (f, -tj_), (bx, -tj_ * bt), (hx, -tj_ * ht)]
         if one:
             zfun, cs, yj, wj, tj, Lb = one
             core = lambda p_: (p_ // SUB) in (2, 3, 4, 9, 10, 11) or p_ in (5 * SUB, 12 * SUB)   # 赤い筋の点
@@ -178,18 +192,15 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
                   for i in range(14) for j in range(SUB)]
             sg = lambda z: 1 if z > 0 else -1
             if len(rings) < cs:                            # 板の行：最初の板と同じ盛り上がり（くぼみも盛り上がりもそのまま）
-                W_ = [zfun.g(x, y) if (z != 0 and not core(p_)) else 0 for p_, (x, z) in enumerate(S_)]
-                S0 = S_
-                S_ = [(x, sg(z) * zfun(x, y) if z != 0 else 0) for x, z in S_]
-                S_ = _smooth_ring(S_)
-                S_ = [S0[p_] if core(p_) else q for p_, q in enumerate(S_)]   # 赤い筋はへこませない
+                W_ = [0] * len(S_)                         # 盛り上がりもくぼみも付けない（刃の面がそのまま鍔まで続く）
                 k_ = zfun.sink(y); S_ = [(x, z * k_) for x, z in S_]           # 鍔の金に入るところは薄くして金の下へ（金が途切れないように）
             else:                                          # 刃の行：付け根は板のいちばん上の行と同じ断面、上へなめらかに本来の刃へ
-                u = min(1.0, max(0.0, (y - yj) / (tip - yj)))   # くぼみを刃の先端まで伸ばす：根元から約 4 割はそのまま、そこから先端へ向かって自然に浅く
-                u = max(0.0, (u - .4) / .6); mix = 1 - u * u * (3 - 2 * u)
+                mix = 0                                    # 刃もくぼませない（板の上の行が付け根の断面と同じなので、そのままつながる）
                 if mix > 0:
                     zj = _smooth_ring([(x, sg(z) * zfun(x / w * wj, yj) * t / tj if z != 0 else 0) for x, z in S_])
                     W_ = [0 if (z == 0 or core(p_)) else zfun.g(x / w * wj, yj) * mix for p_, (x, z) in enumerate(S_)]
+                    zj = [S_[p_] if core(p_) else q for p_, q in enumerate(zj)]
+                    zj, W_ = _core_ramp(zj, W_, core, SUB, w * .3)
                     S_ = [(x, z if (z == 0 or core(p_)) else z + (q - z) * mix) for p_, ((x, z), (_, q)) in enumerate(zip(S_, zj))]
         RW.append(W_ if len(W_) == len(S_) else [0] * len(S_))
         rings.append([(x, y, z) for x, z in S_])
@@ -324,8 +335,8 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
             d = float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min())
             return tp * (.06 + .94 * min(1.0, d / Dp) ** .9) + tp * .16 * _gline(d)   # 平らになる境目に、くっきり盛り上がった線
         _gline = lambda d: math.exp(-((d - Dp) / (Dp * .16)) ** 2)
-        def _sink(y):                                      # 鍔の金の上の縁（行 975→990）で、刃と板の厚みを 4 割まで下げて金の下にもぐらせる
-            r = r0 - y / S; u = min(1.0, max(0.0, (r - (fr + 119)) / 15)); return 1 - .6 * u * u * (3 - 2 * u)
+        def _sink(y):                                      # 刃は鍔の横に広い金（行 1016→1022）まで同じ厚みのまま、高くした金の下でもぐらせる（段差が見えない）
+            r = r0 - y / S; u = min(1.0, max(0.0, (r - (fr + 160)) / 6)); return 1 - .9 * u * u * (3 - 2 * u)
         zfun.sink = _sink
         zfun.g = lambda x, y: _gline(float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min()))
         sh = [q for q in sh if q[0] < yj - 1e-4]
@@ -356,6 +367,13 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
             drop = {c for c in set(rt.tolist()) if V[rt == c, 0].max() < fr + 140}
             FF = _np.array([fc for fc in FF if rt[fc[0]] not in drop])
         P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
+        if one and kV == 'gold_V':                         # 水晶の剣：宝石の上の金の枠と鍔の上の縁を、刃より少し高くして刃の端をおおう（彫りの凹凸はそのまま）
+            _ss = lambda u: u * u * (3 - 2 * u)
+            r_ = V[:, 0]; ax = _np.abs(P[:, 0]); az = _np.abs(P[:, 2])
+            wr = _np.array([_ss(min(1.0, max(0.0, (r - (fr + 142)) / 8))) * (1 - _ss(min(1.0, max(0.0, (r - (fr + 180)) / 14)))) for r in r_])
+            wx = _np.array([1 - _ss(min(1.0, max(0.0, (a - .19) / .07))) for a in ax])
+            lift = (prof[0][2] + .008 - .028) * wr * wx * _np.minimum(1.0, az / .015)
+            P[:, 2] = _np.sign(P[:, 2]) * (az + lift)
         if stretch: P[:, 1] = [stretch(y) for y in P[:, 1]]
         og = mk(P.tolist(), FF.tolist(), True); clean(og, recalc=True)
         dm = og.modifiers.new('d', 'DECIMATE'); dm.ratio = .4            # 面数を減らす（形は保つ）
