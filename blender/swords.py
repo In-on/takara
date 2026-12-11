@@ -178,7 +178,8 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
                 u = min(1.0, max(0.0, (y - yj) / Lb)); mix = 1 - u * u * (3 - 2 * u)
                 if mix > 0:
                     zj = _smooth_ring([(x, sg(z) * zfun(x / w * wj, yj) * t / tj if z != 0 else 0) for x, z in S_])
-                    S_ = [(x, z + (q - z) * mix if z != 0 else 0) for (x, z), (_, q) in zip(S_, zj)]
+                    core = lambda p_: (p_ // SUB) in (2, 3, 4, 9, 10, 11) or p_ in (5 * SUB, 12 * SUB)   # 赤い筋の点はへこませず、本来の刃の形のまま
+                    S_ = [(x, z if (z == 0 or core(p_)) else z + (q - z) * mix) for p_, ((x, z), (_, q)) in enumerate(zip(S_, zj))]
         rings.append([(x, y, z) for x, z in S_])
     n = 14 * SUB; cls0 = {0: 0, 6: 0, 7: 0, 13: 0, 1: 1, 5: 1, 8: 1, 12: 1}
     cls = {i: cls0.get(i // SUB, 2) for i in range(n)}
