@@ -553,8 +553,8 @@ def potion():
         return .4
     # 光の粒（液の中に散らばる）
     sp = []
-    while len(sp) < 160:
-        p = Vector((rnd.uniform(-.65, .65), rnd.uniform(-.65, .65), rnd.uniform(.18, .93)))
+    while len(sp) < 110:
+        p = Vector((rnd.uniform(-.65, .65), rnd.uniform(-.65, .65), rnd.uniform(.18, .64)))   # 液は半分より少し上まで（ゲームで液面を決める）なので、粒もその下だけ
         th = math.atan2(p.y, p.x)
         if p.xy.length < liq_r(p.z) * .88 * sqf(th, p.z):
             bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(.004, .011) * (2 if rnd.random() < .12 else 1))

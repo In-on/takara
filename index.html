@@ -875,7 +875,7 @@ Object.assign(MAT,{
   shell:new THREE.MeshPhysicalMaterial({map:shellTex,bumpMap:shellTex,bumpScale:1.5,color:0xffffff,roughness:.42,clearcoat:.6,clearcoatRoughness:.25,side:THREE.DoubleSide}),
   nacre:new THREE.MeshPhysicalMaterial({map:nacreTex,color:0xffe2e6,roughness:.18,clearcoat:.8,clearcoatRoughness:.08,iridescence:.75,iridescenceIOR:1.6,iridescenceThicknessRange:[250,900],sheen:.4,sheenColor:new THREE.Color(0xb090ff),emissive:0x5a1a2a,emissiveIntensity:.35,side:THREE.DoubleSide}),
   ingot_dark:new THREE.MeshStandardMaterial({color:0x4a4c52,metalness:1,roughness:.6,roughnessMap:ingotTex}),
-  potion:new THREE.MeshPhysicalMaterial({color:0x0f9a36,roughness:.12,clearcoat:1,emissive:0x0b8a30,emissiveIntensity:.8,sheen:1,sheenColor:new THREE.Color(0x9dffb0)}),
+  potion:new THREE.MeshPhysicalMaterial({color:0x0c8a32,roughness:.04,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,emissive:0x07702a,emissiveIntensity:.45,side:THREE.DoubleSide}),   /* 本物の液体：液面より上はゲームで切り取る（addLiquid） */
   potion_spark:new THREE.MeshBasicMaterial({color:0xc8ffb0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false}),
   cork:new THREE.MeshStandardMaterial({map:corkTex,bumpMap:corkTex,bumpScale:2,color:0xffffff,roughness:.92}),
   rope:new THREE.MeshStandardMaterial({color:0xa98250,roughness:.85}),
@@ -1222,7 +1222,7 @@ function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.g
 const items={};
 const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','sword_crystal','sword_shadow'];
 const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
-function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame);
+function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame);if(items.potion)addLiquid(items.potion);
   if(items.sword_crystal)addBladeFx('sword_crystal',items.sword_crystal,{mats:[MAT.sw_glass,MAT.sw_red_steel,MAT.sw_hone]});
   if(items.sword_shadow)addBladeFx('sword_shadow',items.sword_shadow,{dark:1,emit:[MAT.sw_hone],mats:[MAT.sw_bl_shadow,MAT.sw_core_shadow,MAT.sw_hone]})}
 /* 紅蓮の剣：刃から本物の炎が立ちのぼる。炎の粒は刃の表面と刃先から生まれ、剣を回しても常に真上へ燃え上がる */
@@ -1336,6 +1336,35 @@ function addBladeFx(id,grp,o){
       pos[k]+=vel[k]*dt;pos[k+1]+=vel[k+1]*dt;pos[k+2]+=vel[k+2]*dt;aT.array[i]=age[i]/life[i]}
     g.attributes.position.needsUpdate=aT.needsUpdate=aS.needsUpdate=aR.needsUpdate=true}});
 }
+/* 翠の秘薬：瓶の中の液体は半分より少し上まで。液面はいつも水平で、瓶を回すと遅れて揺れ、やがて静まる */
+let LIQ=null;
+function addLiquid(grp){
+  let L=null;grp.traverse(o=>{if(o.isMesh&&o.material===MAT.potion)L=o});if(!L)return;
+  const U={uLevel:{value:0},uTilt:{value:new THREE.Vector2()},uC:{value:new THREE.Vector3()},uRip:{value:0},uTime:{value:0}};
+  const clip=(m,surf)=>{m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vLW;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\nvLW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying vec3 vLW;uniform float uLevel;uniform vec2 uTilt;uniform vec3 uC;uniform float uRip;uniform float uTime;\nvoid main() {\n'+
+      'vec2 lq=vLW.xz-uC.xz;float lh=uLevel+dot(uTilt,lq)+uRip*(sin(lq.x*14.+uTime*7.)*sin(lq.y*12.-uTime*6.));if(vLW.y>lh)discard;');
+    if(surf)sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>',
+      '#include <dithering_fragment>\nif(!gl_FrontFacing){float e=clamp(length(vLW.xz-uC.xz)*3.,0.,1.);gl_FragColor.rgb=mix(vec3(.04,.36,.13),vec3(.16,.62,.28),e*e);}')};
+    m.customProgramCacheKey=()=>'liquid'+(surf?1:0);m.needsUpdate=true};
+  clip(MAT.potion,true);clip(MAT.potion_spark,false);
+  L.geometry.computeBoundingBox();const bb=L.geometry.boundingBox,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
+  const F=.8,a=new THREE.Vector3(),b=new THREE.Vector3(),cam=new THREE.Vector3(),tilt=new THREE.Vector2(),vel=new THREE.Vector2();
+  let pYaw=null,pPol=null;
+  LIQ={step(t,dt){if(!grp.visible)return;dt=Math.min(dt,.05);L.updateWorldMatrix(true,false);
+    a.set(cx,bb.min.y,cz).applyMatrix4(L.matrixWorld);b.set(cx,bb.max.y,cz).applyMatrix4(L.matrixWorld);
+    U.uLevel.value=a.y+(b.y-a.y)*F;U.uC.value.set((a.x+b.x)/2,0,(a.z+b.z)/2);U.uTime.value=t;
+    /* 瓶と見る向きの回り方（ぐるっと回す・上下に傾けて見る）を、瓶が動いたのと同じに扱って液を揺らす */
+    cam.copy(camera.position).sub(U.uC.value);const yaw=Math.atan2(cam.x,cam.z)-grp.rotation.y-(grp.children[0]?.rotation.y||0),pol=Math.atan2(cam.y,Math.hypot(cam.x,cam.z));
+    if(pYaw!==null&&dt>0){let dy=yaw-pYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const dp=pol-pPol;
+      const rx=Math.cos(yaw),rz=-Math.sin(yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);   /* 画面の右と奥の向き（水平） */
+      vel.x+=(rx*dy*2.2+fx*dp*1.6);vel.y+=(rz*dy*2.2+fz*dp*1.6)}
+    pYaw=yaw;pPol=pol;
+    vel.x+=(-38*tilt.x-2.6*vel.x)*dt;vel.y+=(-38*tilt.y-2.6*vel.y)*dt;tilt.x+=vel.x*dt;tilt.y+=vel.y*dt;
+    const m=tilt.length();if(m>.35)tilt.multiplyScalar(.35/m);
+    U.uTilt.value.copy(tilt);U.uRip.value=Math.min(.02,vel.length()*.012)}};
+}
 /* 歩数計画面の宝箱：回さず、少し左を向けて、上下にゆっくり揺らすだけ */
 const CY=-.67,CYAW=-.35,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
@@ -1366,7 +1395,7 @@ function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,i
 const clock=new THREE.Clock();
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
-  stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));for(const f of BLADEFX)f.step(t,t-(loop.lt??t));loop.lt=t;
+  stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));for(const f of BLADEFX)f.step(t,t-(loop.lt??t));LIQ&&LIQ.step(t,t-(loop.lt??t));loop.lt=t;
   {const w=current&&WINTER.has(current)&&!anim;rimW.intensity=w?1.6:0;if(w){rimW.position.copy(camera.position).sub(controls.target).multiplyScalar(-1).add(new THREE.Vector3(0,4,0));rimW.target.position.copy(controls.target)}}
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
   /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
@@ -1401,7 +1430,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set142','coins.gltf.json?v=set142','gear.gltf.json?v=set142','swords.gltf.json?v=set142'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set144','coins.gltf.json?v=set144','gear.gltf.json?v=set144','swords.gltf.json?v=set144'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
