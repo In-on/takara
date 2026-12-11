@@ -149,14 +149,18 @@ M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
-def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14):
-    """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
-    rings = []
+def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14, base_blend=None):
+    """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける
+    base_blend=(長さ, 面取りの高さ, 刃先側の高さ)：根元からその長さのあいだ、赤い筋の左右の銀の面を下の板と同じ高さまで盛り上げ、先へ向けて少しずつ本来の断面に戻す"""
+    rings = []; y0 = prof[0][0]
     for y, w, t in prof:
-        f = .0015
-        top = [(w, 0), (w * h, t * ht), (w * be, t * bt), (f, t), (-f, t), (-w * be, t * bt), (-w * h, t * ht)]
-        S_ = top + [(-w, 0)] + [(x, -z) for x, z in top[::-1][:-1]][::-1][::-1]
-        S_ = top + [(-w, 0), (-w * h, -t * ht), (-w * be, -t * bt), (-f, -t), (f, -t), (w * be, -t * bt), (w * h, -t * ht)]
+        f = .0015; bt_, ht_ = bt, ht
+        if base_blend:
+            Lb, btb, htb = base_blend
+            u = min(1.0, max(0.0, (y - y0) / Lb)); sb = 1 - u * u * (3 - 2 * u)      # 根元 1 → Lb で 0（なめらかに）
+            bt_ = bt + (btb - bt) * sb; ht_ = ht + (htb - ht) * sb
+        top = [(w, 0), (w * h, t * ht_), (w * be, t * bt_), (f, t), (-f, t), (-w * be, t * bt_), (-w * h, t * ht_)]
+        S_ = top + [(-w, 0), (-w * h, -t * ht_), (-w * be, -t * bt_), (-f, -t), (f, -t), (w * be, -t * bt_), (w * h, -t * ht_)]
         rings.append([(x, y, z) for x, z in S_])
     n = 14; cls = {0: 0, 6: 0, 7: 0, 13: 0, 1: 1, 5: 1, 8: 1, 12: 1}
     V = [v for r in rings for v in r]; F = {0: [], 1: [], 2: []}
@@ -199,6 +203,7 @@ def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
     for faces, m in ((body, m_body), (edge, m_hone)):
         if faces:
             ob = clean(mk(V, faces, True), recalc=True); ob.data.set_sharp_from_angle(angle=math.radians(35)); A.add(ob, m)
+    return float(H.max())                                   # 板のいちばん高いところ（刃の高さをそろえるのに使う）
 
 def gold_plate(P, F, t, bev, S, cx, r0):
     """平らな輪郭メッシュ（行・列）を厚さ 2t の板に。縁は面取り"""
@@ -264,9 +269,13 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14)
+    ptop = None
     if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
-        roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
+        ptop = roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
+    if name == 'sword_crystal' and ptop:                   # 水晶の剣：刃の厚みを、根元で下の銀の板と同じ高さにそろえる（形と長さはそのまま、厚みだけ比率で下げる）
+        k = ptop / prof[0][2]; prof = [(y, w, t * k) for y, w, t in prof]
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14,
+                base_blend=(.4, .95, .26) if name == 'sword_crystal' else None)   # 水晶の剣：根元は銀の面を板の高さまで盛り上げ、先へ 0.4 かけて本来の厚さへ
     # 金：一体の立体（側面の厚み・面取り・彫り）
     for kV, kF, mk_ in (('gold_V', 'gold_F', 'gold'), ('acc_V', 'acc_F', 'acc')):
         if kV not in D.files or not len(D[kV]): continue
