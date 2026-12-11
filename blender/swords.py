@@ -167,21 +167,28 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
         S_ = top + [(-w, 0)] + [(x, -z) for x, z in top[::-1][:-1]][::-1][::-1]
         S_ = top + [(-w, 0), (-w * h, -t * ht), (-w * be, -t * bt), (-f, -t), (f, -t), (w * be, -t * bt), (w * h, -t * ht)]
         W_ = []
+        if one and len(rings) < one[1]:                    # 板の行：赤い筋は付け根の行と同じ幅・同じ高さのまま根元まで伸ばす
+            wj_, tj_ = one[3], one[4]; bx = min(w * be, wj_ * be)
+            top = [(w, 0), (w * h, t * ht), (bx, tj_ * bt), (f, tj_), (-f, tj_), (-bx, tj_ * bt), (-w * h, t * ht)]
+            S_ = top + [(-w, 0), (-w * h, -t * ht), (-bx, -tj_ * bt), (-f, -tj_), (f, -tj_), (bx, -tj_ * bt), (w * h, -t * ht)]
         if one:
             zfun, cs, yj, wj, tj, Lb = one
+            core = lambda p_: (p_ // SUB) in (2, 3, 4, 9, 10, 11) or p_ in (5 * SUB, 12 * SUB)   # 赤い筋の点
             S_ = [(S_[i][0] + (S_[(i + 1) % 14][0] - S_[i][0]) * j / SUB, S_[i][1] + (S_[(i + 1) % 14][1] - S_[i][1]) * j / SUB)
                   for i in range(14) for j in range(SUB)]
             sg = lambda z: 1 if z > 0 else -1
             if len(rings) < cs:                            # 板の行：最初の板と同じ盛り上がり（くぼみも盛り上がりもそのまま）
-                W_ = [zfun.g(x, y) if z != 0 else 0 for x, z in S_]
+                W_ = [zfun.g(x, y) if (z != 0 and not core(p_)) else 0 for p_, (x, z) in enumerate(S_)]
+                S0 = S_
                 S_ = [(x, sg(z) * zfun(x, y) if z != 0 else 0) for x, z in S_]
                 S_ = _smooth_ring(S_)
+                S_ = [S0[p_] if core(p_) else q for p_, q in enumerate(S_)]   # 赤い筋はへこませない
+                k_ = zfun.sink(y); S_ = [(x, z * k_) for x, z in S_]           # 鍔の金に入るところは薄くして金の下へ（金が途切れないように）
             else:                                          # 刃の行：付け根は板のいちばん上の行と同じ断面、上へなめらかに本来の刃へ
                 u = min(1.0, max(0.0, (y - yj) / (tip - yj)))   # くぼみを刃の先端まで伸ばす：根元から約 4 割はそのまま、そこから先端へ向かって自然に浅く
                 u = max(0.0, (u - .4) / .6); mix = 1 - u * u * (3 - 2 * u)
                 if mix > 0:
                     zj = _smooth_ring([(x, sg(z) * zfun(x / w * wj, yj) * t / tj if z != 0 else 0) for x, z in S_])
-                    core = lambda p_: (p_ // SUB) in (2, 3, 4, 9, 10, 11) or p_ in (5 * SUB, 12 * SUB)   # 赤い筋の点はへこませず、本来の刃の形のまま
                     W_ = [0 if (z == 0 or core(p_)) else zfun.g(x / w * wj, yj) * mix for p_, (x, z) in enumerate(S_)]
                     S_ = [(x, z if (z == 0 or core(p_)) else z + (q - z) * mix) for p_, ((x, z), (_, q)) in enumerate(zip(S_, zj))]
         RW.append(W_ if len(W_) == len(S_) else [0] * len(S_))
@@ -193,13 +200,12 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
     for k in range(len(rings) - 1):
         for i in range(n):
             c_ = cls.get(i, 2)
-            if c_ == 2 and k < cs_: c_ = 1                 # 板の行は中央も銀
             if c_ == 1 and one and (RW[k][i] + RW[k][(i + 1) % n] + RW[k + 1][i] + RW[k + 1][(i + 1) % n]) / 4 > .45: c_ = 0   # 盛り上がった線は光る素材
             a, b = k * n + i, k * n + (i + 1) % n; F[c_].append((a, b, b + n, a + n))
     ti = len(V); V.append((0, tip, 0)); last = (len(rings) - 1) * n
     for i in range(n):
         F[cls.get(i, 2)].append((last + i, last + (i + 1) % n, ti))
-    F[1 if cs_ else 2].append(tuple(range(n - 1, -1, -1)))
+    F[1].append(tuple(range(n - 1, -1, -1))) if cs_ else F[2].append(tuple(range(n - 1, -1, -1)))
     for c, m in ((0, m_hone), (1, m_bevel), (2, m_core)):
         ob = clean(mk(V, F[c], True), recalc=True)
         ob.data.set_sharp_from_angle(angle=math.radians(sharp))   # 長さ方向はなめらか、面の境目は鋭く（中央の稜線が途中から急に鋭くならないよう、剣によって角度を下げる）
@@ -318,8 +324,16 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
             d = float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min())
             return tp * (.06 + .94 * min(1.0, d / Dp) ** .9) + tp * .16 * _gline(d)   # 平らになる境目に、くっきり盛り上がった線
         _gline = lambda d: math.exp(-((d - Dp) / (Dp * .16)) ** 2)
+        def _sink(y):                                      # 鍔の金の上の縁（行 975→990）で、刃と板の厚みを 4 割まで下げて金の下にもぐらせる
+            r = r0 - y / S; u = min(1.0, max(0.0, (r - (fr + 119)) / 15)); return 1 - .6 * u * u * (3 - 2 * u)
+        zfun.sink = _sink
         zfun.g = lambda x, y: _gline(float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min()))
         sh = [q for q in sh if q[0] < yj - 1e-4]
+        if sh:                                             # 板のいちばん上の横幅を刃の付け根の横幅にぴったり合わせる（下へ向かってなめらかに元の輪郭へ）
+            ytop = max(q[0] for q in sh); dw = wj - [q[1] for q in sh if q[0] == ytop][0]
+            def _fade(y, L=.08):
+                u = min(1.0, (ytop - y) / L); return 1 - u * u * (3 - 2 * u)
+            sh = [(y, w + dw * _fade(y)) for y, w in sh]
         prof = [(y, w, tj) for y, w in sh] + prof
         onep = (zfun, len(sh), yj, wj, tj, .25)
     honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14, one=onep)
@@ -328,9 +342,22 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
     # 金：一体の立体（側面の厚み・面取り・彫り）
     for kV, kF, mk_ in (('gold_V', 'gold_F', 'gold'), ('acc_V', 'acc_F', 'acc')):
         if kV not in D.files or not len(D[kV]): continue
-        V = D[kV]; P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
+        V = D[kV]; FF = D[kF]
+        if one and kV == 'gold_V':                         # 水晶の剣：刃の根元の小さな金の飾りは付けない（鍔より上にある、つながっていない部品）
+            par = list(range(len(V)))
+            def _f(a):
+                while par[a] != a: par[a] = par[par[a]]; a = par[a]
+                return a
+            for fc in FF:
+                for q in fc[1:]:
+                    a_, b_ = _f(fc[0]), _f(q)
+                    if a_ != b_: par[a_] = b_
+            rt = _np.array([_f(i) for i in range(len(V))])
+            drop = {c for c in set(rt.tolist()) if V[rt == c, 0].max() < fr + 140}
+            FF = _np.array([fc for fc in FF if rt[fc[0]] not in drop])
+        P = _np.c_[(V[:, 1] - cx) * S, -(V[:, 0] - r0) * S, V[:, 2] * S]
         if stretch: P[:, 1] = [stretch(y) for y in P[:, 1]]
-        og = mk(P.tolist(), D[kF].tolist(), True); clean(og, recalc=True)
+        og = mk(P.tolist(), FF.tolist(), True); clean(og, recalc=True)
         dm = og.modifiers.new('d', 'DECIMATE'); dm.ratio = .4            # 面数を減らす（形は保つ）
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(og.evaluated_get(dg))
         og.modifiers.clear(); og.data = me
@@ -339,6 +366,7 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
     # 宝石：参考画像の輪郭からカットした石（表裏）。金の台の上に座る
     for g in D['gems']:
         g = _np.asarray(g, float)
+        if one and g[:, 0].max() < fr + 140: continue      # 水晶の剣：刃の根元の小さな宝石も付けない
         if _signed(g) < 0: g = g[::-1]
         o = [((c - cx) * S, (stretch or (lambda y: y))(-(r - r0) * S)) for r, c, _ in g]
         both(A, lambda o=o: facet_gem(o, .8, .3, .4), mats['gem'], float(g[0, 2]) * S)
