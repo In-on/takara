@@ -360,9 +360,37 @@ def heart_pendant():
     ho = heart(.06, Vector((.054, .026)), Vector((0, -.13)))
     A.add(xf(facet_gem(ho, .3, .6, .5), Matrix.Translation((0, 0, .025))), 'ruby_big')
     fo = heart(.077, Vector((.054, .024)), Vector((0, -.158)))   # 切れ込みもとがりも残る、一回り大きなハート
-    A.add(sweep(fo, [(-.024, -.026), (.015, -.03), (.021, 0), (.015, .028), (-.005, .036), (-.024, .025)]), 'gold')
-    gold_back(A, heart(.085, Vector((.054, .024)), Vector((0, -.17))), -.026)
-    # 上の小さな冠（菱形と3本のとげ）と金具。まわりと下のとげはなし
+    # 金のふち：参考画像のように幅を広くし、表は内側へ下がる面取り
+    A.add(sweep(fo, [(-.024, -.026), (.026, -.03), (.034, 0), (.026, .03), (.004, .04), (-.024, .026)]), 'gold')
+    gold_back(A, heart(.092, Vector((.054, .024)), Vector((0, -.182))), -.026)
+    # 参考画像の金の飾り：ふちから外へ伸びる炎のようなとげ（左右 4 本ずつ）。上の冠はユーザーの指示で付けない（上は前のまま）
+    def flame(b0, d, L, w, h, bend):
+        """炎の形のとげ：根元は太く先へ細る。断面は面取りした菱形（なめらかに光る）。bend で先が少し外へ反る"""
+        nrm = Vector((-d.y, d.x)); V = []; F = []; N = 10
+        sec = [(1, 0), (.55, .5), (0, 1), (-.55, .5), (-1, 0), (-.55, -.5), (0, -1), (.55, -.5)]
+        for i in range(N + 1):
+            t = i / N; c = b0 + d * (L * t) + nrm * (bend * L * t * t); k = (1 - t) ** .85
+            for sx_, sz_ in sec:
+                q = c + nrm * (sx_ * w / 2 * k); V.append((q.x, q.y, .004 + sz_ * h / 2 * k))
+        tipv = b0 + d * L + nrm * (bend * L); ti = len(V); V.append((tipv.x, tipv.y, .004))
+        m = len(sec)
+        for i in range(N):
+            for j in range(m):
+                a_, b_ = i * m + j, i * m + (j + 1) % m; F.append((a_, b_, b_ + m, a_ + m))
+        F.append(tuple(range(m - 1, -1, -1)))
+        return clean(mk(V, F, True), recalc=True)
+    T = .034                                                        # とげの厚み
+    spikes = [((.088, .078), (.104, .142), .05, 1.0, -.12),        # 上の大きなとげ（先が外へ反る）
+              ((.118, .052), (.159, .085), .036, .85, .1),         # 横（少し上向き）
+              ((.120, .004), (.156, .008), .032, .8, .1),          # 横の下
+              ((.100, -.046), (.133, -.058), .024, .7, .1),        # いちばん下の小さなとげ
+              ((0, -.142), (0, -.172), .04, .9, 0)]                # 下のとがりの先
+    K = 1.3                                                         # 金のふち（外径）の大きさに合わせて広げる
+    for (bx, by), (tx, ty), w, hk, bend in spikes:
+        for sx in ((1,) if bx == 0 else (1, -1)):
+            base = Vector((sx * bx, by)) * K; tip = Vector((sx * tx, ty)) * K; d = (tip - base).normalized()
+            b0 = base - d * .01                                     # 根元はふちの中に少し埋める
+            A.add(flame(b0, d, (tip - b0).length, w * 2.4, T * hk, bend * sx), 'gold')
     bail(A, .165)
     necklace_loop(A, .205)
     return hero(A.finish(), math.pi / 2, 0)

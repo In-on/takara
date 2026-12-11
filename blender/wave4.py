@@ -525,63 +525,69 @@ def conch():
 
 # ====================== 翠の秘薬 ======================
 def potion():
-    """角の丸い四角い瓶：肩が張り、下へ少しすぼまる。厚いガラス（外面と内面）、短い首と厚い口。
-    中に光る緑の液体と光の粒。大きなコルク栓、首に何重にも巻いた麻ひも、右に吊るした大きな古い札"""
+    """参考画像の瓶：たまねぎ形にふくらんだ胴を縦の平らな面（10 面）で面取りし、下へすぼまって厚い台に乗る。
+    短い首と、張り出した厚い口。中に光る緑の液体と光の粒。大きなコルク栓、首に巻いた麻ひも、右に吊るした古い札"""
     import random
     rnd = random.Random(12); A = Acc('potion')
+    NF = 10
     def sqf(th, z):
-        """断面の形：胴は角の丸い四角、首に向かって丸くなる"""
-        n = 2 + 1.7 * min(1.0, max(0.0, (Zs - z) / .14))
-        c, s = abs(math.cos(th - math.pi / 4 + math.pi / 4)), abs(math.sin(th))
-        return 1 / (c ** n + s ** n) ** (1 / n) * (1 if n <= 2.01 else 1)
+        """断面の形：胴は 10 面の多角形（面の中心が正面）、首へ向かって丸くなる"""
+        w = min(1.0, max(0.0, (1.24 - z) / .1))
+        a = (th - math.pi / 2) % (TAU / NF) - math.pi / NF
+        return 1 + w * (math.cos(math.pi / NF) / math.cos(a) - 1)
     def bmod(th, j, r, z): return r * sqf(th, z), z
-    Zs = 1.06 * 1.18
-    outer = [(.0005, 0.0), (.4, 0.0), (.49, 0.029), (.53, 0.106), (.545, 0.354), (.585, 0.649), (.615, 0.85), (.6, 0.956), (.54, 1.062), (.41, 1.15), (.26, 1.209), (.192, 1.257),
-             (.18, 1.39), (.19, 1.445), (.228, 1.465), (.236, 1.52), (.215, 1.55), (.17, 1.56)]
-    inner = [(.138, 1.548), (.136, 1.44), (.14, 1.263), (.215, 1.18), (.38, 1.115), (.515, 1.021), (.57, 0.909), (.553, 0.649), (.512, 0.354), (.493, 0.142), (.45, 0.08), (.37, 0.065), (.0005, 0.065)]
+    outer = [(.0005, 0.0), (.46, 0.0), (.53, .02), (.56, .07), (.55, .13), (.54, .16), (.57, .22), (.62, .33), (.665, .45), (.70, .60), (.712, .76),
+             (.695, .90), (.64, 1.02), (.53, 1.12), (.38, 1.20), (.25, 1.25), (.225, 1.29), (.225, 1.40), (.27, 1.415), (.36, 1.43), (.39, 1.47),
+             (.39, 1.53), (.36, 1.565), (.24, 1.578), (.19, 1.565)]
+    inner = [(.172, 1.55), (.172, 1.42), (.172, 1.29), (.20, 1.22), (.33, 1.15), (.49, 1.07), (.60, .97), (.655, .86), (.665, .74), (.652, .60),
+             (.62, .46), (.575, .34), (.53, .24), (.50, .17), (.45, .14), (.35, .13), (.0005, .13)]
     prof = [tuple(p)[:2] for p in catmull([Vector(p) for p in outer], 3)] + [tuple(p)[:2] for p in catmull([Vector(p) for p in inner], 3)]
     A.add(lathe(prof, 160, bmod), 'bottle_glass')
-    # 液体（内面より少し内側、肩の下まで。液面は平ら）
-    liq = [(.0005, 0.078), (.36, 0.078), (.44, 0.092), (.48, 0.147), (.5, 0.354), (.54, 0.649), (.556, 0.873), (.0005, 0.873)]
+    # 液体（内面より少し内側、肩の上まで。液面は平ら）
+    liq = [(.0005, .145), (.40, .145), (.47, .17), (.51, .24), (.555, .34), (.60, .46), (.632, .60), (.645, .74), (.635, .86), (.58, .97), (.0005, .97)]
     lp = [tuple(p)[:2] for p in catmull([Vector(p) for p in liq[:-1]], 3)] + [liq[-1]]
-    A.add(lathe(lp, 128, bmod), 'potion')
+    A.add(lathe(lp, 160, bmod), 'potion')
+    def liq_r(z):
+        for (r0, z0), (r1, z1) in zip(liq[1:-2], liq[2:-1]):
+            if z0 <= z <= z1: return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return .4
     # 光の粒（液の中に散らばる）
     sp = []
     while len(sp) < 160:
-        p = Vector((rnd.uniform(-.55, .55), rnd.uniform(-.55, .55), rnd.uniform(.13, .84)))
+        p = Vector((rnd.uniform(-.65, .65), rnd.uniform(-.65, .65), rnd.uniform(.18, .93)))
         th = math.atan2(p.y, p.x)
-        if p.xy.length < .46 * sqf(th, p.z):
+        if p.xy.length < liq_r(p.z) * .88 * sqf(th, p.z):
             bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(.004, .011) * (2 if rnd.random() < .12 else 1))
             bmesh.ops.translate(bm, verts=bm.verts, vec=p)
             me = bpy.data.meshes.new('s'); bm.to_mesh(me); bm.free(); sp.append(link(bpy.data.objects.new('s', me)))
     A.add(merge(sp), 'potion_spark')
     # コルク（首の中に差し込み、上は口より太い）
     def cmod(th, j, r, z): return r * (1 + .012 * math.sin(7 * th + z * 9)), z
-    A.add(lathe_uv([(.0005, 1.39), (.128, 1.39), (.136, 1.56), (.2, 1.575), (.212, 1.61), (.218, 1.81), (.205, 1.84), (.17, 1.852), (.0005, 1.855)], 72, cmod), 'cork')
+    A.add(lathe_uv([(.0005, 1.40), (.162, 1.40), (.168, 1.56), (.25, 1.575), (.264, 1.61), (.27, 1.79), (.258, 1.82), (.22, 1.832), (.0005, 1.835)], 72, cmod), 'cork')
     # 首に巻いた麻ひも（2本撚り×4周）と結び目
-    ROPE_R = .224                              # 首（半径 .19）とガラスの厚みより外に巻く
+    ROPE_R = .25                               # 首（半径 .225）より外に巻く
     for strand in range(2):
         P = []
         for i in range(420):
-            t = i / 419; a = t * TAU * 4; z = 1.28 + .13 * t + .012 * math.sin(a * .5)
+            t = i / 419; a = t * TAU * 4; z = 1.275 + .11 * t + .012 * math.sin(a * .5)
             tw = a * 5 + strand * math.pi
             P.append(Vector((math.cos(a) * (ROPE_R + .01 * math.cos(tw)), math.sin(a) * (ROPE_R + .01 * math.cos(tw)), z + .01 * math.sin(tw))))
         A.add(tube(P, .0135, bres=2), 'rope')
     az = math.radians(-20); dr = Vector((math.cos(az), math.sin(az), 0))
-    knot = dr * (ROPE_R + .03) + Vector((0, 0, 1.35))
+    knot = dr * (ROPE_R + .03) + Vector((0, 0, 1.33))
     A.add(beads([knot, knot + Vector((0, 0, .03)) + dr * .01], .03, 12, 8), 'rope')
     # 札：右手前に大きく吊るす。角を落とした長方形、上に金属の輪の穴
     fw = Vector((1, 0, 0)); up = Z                  # 札は瓶の右の側面に平行に沿わせる
     side = up.cross(fw).normalized()
     tilt = Matrix.Rotation(.16, 3, fw); sx, sz = tilt @ side, tilt @ up
     Wt, Ht = .19, .27
-    c0 = Vector((.655, -.04, .53))
+    c0 = Vector((.80, -.04, .66))
     hole = c0 + sz * (Ht * .74)
     # 結び目から札の穴へ垂れるひも（2本）
     for o, sag in ((-1, 0.0), (1, .028)):                      # 2本は結び目と札の穴でだけ寄り、途中は自然に離れて少し垂れ方も違う
         dh = Vector((hole.x, hole.y, 0)).normalized()          # 肩の上をなぞって外側へ下り、札の穴へ（瓶の中を通らない）
         q = lambda r, z: dh * r + Vector((0, 0, z))
-        pts = [knot, q(.34, 1.27), q(.5, 1.16), q(.62, 1.03), q(.69, .9), hole + fw * .012]
+        pts = [knot, q(.40, 1.25), q(.60, 1.12), q(.74, .99), q(.80, .9), hole + fw * .012]
         spread = [.008, .03, .045, .05, .038, .006]
         drop = [0, .3, .7, 1, .7, 0]
         A.add(tube(catmull([p + sx * (o * w) - Vector((0, 0, sag * d)) + dh * (sag * d * .4) for p, w, d in zip(pts, spread, drop)], 8), .008, bres=1), 'rope')
