@@ -149,7 +149,7 @@ M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
-def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7):
+def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14):
     """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
     rings = []
     for y, w, t in prof:
@@ -169,7 +169,7 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
     F[2].append(tuple(range(n - 1, -1, -1)))
     for c, m in ((0, m_hone), (1, m_bevel), (2, m_core)):
         ob = clean(mk(V, F[c], True), recalc=True)
-        ob.data.set_sharp_from_angle(angle=math.radians(14))   # 長さ方向はなめらか、面の境目は鋭く
+        ob.data.set_sharp_from_angle(angle=math.radians(sharp))   # 長さ方向はなめらか、面の境目は鋭く（中央の稜線が途中から急に鋭くならないよう、剣によって角度を下げる）
         A.add(ob, m)
 
 def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
@@ -264,7 +264,7 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'])
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14)
     if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
         roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
