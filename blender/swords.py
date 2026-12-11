@@ -149,28 +149,50 @@ M['sw_grip_black'] = get_mat('sw_grip_black', (.03, .03, .03), 0, .5)
 M['sw_glass'] = get_mat('sw_glass', (.92, .95, 1), 0, .02)
 M['sw_grip_blue'] = get_mat('sw_grip_blue', (.15, .4, 1), 0, .35)
 
-def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14, base_blend=None):
-    """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける
-    base_blend=(長さ, 面取りの高さ, 刃先側の高さ)：根元からその長さのあいだ、赤い筋の左右の銀の面を下の板と同じ高さまで盛り上げ、先へ向けて少しずつ本来の断面に戻す"""
-    rings = []; y0 = prof[0][0]
+def _smooth_ring(S_, it=2):
+    """輪の高さを隣どうしでならす（刃先の点 z=0 はそのまま）"""
+    Z = [z for _, z in S_]; n = len(Z)
+    for _ in range(it):
+        Z = [Z[i] if Z[i] == 0 else (Z[i - 1] if Z[i - 1] != 0 else Z[i]) * .25 + Z[i] * .5 + (Z[(i + 1) % n] if Z[(i + 1) % n] != 0 else Z[i]) * .25 for i in range(n)]
+    return [(x, z) for (x, _), z in zip(S_, Z)]
+
+def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=.7, sharp=14, one=None):
+    """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
+    # one=(zfun, core_start, yj, wj, tj, Lb)：根元の銀の板も同じ輪で作る（板の行の高さは zfun）。刃の付け根の断面は板の上の行と同じにし、Lb かけて本来の刃の断面へ
+    SUB = 6 if one else 1
+    rings = []
     for y, w, t in prof:
-        f = .0015; bt_, ht_ = bt, ht
-        if base_blend:
-            Lb, btb, htb = base_blend
-            u = min(1.0, max(0.0, (y - y0) / Lb)); sb = 1 - u * u * (3 - 2 * u)      # 根元 1 → Lb で 0（なめらかに）
-            bt_ = bt + (btb - bt) * sb; ht_ = ht + (htb - ht) * sb
-        top = [(w, 0), (w * h, t * ht_), (w * be, t * bt_), (f, t), (-f, t), (-w * be, t * bt_), (-w * h, t * ht_)]
-        S_ = top + [(-w, 0), (-w * h, -t * ht_), (-w * be, -t * bt_), (-f, -t), (f, -t), (w * be, -t * bt_), (w * h, -t * ht_)]
+        f = .0015
+        top = [(w, 0), (w * h, t * ht), (w * be, t * bt), (f, t), (-f, t), (-w * be, t * bt), (-w * h, t * ht)]
+        S_ = top + [(-w, 0)] + [(x, -z) for x, z in top[::-1][:-1]][::-1][::-1]
+        S_ = top + [(-w, 0), (-w * h, -t * ht), (-w * be, -t * bt), (-f, -t), (f, -t), (w * be, -t * bt), (w * h, -t * ht)]
+        if one:
+            zfun, cs, yj, wj, tj, Lb = one
+            S_ = [(S_[i][0] + (S_[(i + 1) % 14][0] - S_[i][0]) * j / SUB, S_[i][1] + (S_[(i + 1) % 14][1] - S_[i][1]) * j / SUB)
+                  for i in range(14) for j in range(SUB)]
+            sg = lambda z: 1 if z > 0 else -1
+            if len(rings) < cs:                            # 板の行：最初の板と同じ盛り上がり（くぼみも盛り上がりもそのまま）
+                S_ = [(x, sg(z) * zfun(x, y) if z != 0 else 0) for x, z in S_]
+                S_ = _smooth_ring(S_)
+            else:                                          # 刃の行：付け根は板のいちばん上の行と同じ断面、上へなめらかに本来の刃へ
+                u = min(1.0, max(0.0, (y - yj) / Lb)); mix = 1 - u * u * (3 - 2 * u)
+                if mix > 0:
+                    zj = _smooth_ring([(x, sg(z) * zfun(x / w * wj, yj) * t / tj if z != 0 else 0) for x, z in S_])
+                    S_ = [(x, z + (q - z) * mix if z != 0 else 0) for (x, z), (_, q) in zip(S_, zj)]
         rings.append([(x, y, z) for x, z in S_])
-    n = 14; cls = {0: 0, 6: 0, 7: 0, 13: 0, 1: 1, 5: 1, 8: 1, 12: 1}
+    n = 14 * SUB; cls0 = {0: 0, 6: 0, 7: 0, 13: 0, 1: 1, 5: 1, 8: 1, 12: 1}
+    cls = {i: cls0.get(i // SUB, 2) for i in range(n)}
+    cs_ = one[1] if one else 0
     V = [v for r in rings for v in r]; F = {0: [], 1: [], 2: []}
     for k in range(len(rings) - 1):
         for i in range(n):
-            a, b = k * n + i, k * n + (i + 1) % n; F[cls.get(i, 2)].append((a, b, b + n, a + n))
+            c_ = cls.get(i, 2)
+            if c_ == 2 and k < cs_: c_ = 1                 # 板の行は中央も銀
+            a, b = k * n + i, k * n + (i + 1) % n; F[c_].append((a, b, b + n, a + n))
     ti = len(V); V.append((0, tip, 0)); last = (len(rings) - 1) * n
     for i in range(n):
         F[cls.get(i, 2)].append((last + i, last + (i + 1) % n, ti))
-    F[2].append(tuple(range(n - 1, -1, -1)))
+    F[1 if cs_ else 2].append(tuple(range(n - 1, -1, -1)))
     for c, m in ((0, m_hone), (1, m_bevel), (2, m_core)):
         ob = clean(mk(V, F[c], True), recalc=True)
         ob.data.set_sharp_from_angle(angle=math.radians(sharp))   # 長さ方向はなめらか、面の境目は鋭く（中央の稜線が途中から急に鋭くならないよう、剣によって角度を下げる）
@@ -203,7 +225,6 @@ def roof_plate(A, P, F, t, D, S, cx, r0, m_body, m_hone, te=.06, hone=.22):
     for faces, m in ((body, m_body), (edge, m_hone)):
         if faces:
             ob = clean(mk(V, faces, True), recalc=True); ob.data.set_sharp_from_angle(angle=math.radians(35)); A.add(ob, m)
-    return float(H.max())                                   # 板のいちばん高いところ（刃の高さをそろえるのに使う）
 
 def gold_plate(P, F, t, bev, S, cx, r0):
     """平らな輪郭メッシュ（行・列）を厚さ 2t の板に。縁は面取り"""
@@ -238,8 +259,12 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         last = B[-1].copy(); last[0] += 22 * 4; last[1] *= .92     # 付け根を鍔の中まで差し込む（浮かないように）
         B = _np.vstack([B, last])
     fl = D['flare']; fr = float(fl[3]) if len(fl) else 1e9
+    one = name == 'sword_crystal' and len(fl)              # 水晶の剣：根元の銀の板を別の部品にせず、刃と一つの形でつなげる
+    sh = []
     for r, w, t in B[::-1]:
-        if r > fr + 8: continue                            # 肩より下は板で作る
+        if r > fr + 8:                                     # 肩より下は板で作る（一つにつなげる剣は、板の行として残す）
+            if one: sh.append((-(r - r0) * S, w * S))
+            continue
         if w * S < .012: break
         prof.append((-(r - r0) * S, w * S, max(.012, blade_t * t * S)))
     tip = -(tip_r - r0) * S
@@ -269,13 +294,28 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         yb = -(fr - r0) * S
         prof = [(yb + (y - yb) * blade_len if y > yb else y, w, t) for y, w, t in prof]
         tip = yb + (tip - yb) * blade_len
-    ptop = None
-    if len(fl):                                            # 刃の肩：輪郭どおりの板（縁は面取り）
-        ptop = roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
-    if name == 'sword_crystal' and ptop:                   # 水晶の剣：刃の厚みを、根元で下の銀の板と同じ高さにそろえる（形と長さはそのまま、厚みだけ比率で下げる）
-        k = ptop / prof[0][2]; prof = [(y, w, t * k) for y, w, t in prof]
-    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14,
-                base_blend=(.4, .95, .26) if name == 'sword_crystal' else None)   # 水晶の剣：根元は銀の面を板の高さまで盛り上げ、先へ 0.4 かけて本来の厚さへ
+    onep = None
+    if one and sh:                                         # 板の高さは最初の板（roof_plate）と同じ決め方：輪郭からの距離で盛り上がる（刃につながる上の辺は縁にしない）
+        Pf = _np.asarray(fl[0], float); Ff = _np.asarray(fl[1], int)
+        from collections import Counter
+        ec = Counter(tuple(sorted((f[i], f[(i + 1) % 4]))) for f in Ff for i in range(4))
+        be_ = [e for e, c in ec.items() if c == 1]
+        pts = []                                           # 縁の辺を細かく点に分ける（高さがでこぼこしないように）
+        for a, b in be_:
+            if Pf[a, 0] <= fr + 10 and Pf[b, 0] <= fr + 10: continue
+            for u in _np.linspace(0, 1, 9)[:-1]: pts.append(Pf[a] * (1 - u) + Pf[b] * u)
+        pts = _np.array(pts)
+        BXY = _np.c_[(pts[:, 1] - cx) * S, -(pts[:, 0] - r0) * S]
+        tj = prof[0][2]; wj = prof[0][1]; yj = prof[0][0]; tp = tj * 1.05; Dp = wj * .55
+        def zfun(x, y):
+            d = float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min())
+            return tp * (.06 + .94 * min(1.0, d / Dp) ** .9)
+        sh = [q for q in sh if q[0] < yj - 1e-4]
+        prof = [(y, w, tj) for y, w in sh] + prof
+        onep = (zfun, len(sh), yj, wj, tj, .25)
+    honed_blade(A, prof, tip, mats.get('hone', mats['blade']), mats['blade'], mats['blade_blue'], sharp=8 if name == 'sword_crystal' else 14, one=onep)
+    if len(fl) and not onep:                               # 刃の肩：輪郭どおりの板（縁は面取り）
+        roof_plate(A, fl[0], fl[1], prof[0][2] * 1.05, prof[0][1] * .55, S, cx, r0, mats['blade'], mats.get('hone', mats['blade']))
     # 金：一体の立体（側面の厚み・面取り・彫り）
     for kV, kF, mk_ in (('gold_V', 'gold_F', 'gold'), ('acc_V', 'acc_F', 'acc')):
         if kV not in D.files or not len(D[kV]): continue
