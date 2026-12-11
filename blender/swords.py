@@ -160,26 +160,31 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
     """本物の刃の断面：刃先の細い研ぎ面（鋭い）→ 広い面取り → 中央の稜線の面。面ごとに素材を分ける"""
     # one=(zfun, core_start, yj, wj, tj, Lb)：根元の銀の板も同じ輪で作る（板の行の高さは zfun）。刃の付け根の断面は板の上の行と同じにし、Lb かけて本来の刃の断面へ
     SUB = 6 if one else 1
-    rings = []
+    rings = []; RW = []                                    # RW：点ごとの「盛り上がった線」の強さ（強いところは光る研ぎ面の素材にする）
     for y, w, t in prof:
         f = .0015
         top = [(w, 0), (w * h, t * ht), (w * be, t * bt), (f, t), (-f, t), (-w * be, t * bt), (-w * h, t * ht)]
         S_ = top + [(-w, 0)] + [(x, -z) for x, z in top[::-1][:-1]][::-1][::-1]
         S_ = top + [(-w, 0), (-w * h, -t * ht), (-w * be, -t * bt), (-f, -t), (f, -t), (w * be, -t * bt), (w * h, -t * ht)]
+        W_ = []
         if one:
             zfun, cs, yj, wj, tj, Lb = one
             S_ = [(S_[i][0] + (S_[(i + 1) % 14][0] - S_[i][0]) * j / SUB, S_[i][1] + (S_[(i + 1) % 14][1] - S_[i][1]) * j / SUB)
                   for i in range(14) for j in range(SUB)]
             sg = lambda z: 1 if z > 0 else -1
             if len(rings) < cs:                            # 板の行：最初の板と同じ盛り上がり（くぼみも盛り上がりもそのまま）
+                W_ = [zfun.g(x, y) if z != 0 else 0 for x, z in S_]
                 S_ = [(x, sg(z) * zfun(x, y) if z != 0 else 0) for x, z in S_]
                 S_ = _smooth_ring(S_)
             else:                                          # 刃の行：付け根は板のいちばん上の行と同じ断面、上へなめらかに本来の刃へ
-                u = min(1.0, max(0.0, (y - yj) / Lb)); mix = 1 - u * u * (3 - 2 * u)
+                u = min(1.0, max(0.0, (y - yj) / (tip - yj)))   # くぼみを刃の先端まで伸ばす：根元から約 4 割はそのまま、そこから先端へ向かって自然に浅く
+                u = max(0.0, (u - .4) / .6); mix = 1 - u * u * (3 - 2 * u)
                 if mix > 0:
                     zj = _smooth_ring([(x, sg(z) * zfun(x / w * wj, yj) * t / tj if z != 0 else 0) for x, z in S_])
                     core = lambda p_: (p_ // SUB) in (2, 3, 4, 9, 10, 11) or p_ in (5 * SUB, 12 * SUB)   # 赤い筋の点はへこませず、本来の刃の形のまま
+                    W_ = [0 if (z == 0 or core(p_)) else zfun.g(x / w * wj, yj) * mix for p_, (x, z) in enumerate(S_)]
                     S_ = [(x, z if (z == 0 or core(p_)) else z + (q - z) * mix) for p_, ((x, z), (_, q)) in enumerate(zip(S_, zj))]
+        RW.append(W_ if len(W_) == len(S_) else [0] * len(S_))
         rings.append([(x, y, z) for x, z in S_])
     n = 14 * SUB; cls0 = {0: 0, 6: 0, 7: 0, 13: 0, 1: 1, 5: 1, 8: 1, 12: 1}
     cls = {i: cls0.get(i // SUB, 2) for i in range(n)}
@@ -189,6 +194,7 @@ def honed_blade(A, prof, tip, m_hone, m_bevel, m_core, h=.9, ht=.14, be=.45, bt=
         for i in range(n):
             c_ = cls.get(i, 2)
             if c_ == 2 and k < cs_: c_ = 1                 # 板の行は中央も銀
+            if c_ == 1 and one and (RW[k][i] + RW[k][(i + 1) % n] + RW[k + 1][i] + RW[k + 1][(i + 1) % n]) / 4 > .45: c_ = 0   # 盛り上がった線は光る素材
             a, b = k * n + i, k * n + (i + 1) % n; F[c_].append((a, b, b + n, a + n))
     ti = len(V); V.append((0, tip, 0)); last = (len(rings) - 1) * n
     for i in range(n):
@@ -310,7 +316,9 @@ def ref_sword(name, npz, mats, grip_mat, wire='gold', turns=2.4, S=.00144, blade
         tj = prof[0][2]; wj = prof[0][1]; yj = prof[0][0]; tp = tj * 1.05; Dp = wj * .55
         def zfun(x, y):
             d = float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min())
-            return tp * (.06 + .94 * min(1.0, d / Dp) ** .9)
+            return tp * (.06 + .94 * min(1.0, d / Dp) ** .9) + tp * .16 * _gline(d)   # 平らになる境目に、くっきり盛り上がった線
+        _gline = lambda d: math.exp(-((d - Dp) / (Dp * .16)) ** 2)
+        zfun.g = lambda x, y: _gline(float(_np.sqrt(((BXY - (x, y)) ** 2).sum(1)).min()))
         sh = [q for q in sh if q[0] < yj - 1e-4]
         prof = [(y, w, tj) for y, w in sh] + prof
         onep = (zfun, len(sh), yj, wj, tj, .25)
