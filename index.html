@@ -24,8 +24,8 @@ body{margin:0;background:radial-gradient(130% 70% at 50% 0%,#3b1418 0%,#160809 5
 .ad{position:fixed;top:0;left:0;right:0;z-index:70;height:calc(var(--ad) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;place-items:center;background:#0a0405;border-bottom:1px solid var(--line)}
 .ad div{width:min(320px,100%);height:50px;display:grid;place-items:center;border:1px dashed #5a3a2a;border-radius:4px;color:#7a6050;font-size:12px;letter-spacing:.1em}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 14px}
-h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff1c7,#e8b14a 55%,#a86a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hr{display:flex;align-items:center;gap:8px}.snd{min-height:36px;width:40px;padding:0;border-radius:99px;font-size:18px;color:var(--gold2)}.snd.off{color:var(--mut);text-decoration:line-through}
+h1{margin:0;white-space:nowrap;font:700 clamp(19px,5.1vw,34px)/1.1 "Zen Old Mincho",serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff1c7,#e8b14a 55%,#a86a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hr{display:flex;align-items:center;gap:6px}.snd{min-height:36px;width:40px;padding:0;border-radius:99px;font-size:18px;color:var(--gold2)}.snd.off{color:var(--mut);text-decoration:line-through}
 .pill{font-size:14px;color:var(--gold2);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap;background:#ffffff08}
 .main{max-width:460px;margin:0 auto;display:flex;flex-direction:column}
 .stage{position:relative;aspect-ratio:3/4;max-height:62vh;width:min(80%,330px);margin:0 auto;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#1a0a0b;box-shadow:0 30px 60px -30px #000,inset 0 0 0 1px #ffffff08}
@@ -56,6 +56,7 @@ h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spac
 .reveal{position:absolute;left:12px;right:12px;bottom:12px;padding:16px 18px;border-radius:16px;background:#120708cc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #e8b14a66;text-align:center;animation:rise .45s ease-out}
 .reveal[hidden]{display:none}
 .rareFx{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;z-index:3}
+.confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .rareFx .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#fff 0,#fff8 35%,#fff0 75%);opacity:0;animation:rfFlash 1s ease-out .05s}
 .rareFx .badge{font:900 96px/1 "Cinzel",serif;letter-spacing:.04em;color:#fff6d8;opacity:0;transform:scale(2.4);
   text-shadow:0 0 6px #fff,0 0 18px #ffcf4a,0 0 40px #ff9d1a,0 4px 0 #7a4a00;animation:rfBadge 2.1s cubic-bezier(.2,1.4,.4,1) .15s forwards}
@@ -133,7 +134,7 @@ input[type=range]{accent-color:var(--gold)}
 .tri img{width:30px;height:30px;border-radius:6px;background:#3a1518}.tri b{color:var(--gold2)}.tri.short b{color:#ff8a8a}
 .trarw{font-size:20px;color:var(--gold2)}.trget{text-align:center;font-size:13px}.trget b{display:block;font-size:15px;color:var(--gold2)}
 #trBtn{width:100%;margin-top:12px}.trnote{margin:8px 0 0;font-size:12.5px;color:var(--mut);text-align:center}
-.jcard{cursor:default}
+.jcard{cursor:pointer}.jcard.lock{cursor:default}
 .pass{margin:16px 0 0;padding:14px;border-radius:16px;border:1px solid #e8b14a66;background:linear-gradient(160deg,#3a1d10,#1a0b0a)}
 .pass h3{margin:0 0 4px;font-size:17px;color:var(--gold2)}.pass .pprice{font-size:13px;padding:2px 8px;border-radius:999px;background:#e8b14a22;margin-left:6px}
 .pass p{margin:0 0 10px;font-size:13.5px;line-height:1.5}.pass p b{color:var(--gold2)}.pass button{width:100%}.pass .pnote{margin:8px 0 0;font-size:12px;color:var(--mut);text-align:center}
@@ -143,6 +144,19 @@ input[type=range]{accent-color:var(--gold)}
 .sbox{width:min(440px,100%);display:grid;gap:10px;padding:18px;border-radius:20px;background:linear-gradient(180deg,#2a1311,#140808);border:1px solid var(--line)}
 .sbox h3{margin:0 0 4px;text-align:center;color:var(--gold2)}.sbox .big{min-height:58px;font-size:16px}.sbox .big b{font-size:19px}
 .sbox .ico{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:#0003;font-size:11px}
+.sheet.mid{place-items:center;padding:16px}
+.sbox.scroll{max-height:calc(100dvh - 40px);overflow:auto;text-align:left}
+.sbox .sl{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--gold2);letter-spacing:.06em}
+.sbox .sn{margin:0;font-size:12px;line-height:1.6;color:var(--mut)}
+.tcb{display:grid;gap:8px}.tcb[hidden]{display:none}.tcb label{font-size:13px;color:var(--ink)}
+.sbox .pw{width:8em;justify-self:start;font:700 22px/1 ui-monospace,monospace;letter-spacing:.3em;text-align:center;color:var(--gold2);background:#0006;border:1px solid var(--line);border-radius:10px;padding:8px}
+.sbox textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,monospace;color:var(--ink);background:#0006;border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical;word-break:break-all}
+.ib{position:relative;display:grid;place-items:center}.hr .snd{width:36px;min-height:36px}@media(max-width:420px){.hr .pill{padding:4px 9px;font-size:13px}}.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib .dot{position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:#e0484a;box-shadow:0 0 0 2px #170a0a}
+.news{padding:12px;border:1px solid var(--line);border-radius:14px;background:#ffffff06}
+.news h4{margin:0 0 4px;font-size:15px;color:var(--gold2)}.news .nd{margin:0 0 8px;font-size:12px;color:var(--mut)}
+.news p{margin:4px 0;font-size:13px;line-height:1.65}.news ul{margin:6px 0;padding-left:1.2em;font-size:13px;line-height:1.7}
+.news .now{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#3a6b2a;color:#eaffd8}.news .now.off{background:#4a2222;color:#ffd7d7}
 .sbox .link{background:none;border:0;color:var(--mut);font-size:13px;min-height:36px;text-decoration:underline;box-shadow:none}
 .adFull{place-items:center;background:#000e}.abox{width:min(380px,100%);text-align:center;padding:20px;border-radius:18px;background:#1a1a1f;border:1px solid #444}
 .abox .atag{display:inline-block;margin:0 0 12px;padding:2px 10px;border-radius:6px;background:#444;color:#ddd;font-size:12px}
@@ -181,7 +195,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 </head>
 <body>
 <div class="wrap">
-<header><h1>歩いてトレジャー</h1><span class="hr"><button class="snd" id="sndBtn" aria-label="音のオン・オフ">♪</button><span class="pill" id="pill">宝箱 0</span></span></header>
+<header><h1>歩いてトレジャー</h1><span class="hr"><button class="snd" id="sndBtn" aria-label="音のオン・オフ">♪</button><span class="pill" id="pill">宝箱 0</span><button class="snd ib" id="newsBtn" aria-label="お知らせ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i class="dot" id="newsDot" hidden></i></button><button class="snd ib" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button></span></header>
 <main class="view" id="vWalk">
 <div class="main">
   <div class="btns top">
@@ -194,12 +208,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     <canvas id="c" aria-label="宝箱とお宝の3D表示（お宝はドラッグで回転）"></canvas>
     <div id="loading">3D宝物庫を準備中…</div>
     <div class="cap"><b id="capName">宝箱</b><span class="stars" id="capStars"></span><span id="capHint"></span></div>
+    <canvas class="confetti" id="confetti" aria-hidden="true" hidden></canvas>
     <div class="rareFx" id="rareFx" hidden><i class="flash"></i><b class="badge"></b><span class="sub"></span></div>
     <div class="reveal" id="reveal" hidden>
       <p class="new" id="rvNew">NEW TREASURE</p>
       <h3 id="rvName"></h3>
       <p class="stars" id="rvStars"></p>
-      <p id="rvDesc"></p>
+      <p id="rvDesc" hidden></p>
       <p class="bonus" id="rvBonus" hidden></p>
       <div class="two" style="margin-top:8px"><button id="rvOk">閉じる</button><button class="gold" id="rvSee">図鑑で見る</button></div>
     </div>
@@ -223,6 +238,36 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <button class="link" id="chPass">広告パスなら、広告なしでいつも2個</button>
   <button class="link" id="chX">やめる</button>
 </div></div>
+<div class="sheet mid" id="setSheet" hidden role="dialog" aria-modal="true" aria-labelledby="setH"><div class="sbox scroll">
+  <h3 id="setH">設定</h3>
+  <p class="sl">音</p>
+  <div class="two"><button id="bgmBtn"></button><button id="sfxBtn"></button></div>
+  <div class="row" id="sensRow"><label for="sens">歩数センサーの感度 <span id="sensV"></span></label>
+    <input type="range" id="sens" min="1" max="10" step="1"></div>
+  <div class="two" id="testRow"><button id="t100">テスト +100歩</button><button id="t1000">テスト +1,000歩</button></div>
+  <p class="sl">データの引き継ぎ</p>
+  <p class="sn">機種変更のときに使います。前の端末でパスワード（4 桁の数字）を決めて「引き継ぎコードを発行」し、新しい端末で「引き継ぎコードを入力」にコードとパスワードを入れてください。</p>
+  <button id="tcIssue">引き継ぎコードを発行</button>
+  <div id="tcPwBox" class="tcb" hidden><label for="tcPw">パスワード（4 桁の数字）を決めてください</label>
+    <input id="tcPw" class="pw" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000"><button class="gold" id="tcMake">コードを発行</button></div>
+  <div id="tcOut" class="tcb" hidden><textarea id="tcCode" readonly rows="2" aria-label="引き継ぎコード"></textarea>
+    <p class="sn">パスワード：<b id="tcPwShow"></b>（コードと一緒に控えてください）</p><button class="gold" id="tcCopy">コードをコピー</button>
+    <p class="sn">コードとパスワードは他の人に教えないでください。</p></div>
+  <button id="tcIn">引き継ぎコードを入力</button>
+  <div id="tcInBox" class="tcb" hidden><textarea id="tcPaste" rows="2" placeholder="引き継ぎコード" aria-label="引き継ぎコードの入力"></textarea>
+    <label for="tcPw2">パスワード（4 桁の数字）</label><input id="tcPw2" class="pw" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <button class="gold" id="tcApply">引き継ぐ</button></div>
+  <p class="sn" id="tcMsg" aria-live="polite"></p>
+  <p class="sl">その他</p>
+  <button class="ruby" id="reset">データをリセット</button>
+  <p class="sn" id="setNote">歩数はこのページを開いて画面が点いている間だけ数えます（ブラウザの制限）。ポケットに入れる場合は画面ロックをオフに。センサーはHTTPSで公開したページで動きます。</p>
+  <button class="link" id="setX">閉じる</button>
+</div></div>
+<div class="sheet mid" id="newsSheet" hidden role="dialog" aria-modal="true" aria-labelledby="newsH"><div class="sbox scroll">
+  <h3 id="newsH">お知らせ</h3>
+  <div id="newsList"></div>
+  <button class="link" id="newsX">閉じる</button>
+</div></div>
 <div class="adFull" id="adFull" hidden role="dialog" aria-modal="true" aria-label="広告"><div class="abox">
   <p class="atag">広告</p><div class="aimg" aria-hidden="true">AD</div>
   <p>ここに動画広告が流れます（テスト表示）</p>
@@ -230,15 +275,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <button id="adClose" disabled>閉じる</button>
 </div></div>
 
-<details class="panel">
-  <summary>設定</summary>
-  <div class="two" style="margin-top:12px"><button id="bgmBtn"></button><button id="sfxBtn"></button></div>
-  <div class="row"><label for="sens">歩数センサーの感度 <span id="sensV"></span></label>
-    <input type="range" id="sens" min="1" max="10" step="1"></div>
-  <div class="two"><button id="t100">テスト +100歩</button><button id="t1000">テスト +1,000歩</button></div>
-  <div class="row"><button class="ruby" id="reset">データをリセット</button></div>
-  <p class="note">歩数はこのページを開いて画面が点いている間だけ数えます（ブラウザの制限）。ポケットに入れる場合は画面ロックをオフに。センサーはHTTPSで公開したページで動きます。</p>
-</details>
+
 </main>
 <main class="view" id="vZukan" hidden>
   <div class="zhead"><h2>お宝図鑑</h2><span class="pill" id="zCount"></span></div>
@@ -364,14 +401,28 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
-const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true};
+const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0};
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
  {id:'junk_rabbit',name:'ウサギのぬいぐるみ',desc:'長い耳の白いウサギ。ピンクの蝶ネクタイをつけている。'},
  {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
  {id:'junk_duck',name:'ゴムのアヒル',desc:'お風呂に浮かべる黄色いアヒル。押すとプーと鳴る。'}];
+/* ---- セーブ（ずる対策）----
+   ・保存の中身に「しるし（署名）」を付ける。手で書きかえると しるし が合わなくなり、その保存は使わない
+   ・同じ保存を控え（.b）にも書く。本体が壊れたり書きかえられたり消されたりしたら控えから戻す（控えも最新なので、開けた宝箱を開ける前に戻すことはできない）
+   ・変わるたびに保存し、画面を離れるとき・20 秒ごとにも保存する */
+const SALT='tk-宝箱-'+'9f3a71c2';
+const hsh=(str,seed)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(36)+'.'+(h1>>>0).toString(36)};
+const sign=d=>hsh(SALT+d,7)+hsh(d+SALT,13)+d.length.toString(36);
+const readSlot=k=>{try{const r=localStorage.getItem(k);if(!r)return null;const w=JSON.parse(r);
+    if(w&&w.v===2&&typeof w.d==='string')return sign(w.d)===w.h?JSON.parse(w.d):'bad';
+    /* しるしの無い古い保存は、まだ一度もしるし付きで保存していない端末でだけ受け入れる（引き継ぎ用） */
+    return localStorage.getItem(KEY+'.s')?'bad':w}catch(e){return 'bad'}};
+function loadSave(){const a=readSlot(KEY);if(a&&a!=='bad')return a;const b=readSlot(KEY+'.b');if(b&&b!=='bad')return b;return null}
+const fixS=()=>{S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{};S.got=S.got||{};if(!S.hi)S.hi=S.day};
 let S={...DEF,col:{}};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{}}catch(e){}
+{const o=loadSave();if(o)Object.assign(S,o);fixS()}
 /* 水晶の剣は 10 本の剣の 1 本目（sword_crystal）になった：集めた数とレベルを引き継ぐ */
 if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.crystal_sword;S.lv.sword_crystal=Math.max(S.lv.sword_crystal||1,S.lv.crystal_sword||1);
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
@@ -381,10 +432,47 @@ if(S.sel&&!T.some(t=>t.id===S.sel))S.sel='crown';
 /* ブラウザ版（確認用）は全部 Lv.3 で持っている状態にする。アプリ版は最初から集める */
 const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(!NATIVE)for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
 unlockAll();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-/* 日付が変わったら今日の歩数を 0 に（アプリ版は natSync が前日の残りを精算してから切り替える） */
-const rollDay=()=>{if(NATIVE)return;const k=dayKey();if(S.day!==k){S.day=k;S.today=0}};
+let lastSaved='';
+const save=()=>{try{if(S.day)S.got[S.day]=Math.max(S.got[S.day]||0,S.today);const d=JSON.stringify(S);if(d===lastSaved)return;
+    const w=JSON.stringify({v:2,d,h:sign(d)});localStorage.setItem(KEY+'.b',w);localStorage.setItem(KEY,w);localStorage.setItem(KEY+'.s','1');lastSaved=d}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
+window.addEventListener('pagehide',save);setInterval(save,20000);
+/* ほかのタブで遊んだら、その保存を読み直す（2 つのタブで同じ宝箱を 2 回開けられないように） */
+window.addEventListener('storage',e=>{if(e.key!==KEY)return;const o=loadSave();if(!o)return;S={...DEF,...o};fixS();lastSaved='';typeof render==='function'&&render()});
+
+/* ---- 時刻（ずる対策）----
+   端末の時計は書きかえられるので、日付は「信用できる時刻」で決める。
+   ・ブラウザ版：サーバーの返す時刻（Date）。そのあとは、このページを開いてからの経過時間（時計をいじっても変わらない）で進める
+   ・アプリ版：iPhone の「起動してからの経過時間」（時計をいじっても変わらない）と、ネットの時刻
+   ・信用できる時刻がないあいだ（オフラインで、再起動した直後など）は、日付を進めない
+   ・日付は前に戻らない（時計を戻して、前の日の宝箱をもう一度もらうことはできない）
+   ・その日に数えた歩数は日ごとに覚えておく（時計を行ったり来たりしても、同じ日の宝箱は 2 回もらえない） */
+let TA=null;                                   /* {t:信用できる時刻, p:そのときの performance.now()} */
+const nowT=()=>TA?{t:TA.t+(performance.now()-TA.p),ok:true}:{t:Date.now(),ok:false};
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const dnum=k=>{const a=String(k||'').split('-').map(Number);return a[0]?Math.round(Date.UTC(a[0],a[1]-1,a[2])/864e5):0};
+const dayKey=()=>dk(nowT().t);
+/* いまの「ゲームの日付」 */
+function effDay(){const n=nowT(),k=dk(n.t);if(!S.day)return k;if(!n.ok)return S.day;
+  const hi=S.hi||S.day;return dnum(k)<dnum(hi)?hi:k}
+/* 日付を切り替える。その日にもう数えた歩数があれば、そこから続ける */
+function switchDay(k){if(S.day===k)return;if(S.day)S.got[S.day]=Math.max(S.got[S.day]||0,S.today);
+  S.day=k;S.today=S.got[k]||0;if(dnum(k)>dnum(S.hi))S.hi=k;
+  const lo=dnum(S.hi)-40;for(const d in S.got)if(dnum(d)<lo)delete S.got[d]}
+/* 日付が変わったら今日の歩数を切り替える（アプリ版は natSync が前日の残りを精算してから切り替える） */
+const rollDay=()=>{if(NATIVE)return;switchDay(effDay())};
+/* 信用できる時刻を取りに行く（開いたとき・前面に戻ったとき・15 分ごと） */
+async function syncClock(){
+  if(NATIVE){let c=null;try{c=await CAP.nativePromise('Pedometer','clock',{})}catch(e){}
+    if(!c){TA={t:Date.now(),p:performance.now()};return}           /* 古いアプリ（時計の機能がない）は今までどおり */
+    let t=null;
+    if(S.tc&&S.tc.b===c.boot&&c.mono>=S.tc.m)t=S.tc.w+(c.mono-S.tc.m);   /* 同じ起動のあいだは経過時間で進める */
+    if(t==null||c.mono-S.tc.m>6*3600e3){try{const r=await CAP.nativePromise('Pedometer','serverTime',{});if(r&&r.t>0)t=r.t}catch(e){}}
+    if(t!=null){S.tc={w:t,m:c.mono,b:c.boot};TA={t,p:performance.now()}}
+    return}
+  try{const r=await fetch('manifest.webmanifest?t='+Date.now(),{method:'HEAD',cache:'no-store'});const d=Date.parse(r.headers.get('Date')||'');
+    /* サーバーが時刻を返さない置き場所では、端末の時計を使う（オフラインのときは日付を進めない） */
+    TA={t:d>0?d+500:Date.now(),p:performance.now()}}catch(e){}}
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('ja-JP');
 /* 宝箱の歩数：その日の 500・1,000・2,000・3,000・4,000・5,000・7,500・10,000歩で 1 つずつ（1日 8 個まで） */
@@ -396,18 +484,23 @@ const prevAt=n=>MS.filter(m=>m<=n).pop()||0;
 const NEED={2:3,3:6},lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>=NEED[lvOf(id)+1];
 /* 見た目のレベル：上げたレベルまでの中から好きなレベルの演出で眺められる（実際のレベルは変わらない） */
 const showOf=id=>Math.min(S.show[id]||lvOf(id),lvOf(id));
-window.treasureLv=id=>showOf(id);
+window.treasureLv=id=>JUNK.some(j=>j.id===id)?1:showOf(id);   /* ガラクタはレベルなし（演出なし） */
 /* 今日の歩数は毎日 0 時にリセット。残り時間を毎秒表示する */
-function tickReset(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const r=Math.max(0,Math.floor((m-n)/1000)),p=v=>String(v).padStart(2,'0');
+function tickReset(){const n=new Date(nowT().t),m=new Date(n);m.setHours(24,0,0,0);const r=Math.max(0,Math.floor((m-n)/1000)),p=v=>String(v).padStart(2,'0');
   const el=document.getElementById('resetT');if(el)el.textContent=p(Math.floor(r/3600))+':'+p(Math.floor(r/60)%60)+':'+p(r%60);
-  if(S.day!==dayKey()){if(NATIVE)natSync();else{rollDay();save();render()}}}
+  if(S.day!==effDay()){if(NATIVE)natSync();else{rollDay();save();render()}}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let busy=false;
 rollDay();
+/* ブラウザ版：信用できる時刻を取ってから日付を確かめる（アプリ版は natSync の中で取る） */
+if(!NATIVE){const clk=()=>syncClock().then(()=>{const k=effDay();if(S.day!==k){rollDay();save();typeof render==='function'&&render()}});
+  clk();setInterval(clk,15*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')clk()})}
 
-function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;const g=earned(S.today)-e0;S.chests+=g;if(g>0)Snd.play('earn');
+function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;S.got[S.day]=S.today;const g=earned(S.today)-e0;S.chests+=g;if(g>0)Snd.play('earn');
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
+/* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set198']));
 function render(){
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -425,8 +518,8 @@ function render(){
     ${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
   $('zCount').textContent='発見 '+T.filter(t=>S.col[t.id]).length+' / '+T.length;
   $('jgrid').innerHTML=JUNK.map(j=>{const c=S.junk[j.id]||0;
-    return `<div class="card jcard${c?'':' lock'}"><span class="im">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}</span>
-    <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span></div>`}).join('');
+    return `<button class="card jcard${c?'':' lock'}" data-id="${j.id}" ${c?'':'aria-disabled="true"'}><span class="im">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}</span>
+    <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span>${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
   $('jCount').textContent='ガラクタ '+JUNK.reduce((a,j)=>a+(S.junk[j.id]||0),0)+' 個';
   renderTrade();
   $('passBox').classList.toggle('owned',!!S.pass);$('passH').innerHTML=S.pass?'広告パス <span class="pprice">購入済み</span>':'広告パス <span class="pprice">480円</span>';
@@ -459,9 +552,18 @@ setView(hView());
 
 /* ---- 図鑑ビューア（回転。操作中は画面全体を固定） ---- */
 const owned=()=>T.filter(t=>S.col[t.id]);
+let vJunk=false,vId=null;   /* ビューアで今見ているもの（ガラクタのときは vJunk） */
 function openViewer(id){const t=T.find(x=>x.id===id);if(busy||!t||!S.col[id])return;
-  S.sel=id;save();render();
+  vJunk=false;vId=id;$('vLv').hidden=false;S.sel=id;save();render();
   $('vName').textContent=t.name;setR($('vStars'),t);$('vDesc').textContent=t.desc;$('vCount').textContent='所持数 ×'+S.col[id]+' ・ Lv.'+lvOf(id);lvBtn(id);
+  const first=$('viewer').hidden;$('viewer').hidden=false;document.documentElement.classList.add('lock');
+  window.Stage&&Stage.view(id);if(first)$('vClose').focus()}
+/* 交換のガラクタも同じビューアで 3D で見る（レベルはなし） */
+function openJunk(id){const j=JUNK.find(x=>x.id===id);if(busy||!j||!S.junk[id])return;
+  vJunk=true;vId=id;
+  $('vName').textContent=j.name;$('vStars').className='stars';$('vStars').innerHTML='<span class="jtag">ガラクタ</span>';
+  $('vDesc').textContent=j.desc;$('vCount').textContent='所持数 ×'+S.junk[id];
+  $('vLv').hidden=true;$('vShow').hidden=true;$('vShow').innerHTML='';
   const first=$('viewer').hidden;$('viewer').hidden=false;document.documentElement.classList.add('lock');
   window.Stage&&Stage.view(id);if(first)$('vClose').focus()}
 function showBtns(id){const w=$('vShow'),l=lvOf(id),c=showOf(id);w.hidden=l<2;if(l<2){w.innerHTML='';return}
@@ -470,9 +572,11 @@ function lvBtn(id){showBtns(id);const b=$('vLv'),l=lvOf(id);
   if(l>=3){b.disabled=true;b.textContent='最大レベル（Lv.3）';return}
   b.disabled=!canUp(id);b.textContent='Lv.'+(l+1)+'にレベルアップ（×'+NEED[l+1]+'で解放・所持 ×'+S.col[id]+'）'}
 function closeViewer(){if($('viewer').hidden)return;$('viewer').hidden=true;document.documentElement.classList.remove('lock');
-  $('reveal').hidden=true;window.Stage&&Stage.unview();caption(null);const c=document.querySelector('.card[data-id="'+S.sel+'"]');c&&c.focus()}
-function stepV(d){const o=owned();if(!o.length)return;Snd.play('page');const i=o.findIndex(t=>t.id===S.sel);openViewer(o[(i+d+o.length)%o.length].id)}
+  $('reveal').hidden=true;window.Stage&&Stage.unview();caption(null);const c=document.querySelector('.card[data-id="'+(vId||S.sel)+'"]');c&&c.focus();vJunk=false;vId=null}
+function stepV(d){if(vJunk){const o=JUNK.filter(j=>S.junk[j.id]);if(!o.length)return;Snd.play('page');const i=o.findIndex(j=>j.id===vId);return openJunk(o[(i+d+o.length)%o.length].id)}
+  const o=owned();if(!o.length)return;Snd.play('page');const i=o.findIndex(t=>t.id===S.sel);openViewer(o[(i+d+o.length)%o.length].id)}
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)openViewer(b.dataset.id)});
+$('jgrid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)openJunk(b.dataset.id)});
 $('vClose').addEventListener('click',closeViewer);
 $('vPrev').addEventListener('click',()=>stepV(-1));$('vNext').addEventListener('click',()=>stepV(1));
 $('vShow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=S.sel,v=+b.dataset.lv;
@@ -484,12 +588,15 @@ $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 document.addEventListener('keydown',e=>{if($('viewer').hidden)return;
   if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='ArrowRight')stepV(1)});
 
-/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 54%・ガラクタ 40%）。同じレア度の中はどれも同じ確率 */
-const RATE={3:.01,2:.05,1:.54,0:.4};
+/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 44%・ガラクタ 50%）。同じレア度の中はどれも同じ確率 */
+const RATE={3:.01,2:.05,1:.44,0:.5};
 const RARE_D={2:1.3,3:2.2};   /* SR・UR の、宝箱が光ってためる時間（秒） */
+/* 冬限定（lim:1）のお宝は 12月〜2月だけ宝箱から出る。月はゲームの日付（信用できる時刻）で決める */
+const gameMonth=()=>+(String(effDay()).split('-')[1]||0);
+const winter=()=>{const m=gameMonth();return m===12||m===1||m===2};
 function pick(){const x=Math.random();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
   if(!r)return {...JUNK[Math.floor(Math.random()*JUNK.length)],rar:0,junk:true};
-  const L=T.filter(t=>t.rar===r);return L[Math.floor(Math.random()*L.length)]||T[0]}
+  const L=T.filter(t=>t.rar===r&&(!t.lim||winter()));return L[Math.floor(Math.random()*L.length)]||T[0]}
 /* 宝箱を開ける。n=2 のときはお宝が 2 個（広告を見た・広告パス）。演出はレア度の高いほうで行い、もう 1 個はあとで見せる */
 const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[t.id]||0)+1;else S.col[t.id]=(S.col[t.id]||0)+1;return first};
 let second=null;
@@ -498,29 +605,52 @@ function openChestN(n){
   let t=pick(),t2=n>1?pick():null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
-  const D=RARE_D[t.rar]||0,Dm=D*1000;   /* SR・UR はためる時間をはさむ */
-  for(const [n,ms] of [['drop',480],['rattle',620+Dm],['creak',1300+Dm],['open',1450+Dm]])setTimeout(()=>Snd.play(n),ms);setTimeout(()=>Snd.play('reveal',Math.max(1,t.rar)),1750+Dm);
-  if(D){setTimeout(()=>Snd.play('charge',t.rar,D),600);setTimeout(()=>Snd.play('rare',t.rar),1450+Dm);
-    setTimeout(()=>{const fx=$('rareFx');fx.className='rareFx'+(t.rar>=3?' ur':'');fx.querySelector('.badge').textContent=RN[t.rar];
-      fx.querySelector('.sub').textContent=t.rar>=3?'ULTRA RARE':'SUPER RARE';fx.hidden=true;void fx.offsetWidth;fx.hidden=false;
-      setTimeout(()=>fx.hidden=true,2600)},1450+Dm)}
   const done=()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
     const nw=t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'';$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
     $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
     showReveal(t,nw)};
-  if(window.Stage)Stage.openChest(t.id,done,t.rar,D);else done();
+  playChest(t,done);
+}
+/* 宝箱が落ちてきて開く演出（音・SR/UR のため・光・紙吹雪）。終わったら after() */
+function playChest(t,after){
+  const D=RARE_D[t.rar]||0,Dm=D*1000;   /* SR・UR はためる時間をはさむ */
+  for(const [n,ms] of [['drop',480],['rattle',620+Dm],['creak',1300+Dm],['open',1450+Dm]])setTimeout(()=>Snd.play(n),ms);setTimeout(()=>Snd.play('reveal',Math.max(1,t.rar)),1750+Dm);
+  if(D){setTimeout(()=>Snd.play('charge',t.rar,D),600);setTimeout(()=>Snd.play('rare',t.rar),1450+Dm);
+    setTimeout(()=>{const fx=$('rareFx');fx.className='rareFx'+(t.rar>=3?' ur':'');fx.querySelector('.badge').textContent=RN[t.rar];
+      fx.querySelector('.sub').textContent=t.rar>=3?'ULTRA RARE':'SUPER RARE';fx.hidden=true;void fx.offsetWidth;fx.hidden=false;if(t.rar>=3)confetti();
+      setTimeout(()=>fx.hidden=true,2600)},1450+Dm)}
+  if(window.Stage)Stage.openChest(t.id,after,t.rar,D);else after();
 }
 function showReveal(t,nw){$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
   $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
   $('rvDesc').textContent=t.desc;$('rvSee').textContent=t.junk?'交換で見る':'図鑑で見る';$('rvSee').dataset.junk=t.junk?1:'';
   $('rvBonus').hidden=!second;$('rvBonus').textContent=second?'もう 1 個お宝があります！':'';$('rvOk').textContent=second?'もう1個を見る':'閉じる';$('rvOk').classList.toggle('gold',!!second);$('rvSee').hidden=!!second;
   $('reveal').hidden=false}
+/* UR が出たとき：色とりどりの紙吹雪が上から降ってくる（約 5 秒） */
+function confetti(){
+  const cv=$('confetti');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const st=$('stage'),dpr=Math.min(2,window.devicePixelRatio||1),W=st.clientWidth,H=st.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.hidden=false;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const COL=['#ff4d6d','#ffd23f','#3ee07a','#3fa9ff','#b06bff','#ff8a3d','#ffffff','#f6c453'];
+  const P=[],t0=performance.now(),SPAWN=2200,END=5200;let made=0;
+  const add=k=>{for(let i=0;i<k;i++)P.push({x:Math.random()*W,y:-20-Math.random()*H*.35,vx:(Math.random()-.5)*60,vy:70+Math.random()*90,
+    w:5+Math.random()*6,h:8+Math.random()*9,r:Math.random()*6.28,vr:(Math.random()-.5)*9,fl:Math.random()*6.28,vf:6+Math.random()*8,
+    sw:1+Math.random()*2,ph:Math.random()*6.28,c:COL[Math.random()*COL.length|0],sh:Math.random()<.3})};
+  add(90);let last=t0;
+  const step=now=>{const dt=Math.min(.05,(now-last)/1000),el=now-t0;last=now;
+    if(el<SPAWN){const want=Math.floor(el/SPAWN*160);if(want>made){add(want-made);made=want}}
+    g.clearRect(0,0,W,H);const fade=el>END-900?Math.max(0,(END-el)/900):1;g.globalAlpha=fade;
+    for(const p of P){p.vy=Math.min(p.vy+60*dt,190);p.x+=(p.vx+Math.sin(el/1000*p.sw+p.ph)*40)*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;p.fl+=p.vf*dt;
+      if(p.y>H+20)continue;g.save();g.translate(p.x,p.y);g.rotate(p.r);const sx=Math.cos(p.fl);g.scale(sx,1);
+      g.fillStyle=p.c;if(p.sh){g.beginPath();g.arc(0,0,p.w*.55,0,6.29);g.fill()}else g.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      g.fillStyle='rgba(0,0,0,'+(.25*(1-Math.abs(sx)))+')';if(!p.sh)g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}
+    if(el<END)requestAnimationFrame(step);else{g.clearRect(0,0,W,H);cv.hidden=true}};
+  requestAnimationFrame(step)}
 /* 2 個目：宝箱の上に出して、同じカードで見せる */
-function showSecond(){const {t,first}=second;second=null;if(!t.junk)S.sel=t.id;save();render();
-  window.Stage&&Stage.show(t.id);caption(t.id);Snd.play('reveal',Math.max(1,t.rar));
-  if(t.rar>=2){Snd.play('rare',t.rar);const fx=$('rareFx');fx.className='rareFx'+(t.rar>=3?' ur':'');fx.querySelector('.badge').textContent=RN[t.rar];
-    fx.querySelector('.sub').textContent=t.rar>=3?'ULTRA RARE':'SUPER RARE';fx.hidden=true;void fx.offsetWidth;fx.hidden=false;setTimeout(()=>fx.hidden=true,2600)}
-  showReveal(t,t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'')}
+function showSecond(){if(busy)return;const {t,first}=second;second=null;busy=true;$('reveal').hidden=true;
+  $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
+  playChest(t,()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
+    showReveal(t,t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'')})}
 /* 広告：アプリ版では window.TakaraAds.showRewarded()（見終わったら true）を使う。ないときはテスト表示（5 秒） */
 function watchAd(){if(window.TakaraAds&&TakaraAds.showRewarded)return TakaraAds.showRewarded().catch(()=>false);
   return new Promise(res=>{const f=$('adFull'),b=$('adClose');let k=5;$('adSec').textContent=k;b.disabled=true;b.textContent='閉じる';f.hidden=false;
@@ -581,24 +711,28 @@ async function natSync(){if(natBusy){natAgain=true;return}natBusy=true;
   try{const st=await NP('status');
     if(!st.available){status('この端末では歩数を記録できません。');return}
     if(st.permission==='denied'||st.permission==='restricted'){status(DENY);return}
-    const now=new Date(),t0=day0(now),k=dayKey();let got=0;
+    await syncClock();
+    const k=effDay(),t0=parseDay(k),dEnd=new Date(t0);dEnd.setDate(dEnd.getDate()+1);
+    const now=new Date(Math.min(nowT().t,+dEnd));let got=0;
     if(S.day!==k){const last=parseDay(S.day);
       if(last&&last<t0){const lim=new Date(t0);lim.setDate(lim.getDate()-7);
         for(let d=new Date(Math.max(+last,+lim));d<t0;d.setDate(d.getDate()+1)){const e=new Date(d);e.setDate(e.getDate()+1);
-          const n=(await NP('stepsBetween',{from:+d,to:+e})).steps,prev=+d===+last?S.today:0;
-          if(n>prev){const g=earned(n)-earned(prev);S.chests+=g;got+=g;S.total+=n-prev}}}
-      S.day=k;S.today=0;save();render()}
+          const dkey=dk(+d),prev=dkey===S.day?Math.max(S.today,S.got[dkey]||0):(S.got[dkey]||0);
+          const n=(await NP('stepsBetween',{from:+d,to:+e})).steps;
+          if(n>prev){const g=earned(n)-earned(prev);S.chests+=g;got+=g;S.total+=n-prev}
+          S.got[dkey]=Math.max(n,prev)}}
+      switchDay(k);save();render()}
     const n=(await NP('stepsBetween',{from:+t0,to:+now})).steps;
     if(n>S.today)addSteps(n-S.today);
     if(got>0){Snd.play('earn');natNote='前に歩いた分から宝箱が '+got+' 個届きました！'}
     status(natNote||'iPhoneの歩数記録から自動で数えています（画面を消していてもOK）',true);
     if(watchDay!==k){watchDay=k;
-      CAP.nativeCallback('Pedometer','startUpdates',{from:+t0},r=>{if(r&&typeof r.steps==='number'&&S.day===k&&r.steps>S.today)addSteps(r.steps-S.today)})}
+      CAP.nativeCallback('Pedometer','startUpdates',{from:+t0},r=>{if(r&&typeof r.steps==='number'&&S.day===k&&effDay()===k&&r.steps>S.today)addSteps(r.steps-S.today)})}
   }catch(e){status(e&&e.code==='denied'?DENY:'歩数を読み込めませんでした。しばらくしてから開き直してください。')}
   finally{natBusy=false;if(natAgain){natAgain=false;natSync()}}}
 if(NATIVE){
   $('startBtn').hidden=true;$('sens').closest('.row').hidden=true;$('t100').closest('.two').hidden=true;
-  document.querySelector('.panel .note').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。アプリを開かなかった日の歩数も、7日前までさかのぼって宝箱になります。';
+  $('setNote').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。アプリを開かなかった日の歩数も、7日前までさかのぼって宝箱になります。';
   status('歩数を読み込んでいます…');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')natSync();else natNote=''});
   natSync()}
@@ -612,14 +746,105 @@ $('t1000').addEventListener('click',()=>addSteps(1000));
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
-  S={...DEF,col:{},lv:{},show:{},junk:{},day:dayKey()};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  S={...DEF,col:{},lv:{},show:{},junk:{},day:S.day||effDay(),today:S.today,hi:S.hi,tc:S.tc,got:S.got};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
   render();caption(null);window.Stage&&Stage.show(null)});
 
-window.addEventListener('stage-ready',()=>{window.__thumbs=Stage.thumbs();render();if(!$('viewer').hidden)Stage.view(S.sel);else if(!busy){caption(null);Stage.show(null)}});
+window.addEventListener('stage-ready',()=>{if(!$('viewer').hidden)Stage.view(vId||S.sel);else if(!busy){caption(null);Stage.show(null)}});
 /* ---- 音の設定（最初のタップで再生開始。ブラウザの制限） ---- */
 function sndUI(){Snd.set(S.bgm,S.sfx);$('bgmBtn').textContent='BGM：'+(S.bgm?'オン':'オフ');$('sfxBtn').textContent='効果音：'+(S.sfx?'オン':'オフ');
   $('sndBtn').classList.toggle('off',!S.bgm&&!S.sfx)}
 $('bgmBtn').addEventListener('click',()=>{S.bgm=!S.bgm;save();sndUI()});
+/* ---- 設定・お知らせの画面 ---- */
+const openSheet=id=>{$(id).hidden=false;$(id).querySelector('button').focus()};
+$('setBtn').addEventListener('click',()=>{$('tcOut').hidden=true;$('tcInBox').hidden=true;$('tcPwBox').hidden=true;$('tcMsg').textContent='';openSheet('setSheet')});
+$('setX').addEventListener('click',()=>{$('setSheet').hidden=true;$('setBtn').focus()});
+for(const id of ['setSheet','newsSheet'])$(id).addEventListener('click',e=>{if(e.target.id===id){$(id).hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['setSheet','newsSheet'])$(id).hidden=true});
+
+/* お知らせ。内容を変えたら NEWS_V を上げると、ベルに赤い点が付く */
+const NEWS_V=1;
+function newsHTML(){const on=winter(),lim=T.filter(t=>t.lim);
+  return `<article class="news"><h4>冬の限定お宝</h4><p class="nd">期間：毎年 12月1日 〜 2月末日</p>
+    <p>この期間だけ、宝箱から冬の限定お宝が出ます。</p>
+    <ul>${lim.map(t=>`<li>${esc(t.name)}（${RN[t.rar]}）</li>`).join('')}</ul>
+    <p>3月1日からは宝箱から出なくなります。手に入れたお宝は、そのまま図鑑に残ります。</p>
+    <span class="now${on?'':' off'}">${on?'いま手に入ります':'いまは手に入りません（次は12月から）'}</span></article>`}
+const newsUI=()=>{$('newsDot').hidden=(S.newsSeen||0)>=NEWS_V};
+$('newsBtn').addEventListener('click',()=>{$('newsList').innerHTML=newsHTML();S.newsSeen=NEWS_V;save();newsUI();openSheet('newsSheet')});
+$('newsX').addEventListener('click',()=>{$('newsSheet').hidden=true;$('newsBtn').focus()});
+newsUI();
+
+/* ---- 引き継ぎコード ----
+   サーバーがないので、保存の中身をコードにする。短くするため、必要なものだけを数字の列に詰める（お宝は番号と数とレベル）。
+   ・4 桁のパスワードで中身を暗号のように混ぜ、パスワードと中身からしるしを作る。コードかパスワードが違うと使えない
+   ・この端末で発行したコード、一度使ったコードは使えない（古いコードで巻き戻すことはできない）
+   ・日付と、日ごとに数えた歩数は、新しい端末と合わせて多いほうを残す（同じ日の宝箱を 2 回もらえない） */
+/* コードの中のお宝の番号。並びは変えない（新しいお宝は最後に足す） */
+const CODE_IDS=['lamp','telescope','chalice','hourglass','book','crown','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','sword_crystal','sword_shadow','ruby_ring','snowball','daruma'];
+const CODE_JUNK=['junk_bear','junk_rabbit','junk_car','junk_duck'];
+const DAY0=dnum('2024-1-1');
+const b64u={enc:u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+const h32=(str,seed)=>{let h=0x811c9dc5^seed;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),16777619);h^=h>>>13}h=Math.imul(h^(h>>>16),2246822507);return (h^(h>>>13))>>>0};
+const bstr=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return s};
+/* パスワードから作る、混ぜるための数の列 */
+const keyStream=(pw,id,n)=>{let a=h32(SALT+pw+id,99)||1;const o=new Uint8Array(n);for(let i=0;i<n;i++){a^=a<<13;a^=a>>>17;a^=a<<5;o[i]=a>>>0&255}return o};
+const tag=(pw,id,body)=>{const t=bstr(body),x=h32(SALT+pw+id+t,3),y=h32(t+id+pw+SALT,5);return [x>>>24,x>>>16&255,x>>>8&255,x&255,y>>>24,y>>>16&255]};
+function packS(){const o=[];const v=n=>{n=Math.max(0,Math.floor(n||0));while(n>127){o.push(n&127|128);n=Math.floor(n/128)}o.push(n)};
+  const hi=S.hi||S.day,hd=dnum(hi)-DAY0;v(hd);v(S.today);
+  const gs=Object.entries(S.got||{}).map(([d,n])=>[hd-(dnum(d)-DAY0),n]).filter(([k])=>k>0&&k<=8);v(gs.length);for(const [k,n] of gs){v(k);v(n)}
+  v(S.chests);v((S.pass?1:0));v(S.sel?CODE_IDS.indexOf(S.sel)+1:0);
+  /* お宝：持っているかの印（1 つ 1 ビット）→ 持っているものの数 → レベルと見た目のレベル（1 つ 4 ビット） */
+  const own=CODE_IDS.filter(id=>(S.col[id]||0)>0);v(CODE_IDS.length);
+  for(let i=0;i<CODE_IDS.length;i+=8){let b=0;for(let j=0;j<8;j++)if((S.col[CODE_IDS[i+j]]||0)>0)b|=1<<j;o.push(b)}
+  for(const id of own)v(S.col[id]-1);
+  for(let i=0;i<own.length;i+=2){const f=id=>id?((S.lv[id]||1)-1)|(((S.show[id]||0)&3)<<2):0;o.push(f(own[i])|f(own[i+1])<<4)}
+  for(const id of CODE_JUNK)v(S.junk[id]);
+  return new Uint8Array(o)}
+function unpackS(u){let p=0;const v=()=>{let n=0,m=1,c;do{if(p>=u.length)throw 0;c=u[p++];n+=(c&127)*m;m*=128}while(c&128);return n};
+  const o={col:{},lv:{},show:{},junk:{},got:{}};const hd=v()+DAY0;
+  o.hi=o.day=(()=>{const d=new Date(hd*864e5);return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()})();o.today=v();o.got[o.day]=o.today;
+  for(let n=v();n--;){const k=v(),c=v(),d=new Date((hd-k)*864e5);o.got[d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()]=c}
+  o.chests=v();o.pass=!!(v()&1);const sel=v();o.sel=sel?CODE_IDS[sel-1]:null;
+  const N=v(),own=[];for(let i=0;i<N;i+=8){if(p>=u.length)throw 0;const b=u[p++];for(let j=0;j<8;j++)if(b>>j&1&&i+j<N)own.push(CODE_IDS[i+j])}
+  for(const id of own){const c=v()+1;if(id)o.col[id]=c}
+  for(let i=0;i<own.length;i+=2){if(p>=u.length)throw 0;const b=u[p++];for(const [id,f] of [[own[i],b&15],[own[i+1],b>>4]])if(id){o.lv[id]=Math.min(3,(f&3)+1);if(f>>2)o.show[id]=f>>2}}
+  for(const id of CODE_JUNK){const c=v();if(c)o.junk[id]=c}
+  return o}
+const PWOK=pw=>/^\d{4}$/.test(pw);
+function issueCode(pw){save();const idb=crypto.getRandomValues(new Uint8Array(4)),id=bstr(idb);
+  const body=packS(),ks=keyStream(pw,id,body.length);for(let i=0;i<body.length;i++)body[i]^=ks[i];
+  const u=new Uint8Array([1,...idb,...body,...tag(pw,id,body)]);
+  S.issued=[...(S.issued||[]),b64u.enc(idb)].slice(-20);save();
+  return b64u.enc(u)}
+function applyCode(code,pw){const bad=()=>new Error('コードかパスワードが違います。');
+  let u;try{u=b64u.dec(String(code).replace(/\s+/g,''))}catch(e){throw bad()}
+  if(u.length<12||u[0]!==1)throw bad();
+  const idb=u.slice(1,5),id=bstr(idb),body=u.slice(5,-6),t=u.slice(-6),want=tag(pw,id,body);
+  if(want.some((x,i)=>x!==t[i]))throw bad();
+  const idk=b64u.enc(idb);
+  if((S.issued||[]).includes(idk))throw new Error('この端末で発行したコードは使えません。');
+  if((S.used||[]).includes(idk))throw new Error('このコードはもう使いました。');
+  const ks=keyStream(pw,id,body.length);for(let i=0;i<body.length;i++)body[i]^=ks[i];
+  let o;try{o=unpackS(body)}catch(e){throw bad()}
+  const n={...DEF,...o};
+  /* 日付と日ごとの歩数は多いほう */
+  const got={...o.got};for(const d in S.got||{})got[d]=Math.max(got[d]||0,S.got[d]);
+  const hi=[n.hi,S.hi,S.day].filter(Boolean).sort((a,b)=>dnum(b)-dnum(a))[0]||'';
+  n.got=got;n.hi=hi;n.day=hi;n.today=got[hi]||0;
+  n.tc=S.tc;n.bgm=S.bgm;n.sfx=S.sfx;n.sens=S.sens;n.newsSeen=S.newsSeen;
+  n.issued=[...(S.issued||[])];n.used=[...(S.used||[]),idk].slice(-40);
+  S=n;fixS();unlockAll();save();render();caption(null);window.Stage&&Stage.show(null);sndUI();newsUI()}
+$('tcIssue').addEventListener('click',()=>{$('tcInBox').hidden=true;$('tcOut').hidden=true;$('tcPwBox').hidden=false;$('tcMsg').textContent='';$('tcPw').value='';$('tcPw').focus()});
+$('tcMake').addEventListener('click',()=>{const pw=$('tcPw').value.trim();if(!PWOK(pw)){$('tcMsg').textContent='パスワードは 4 桁の数字にしてください。';return}
+  try{$('tcCode').value=issueCode(pw);$('tcPwShow').textContent=pw;$('tcPwBox').hidden=true;$('tcOut').hidden=false;$('tcMsg').textContent=''}catch(e){$('tcMsg').textContent='コードを作れませんでした。'}});
+$('tcCopy').addEventListener('click',async()=>{const v=$('tcCode').value;try{await navigator.clipboard.writeText(v);$('tcMsg').textContent='コピーしました。'}catch(e){$('tcCode').select();document.execCommand&&document.execCommand('copy');$('tcMsg').textContent='コピーしました。'}});
+$('tcIn').addEventListener('click',()=>{$('tcOut').hidden=true;$('tcPwBox').hidden=true;$('tcInBox').hidden=false;$('tcMsg').textContent='';$('tcPaste').focus()});
+let tcArm=0;
+$('tcApply').addEventListener('click',async()=>{const v=$('tcPaste').value.trim();if(!v){$('tcMsg').textContent='コードを入力してください。';return}
+  if(!PWOK($('tcPw2').value.trim())){$('tcMsg').textContent='パスワード（4 桁の数字）を入力してください。';return}
+  if(Date.now()-tcArm>5000){tcArm=Date.now();$('tcMsg').textContent='この端末のデータは、コードの中身に置きかわります。よければもう一度「引き継ぐ」を押してください。';return}
+  tcArm=0;try{applyCode(v,$('tcPw2').value.trim());$('tcPaste').value='';$('tcPw2').value='';$('tcInBox').hidden=true;$('tcMsg').textContent='引き継ぎました。'}catch(e){$('tcMsg').textContent=e.message||'引き継げませんでした。'}});
 $('sfxBtn').addEventListener('click',()=>{S.sfx=!S.sfx;save();sndUI()});
 $('sndBtn').addEventListener('click',()=>{const on=!(S.bgm||S.sfx);S.bgm=S.sfx=on;save();sndUI()});
 document.addEventListener('pointerdown',()=>Snd.unlock(),{once:true,capture:true});
@@ -634,6 +859,8 @@ setTimeout(()=>{if(!window.Stage)$('loading').textContent='3D表示を読み込�
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+try{MeshoptDecoder.useWorkers&&MeshoptDecoder.useWorkers(2)}catch(e){}   /* 圧縮をほどく作業は裏の作業者（worker）で */
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
@@ -1676,13 +1903,23 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   controls.enabled=viewing||(!!current&&!anim);
   controls.update();composer.render()}
 
-function thumbs(){const out={},bgS=scene.background,cs=chest.visible,c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
-  const cam=new THREE.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.9,6.6);cam.lookAt(0,0,0);const pr=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(320,320,false);
-  scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);twG.visible=false;if(FIRE){FIRE.pts.visible=FIRE.light.visible=false}for(const f of BLADEFX)f.pts.visible=false;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=false});aura.visible=false;renderer.setClearColor(0,0);
-  for(const k in items){for(const j in items)items[j].visible=j===k;items[k].rotation.y=-.5;renderer.render(scene,cam);
-    const s=320*.86;x.clearRect(0,0,256,256);x.drawImage(canvas,(320-s)/2,(320-s)/2,s,s,0,0,256,256);out[k]=c2.toDataURL('image/png');items[k].rotation.y=0}
-  scene.background=bgS;chest.visible=cs;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=true});renderer.setPixelRatio(pr);resize();show(current);return out}
-
+/* 図鑑の小さな画像：1 フレームに 1 つずつ作る（一度に全部作ると、始めたときに画面が止まるため）。できるたびに each(id, url) */
+/* 小さな画像で、はみ出すお宝は少し引いて撮る（剣は先端まで入るように） */
+const TZ={sword_crystal:1.3,sword_shadow:1.3};
+async function thumbs(each){const out={},c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
+  const cam=new THREE.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.9,6.6);cam.lookAt(0,0,0);
+  const frame=()=>new Promise(r=>setTimeout(r,16));
+  for(const k of Object.keys(items)){await frame();
+    const bgS=scene.background,cs=chest.visible,pr=renderer.getPixelRatio(),vis={};for(const j in items)vis[j]=items[j].visible;
+    renderer.setPixelRatio(1);renderer.setSize(320,320,false);
+    scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);twG.visible=false;if(FIRE){FIRE.pts.visible=FIRE.light.visible=false}for(const f of BLADEFX)f.pts.visible=false;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=false});const av=aura.visible;aura.visible=false;renderer.setClearColor(0,0);
+    const z=TZ[k]||1;cam.position.set(0,.9*z,6.6*z);cam.lookAt(0,0,0);
+    for(const j in items)items[j].visible=j===k;const ry=items[k].rotation.y;items[k].rotation.y=-.5;renderer.render(scene,cam);
+    const sz=320*.86;x.clearRect(0,0,256,256);x.drawImage(canvas,(320-sz)/2,(320-sz)/2,sz,sz,0,0,256,256);items[k].rotation.y=ry;
+    scene.background=bgS;chest.visible=cs;aura.visible=av;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=true});for(const j in items)items[j].visible=vis[j];
+    renderer.setPixelRatio(pr);resize();
+    const blob=await new Promise(r=>c2.toBlob(r,'image/webp',.9));out[k]=URL.createObjectURL(blob);each&&each(k,out[k])}
+  return out}
 function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
 /* 図鑑で見る：キャンバスをビューアへ移し、回転を有効にする */
 function view(id){viewing=true;vstage.appendChild(canvas);canvas.style.touchAction='none';
@@ -1704,8 +1941,9 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set190','coins.gltf.json?v=set190','gear.gltf.json?v=set190','swords.gltf.json?v=set190','junk.gltf.json?v=set190'],MPROG=MFILES.map(()=>0);
-Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
+/* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set198','models/coins.glb?v=set198','models/gear.glb?v=set198','models/swords.glb?v=set198','models/junk.glb?v=set198'],MPROG=MFILES.map(()=>0);
+Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
       if(o.material===MAT.potion_spark)o.renderOrder=5;if(o.material===MAT.tag)o.renderOrder=10}});
@@ -1717,7 +1955,11 @@ Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded
     src.crown&&src.crown.traverse(o=>{if(o.isMesh&&o.material===MAT.sapphire_big)o.material=MAT.sapphire_clear});
     /* 鐘の本体は鏡面の金に、ケープの毛皮には毛並みの殻を重ねる */
     src.bell&&src.bell.traverse(o=>{if(o.isMesh&&o.material===MAT.gold)o.material=MAT.bell_gold});
-    useModels(src);ready()}).catch(
+    useModels(src);
+    /* 素材（シェーダー）を、1 フレームに 1 つのお宝ずつ準備しておく（一度にやると画面が止まるため） */
+    (async()=>{const fr=()=>new Promise(r=>setTimeout(r,16));
+      for(const k in items){await fr();const it=items[k];it.visible=true;try{renderer.compile(it,camera,scene)}catch(e){}it.visible=false}
+      ready()})()}).catch(
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});
 </script>
 </body>

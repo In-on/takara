@@ -19,6 +19,8 @@
 | パス | 中身 |
 |---|---|
 | `index.html` | ゲーム本体（万歩計・宝箱・図鑑・3D 表示）。three@0.170.0 を CDN から読む |
+| `models/*.glb` | **ゲームが実際に読むモデル。** 下の `*.gltf.json` から、使っていないモデルを除いて圧縮したもの（`tools/pack.mjs`）。合計約 11.5MB |
+| `thumbs/*.webp` | 図鑑・交換の小さな画像。起動を軽くするため、あらかじめ作っておく |
 | `treasures.gltf.json` | お宝のモデル（ランプ・望遠鏡・聖杯・砂時計・魔導書・王冠・クリスタル・ダイヤ・鍵・海賊帽・壺・地図・銀の延べ棒・薬瓶・ギフト箱・ベル など） |
 | `coins.gltf.json` | コイン 4 種（coin_compass, coin_crown, coin_paw, coin_swords） |
 | `gear.gltf.json` | ハートのペンダント・ルビーの指輪（heart_pendant, ruby_ring）。盾（shield_star）はユーザーの指示でゲームから外した |
@@ -33,10 +35,11 @@
 | `docs/iOSアプリ化.md`・`ios/`・`native/`・`scripts/` | iPhone アプリ版（Capacitor）。手順は docs を参照 |
 
 ファイル 1 つは 32 MiB 以下にする（公開の上限）。大きくなったらモデルファイルを分ける。
+`*.gltf.json` は Blender から作った元のファイル（ゲームはもう直接は読まない。`?models=test.gltf.json` での試作だけ）。
 
 ## 公開のしかた（変更のたびに全部やる）
 
-1. **キャッシュの合言葉を上げる。** `index.html` の `MFILES` にある `?v=setNN`（4 か所とも同じ番号）を 1 つ上げる。上げないとスマホに古いモデルが残る。
+1. **キャッシュの合言葉を上げる。** `index.html` の `?v=setNN`（全部同じ番号）を 1 つ上げる。上げないとスマホに古いモデルが残る。
    ```bash
    sed -i 's/?v=set93/?v=set94/g' index.html
    ```
@@ -61,6 +64,7 @@ python blender/glb2json.py swords.glb swords.gltf.json
 - 1 つのファイルには、そのファイルのモデルを**全部** ONLY に並べて作る（上の「ファイル」の表の名前）。1 つだけ作って上書きすると、他のモデルが消える。
 - 剣（`sword_*`）は ONLY で名前を挙げたときだけ作られる（treasures には入らない）。
 - 剣のファイルを作り直すときは `ONLY=sword_crystal,sword_shadow`（宵闇の剣は `s8.npz` も使う）。
+- **作り直したら、必ず圧縮版と小さな画像も作り直す**（下の「圧縮と小さな画像」）。
 - 試すときは `test.glb` → `test.gltf.json` に書き出し、ゲームを `index.html?models=test.gltf.json` で開くと、そのファイルだけを読む（`test.*` は git に入れない）。
 - 素材は名前で決まる。Blender 側の素材名（`get_mat('名前', …)`）と同じ名前の素材を、`index.html` の `MAT`（`Object.assign(MAT,{…})` のところ）に高品質な three.js の素材として書く。新しい素材名を増やしたら両方に足す。
 - 図鑑での大きさ・向き：`index.html` の `SZ`（大きさの倍率）と `WF`（横幅の扱い）。最初の向きはモデルの根元の回転で決まる（剣は `ref_sword` の `yaw`・`lean`）。
@@ -81,6 +85,23 @@ python blender/glb2json.py swords.glb swords.gltf.json
   - 3 本目（宵闇の剣）：刃の形は 8 本目（深淵の剣）と同じ（`blade_npz='s8.npz'`）。付け根は鍔の中まで差し込んである。
   - 4 本目（紅蓮の剣）：ゲームでは金属の刃を描かず、刃の形をした炎になる（`index.html` の `addFire`）。炎の粒は刃の表面から真上へ燃え上がる。
 - まだ参考画像より形がぼやけているところ（ユーザーには伝えてある）：2 本目の鍔のとげ、6 本目の葉、7 本目の王冠。
+
+### 圧縮と小さな画像（モデルを変えたら毎回）
+
+```bash
+# 1 回だけ：作業用フォルダに道具を入れる（リポジトリの外）
+mkdir -p ~/gt && cd ~/gt && npm init -y && npm i @gltf-transform/cli@4 && cp <ゲーム>/tools/pack.mjs . && cd -
+# 変えたファイルを圧縮（3 つめの引数は、ファイルに残っているがゲームで使わないモデル）
+node ~/gt/pack.mjs treasures.gltf.json models/treasures.glb crystal
+node ~/gt/pack.mjs gear.gltf.json models/gear.glb maneki_neko
+node ~/gt/pack.mjs coins.gltf.json models/coins.glb      # swords・junk も同じ
+```
+- 位置の数値は変えない（素材が元の座標で模様を描くため）。UV などの属性も全部残す（消すと壺・地図・贈り物の模様が消える）。
+- 小さな画像：ゲームを開き、読み込み後にページの中で次を実行 → `tools/out/th_<id>.webp` を `thumbs/<id>.webp` に移す。
+  ```js
+  const u=await Stage.thumbs();for(const k in u){const b=await fetch(u[k]).then(r=>r.blob());await fetch('http://127.0.0.1:8766/save?n=th_'+k+'.webp',{method:'POST',body:b,mode:'no-cors'})}
+  ```
+- 最後に `?v=setNN` を上げる（`models/` と `thumbs/` の両方に付いている）。
 
 ## ゲーム画面での確認（変更のたびに）
 
@@ -103,7 +124,11 @@ python blender/glb2json.py swords.glb swords.gltf.json
 ## ゲームのしくみ（index.html）
 
 - お宝の一覧は `const T=[…]`（id・名前・レア度 `rar`・出やすさ `w`・説明）。図鑑の並びは `IDS`。
-- 宝箱：その日の 500・1,000・2,000・3,000・4,000・5,000・7,500・10,000 歩で 1 つずつ（1 日 8 個、10,000 歩まで。`index.html` の `MS`）。中身は UR 1%・SR 5%・R 94%（`RATE`）。歩数は毎日 0 時にリセット。
+- 宝箱：その日の 500・1,000・2,000・3,000・4,000・5,000・7,500・10,000 歩で 1 つずつ（1 日 8 個、10,000 歩まで。`index.html` の `MS`）。中身は UR 1%・SR 5%・R 44%・ガラクタ 50%（`RATE`）。歩数は毎日 0 時にリセット。
 - お宝のレベル：同じお宝を 3 つで Lv.2、6 つで Lv.3（演出が増える）。
 - 保存は localStorage。ブラウザ版は加速度センサーで歩数を数え、iPhone アプリ版は iPhone の歩数記録から読む。
+- **ずる対策**（`index.html` の「セーブ（ずる対策）」「時刻（ずる対策）」）：
+  - 保存は `{v:2,d,h}` の形で、しるし（`sign`）付き。同じものを控え `tekuteku-v1.b` にも書く。しるしが合わない保存は使わない。テストで localStorage を直接書くと読まれないので、ゲームの中で `save()` を通す。
+  - 日付は信用できる時刻（ブラウザ版はサーバーの Date、アプリ版は `Pedometer.clock`（起動からの経過時間）と `Pedometer.serverTime`）で決める。信用できる時刻がないあいだは日付を進めない。日付は戻らない（`S.hi`）。その日に数えた歩数は `S.got` に日ごとに残す。
+  - アプリ版で時計の機能を使うには、`PedometerPlugin.swift` を入れたアプリを作り直す必要がある（古いアプリは今までどおり端末の時計を使う）。
 - 描画：three.js ＋ 光のにじみ（bloom）。スマホで壊れた値が出ないよう、にじませる前に値を整えるパスが入っている。

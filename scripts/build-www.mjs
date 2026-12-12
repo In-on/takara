@@ -1,8 +1,7 @@
 // アプリ用の www/ を作る。
 // - index.html と bgm.js をコピー
 // - three.js を CDN ではなく同梱（オフラインでも動くように）。使うアドオンが import しているファイルもたどって全部コピー
-// - treasures.gltf.json（base64 埋め込み）を、同じ内容のバイナリ glTF（.glb）にしてサイズを減らす
-//   GLTFLoader は中身の先頭で形式を判別するので、ファイル名はそのままでよい
+// - 圧縮したモデル（*.glb）・だるまの顔の画像・アイコンをコピー
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,16 +36,10 @@ html = html.replace(imap[0], '<script type="importmap">' + JSON.stringify({
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.copyFileSync(path.join(ROOT, 'bgm.js'), path.join(OUT, 'bgm.js'));
 
-// --- モデルを .glb に ---
-const js = JSON.parse(fs.readFileSync(path.join(ROOT, 'treasures.gltf.json'), 'utf8'));
-const uri = js.buffers[0].uri; const bin = Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
-delete js.buffers[0].uri; js.buffers[0].byteLength = bin.length;
-const pad = (b, c) => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4, c)]);
-const jb = pad(Buffer.from(JSON.stringify(js)), 0x20), bb = pad(bin, 0);
-const head = Buffer.alloc(12), jh = Buffer.alloc(8), bh = Buffer.alloc(8);
-head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + jb.length + 8 + bb.length, 8);
-jh.writeUInt32LE(jb.length, 0); jh.writeUInt32LE(0x4e4f534a, 4); bh.writeUInt32LE(bb.length, 0); bh.writeUInt32LE(0x004e4942, 4);
-fs.writeFileSync(path.join(OUT, 'treasures.gltf.json'), Buffer.concat([head, jh, jb, bh, bb]));
+// --- モデル（圧縮した .glb）と画像をコピー ---
+const FILES = ['daruma_face.jpg', 'manifest.webmanifest'];
+for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
+for (const d of ['icons', 'thumbs', 'models']) fs.cpSync(path.join(ROOT, d), path.join(OUT, d), { recursive: true });
 
 const mb = f => (fs.statSync(path.join(OUT, f)).size / 1048576).toFixed(1) + ' MB';
-console.log('www ready:', seen.size, 'three files,', 'model', mb('treasures.gltf.json'));
+console.log('www ready:', seen.size, 'three files,', fs.readdirSync(path.join(OUT, 'models')).map(f => f + ' ' + mb('models/' + f)).join(', '));

@@ -14,7 +14,9 @@ public class PedometerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stepsBetween", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startUpdates", returnType: CAPPluginReturnCallback),
-        CAPPluginMethod(name: "stopUpdates", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stopUpdates", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clock", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "serverTime", returnType: CAPPluginReturnPromise)
     ]
 
     private let pedometer = CMPedometer()
@@ -75,6 +77,36 @@ public class PedometerPlugin: CAPPlugin, CAPBridgedPlugin {
         pedometer.stopUpdates()
         if let id = watchCallId, let saved = bridge?.savedCall(withID: id) { bridge?.releaseCall(saved) }
         watchCallId = nil
+    }
+
+    /// ずる対策：時計を書きかえても変わらない時間。
+    /// mono = 起動してからの経過ミリ秒（スリープ中も進む。時計の変更に影響されない）、boot = 起動ごとに変わる ID
+    @objc func clock(_ call: CAPPluginCall) {
+        let mono = Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000
+        var size = 0
+        sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0)
+        var buf = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("kern.bootsessionuuid", &buf, &size, nil, 0)
+        call.resolve(["mono": mono, "boot": String(cString: buf)])
+    }
+
+    /// ずる対策：ネットの時刻（サーバーが返す Date）をミリ秒の Unix 時刻で返す。オフラインなら reject
+    @objc func serverTime(_ call: CAPPluginCall) {
+        var req = URLRequest(url: URL(string: "https://in-on.github.io/takara/manifest.webmanifest")!,
+                             cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 6)
+        req.httpMethod = "HEAD"
+        URLSession.shared.dataTask(with: req) { _, resp, err in
+            DispatchQueue.main.async {
+                guard err == nil, let h = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Date") else {
+                    call.reject("offline"); return
+                }
+                let f = DateFormatter()
+                f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "GMT")
+                f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+                guard let d = f.date(from: h) else { call.reject("bad date"); return }
+                call.resolve(["t": d.timeIntervalSince1970 * 1000])
+            }
+        }.resume()
     }
 
     /// CMErrorMotionActivityNotAuthorized（105）は「許可されていない」

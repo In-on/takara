@@ -48,6 +48,8 @@ window.rec = async (rar, name, secs) => {
         const lines = el.id === 'rvDesc' ? wrap(g, el.textContent, (e.width - 8) * K) : [el.textContent], lh = parseFloat(cs.fontSize) * 1.45 * K;
         lines.forEach((l, i) => g.fillText(l, (e.left - s.left + e.width / 2) * K, (e.top - s.top) * K + lh / 2 + i * lh)) }
       g.restore() }
+    const cf = document.getElementById('confetti');
+    if (cf && !cf.hidden && cf.width) g.drawImage(cf, 0, 0, out.width, out.height);
   };
   const wrap = (g, t, w) => { const o = []; let l = ''; for (const ch of t) { if (g.measureText(l + ch).width > w) { o.push(l); l = ch } else l += ch } l && o.push(l); return o };
   /* 時計を止めて、1コマずつ進めながら写す（画面が隠れていても速さが正しくなる） */
@@ -64,6 +66,7 @@ window.rec = async (rar, name, secs) => {
   if (AUD) { window.__AT0 = VT; window.__ARec = true }   /* 音の時刻 0 ＝ 動画の最初のコマ */
   const R = Math.random, x = { 3: .005, 2: .03, 1: .5 }[rar]; let n = 0; Math.random = () => (n++ === 0 ? x : R());
   document.getElementById('openBtn').click(); Math.random = R;
+  for (const [ms, f] of (window.REC_PLAN || [])) q.push({ t: VT + ms, f, x: [] });   /* 録画中に押すボタンなど（[時刻ms, 関数]） */
   const N = Math.round((secs || ({ 3: 7.6, 2: 6.6, 1: 5.4 }[rar])) * FPS);
   for (let i = 0; i < N; i++) {
     VT += 1000 / FPS;
