@@ -1233,9 +1233,11 @@ exec(open(os.path.join(HERE, 'wave6.py'), encoding='utf-8').read())
 # 第7弾（騎士の装備と宝飾品）は wave7.py
 exec(open(os.path.join(HERE, 'wave7.py'), encoding='utf-8').read())
 exec(open(os.path.join(HERE, 'swords.py'), encoding='utf-8').read())
+# 第9弾（金の台座の縁起物：招き猫・だるま）は wave9.py
+exec(open(os.path.join(HERE, 'wave9.py'), encoding='utf-8').read())
 # ONLY=名前,名前 … で一部だけ作る（確認用）
 BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
-         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6, **WAVE7, **WAVE8}
+         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6, **WAVE7, **WAVE8, **WAVE9}
 only = [k for k in os.environ.get('ONLY', '').split(',') if k]
 skip = [k for k in os.environ.get('SKIP', '').split(',') if k]   # SKIP=名前,… は作らない（モデルファイルを分けるため）
 roots = []
@@ -1262,3 +1264,7 @@ for r in roots:
     print('MODEL', r.name, 'children', len(r.children), 'tris', tris)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True, export_texcoords=True)
 print('EXPORTED', OUT)
+if os.environ.get('FBX'):                  # 単体アセット：Unity などへ読み込む FBX も書き出す（テクスチャ込み）
+    bpy.ops.export_scene.fbx(filepath=os.environ['FBX'], path_mode='COPY', embed_textures=True, axis_forward='-Z', axis_up='Y',
+                             apply_scale_options='FBX_SCALE_ALL', object_types={'EMPTY', 'MESH'}, use_mesh_modifiers=True)
+    print('EXPORTED', os.environ['FBX'])
