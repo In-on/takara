@@ -383,8 +383,7 @@ def heart_pendant():
     spikes = [((.088, .078), (.104, .142), .05, 1.0, -.12),        # 上の大きなとげ（先が外へ反る）
               ((.118, .052), (.159, .085), .036, .85, .1),         # 横（少し上向き）
               ((.120, .004), (.156, .008), .032, .8, .1),          # 横の下
-              ((.100, -.046), (.133, -.058), .024, .7, .1),        # いちばん下の小さなとげ
-              ((0, -.142), (0, -.172), .04, .9, 0)]                # 下のとがりの先
+              ((.100, -.046), (.133, -.058), .024, .7, .1)]        # いちばん下の小さなとげ（下のとがりの先の飾りはなくした）
     K = 1.3                                                         # 金のふち（外径）の大きさに合わせて広げる
     for (bx, by), (tx, ty), w, hk, bend in spikes:
         for sx in ((1,) if bx == 0 else (1, -1)):
@@ -396,36 +395,146 @@ def heart_pendant():
     return hero(A.finish(), math.pi / 2, 0)
 
 # ====================== 紅玉の指輪 ======================
+def octo(hw, hh, c):
+    """角を落とした長方形（エメラルドカットの輪郭、反時計回り）"""
+    return [(hw, -hh + c), (hw, hh - c), (hw - c, hh), (-hw + c, hh), (-hw, hh - c), (-hw, -hh + c), (-hw + c, -hh), (hw - c, -hh)]
+
+def emerald_cut(hw, hh, c, crown, pav):
+    """段々にカットしたエメラルド（ステップカット）。テーブルは +Z、ガードルは z=0"""
+    rings = [(.66, crown), (.8, crown * .72), (.91, crown * .38), (1.0, 0.0), (1.0, -.012),
+             (.84, -pav * .3), (.64, -pav * .58), (.42, -pav * .8), (.2, -pav * .94)]
+    V = []; F = []
+    for sc, z in rings:
+        V += [(x * sc, y * sc, z) for x, y in octo(hw, hh, c)]
+    n = 8
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            F.append((j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n))
+    top = len(V); V.append((0, 0, crown)); bot = len(V); V.append((0, 0, -pav))
+    F += [(i, (i + 1) % n, top) for i in range(n)]
+    last = (len(rings) - 1) * n
+    F += [(last + (i + 1) % n, last + i, bot) for i in range(n)]
+    return clean(mk(V, F, smooth=False), recalc=True)
+
+def closed_poly(P, step):
+    return resample(list(P) + [P[0]], step)[:-1]
+
 def ruby_ring():
+    """翠玉の指輪（参考画像の4方向デザイン）：
+    大きなエメラルドカットの翠玉を4本の金の爪で留め、まわりに粒金（ミル打ち）の縁。台座の側面は金の唐草と小さな菱形の翠玉。
+    肩には左右とも渦を巻く金の彫刻と、側面に菱形の翠玉。腕は中央に溝のある二本線で、溝に金のつる草。内側の縁にも粒金"""
     A = Acc('ruby_ring')
+    def kk(th): return max(0.0, math.sin(th)) ** 3, max(0.0, math.sin(th)) ** 6
     def mod(th, j, r, z):                                       # 上（宝石側）ほど幅広く厚く
-        k = max(0.0, math.sin(th)) ** 3
-        kt = max(0.0, math.sin(th)) ** 6                        # 金の枠を少し細く：宝石の下（てっぺん）は台につながるよう元の太さのまま
+        k, kt = kk(th)
         r = .37 + (r - .37) * (.72 + .28 * kt); z = z * (.78 + .22 * kt)
         return (r + (r - .4) * .8 * k if r > .4 else r), z * (1 + .9 * k)
-    prof = [(.37, -.11), (.43, -.125), (.465, -.1), (.475, -.05), (.47, -.03), (.478, 0), (.47, .03), (.475, .05), (.465, .1), (.43, .125), (.37, .11)]
-    A.add(lathe(prof, 160, mod=mod, closed=True), 'gold')
-    # 宝石：角の丸い四角のクッションカット（テーブルは上）
-    co = []
-    for k in range(40):
-        t = TAU * k / 40; c_, s_ = math.cos(t), math.sin(t)
-        co.append((.24 * (abs(c_) ** .55) * (1 if c_ >= 0 else -1), .24 * (abs(s_) ** .55) * (1 if s_ >= 0 else -1)))
-    up = Matrix.Translation((0, .62, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
-    A.add(xf(facet_gem(co, .42, .7, .55), up @ Matrix.Translation((0, 0, .04))), 'emerald_big')
-    A.add(xf(sweep(offset(co, .018), [(-.02, -.12), (.02, -.13), (.03, -.04), (.024, .03), (.0, .05), (-.02, .03)]), up), 'gold')   # 宝石まわりの金のふちを少し細く
-    # 宝石の裏（下側）は金のお椀でおおう（裏から宝石が見えないように）
-    rim = offset(co, .02); n = len(rim)
-    rings = [(1.0, -.1), (.93, -.15), (.75, -.185), (.45, -.205)]
-    V = [(x * sc, y * sc, z) for sc, z in rings for x, y in rim] + [(0, 0, -.212)]
-    F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rings) - 1) for i in range(n)]
-    F += [((len(rings) - 1) * n + (i + 1) % n, (len(rings) - 1) * n + i, len(V) - 1) for i in range(n)]
-    A.add(xf(clean(mk(V, F), recalc=True), up), 'gold')
-    # 金のとげ（爪・宝石を囲むとげ・肩の葉飾り）はなくした
+    # 腕：外側の中央に溝が通る二本線
+    prof = [(.37, -.11), (.43, -.125), (.462, -.1), (.472, -.062), (.466, -.03), (.452, -.014), (.447, 0), (.452, .014), (.466, .03),
+            (.472, .062), (.462, .1), (.43, .125), (.37, .11), (.366, .06), (.366, -.06)]
+    A.add(lathe(prof, 200, mod=mod, closed=True), 'gold')
+    def band_pt(th, r, z):
+        r2, z2 = mod(th, 0, r, z); return Vector((r2 * math.cos(th), r2 * math.sin(th), z2))
+    # 溝の金のつる草（宝石の下は台座で隠れるので通さない）と、つるの節の粒
+    for a0, a1 in ((math.radians(118), math.radians(422)),):
+        N = 260; P = []; B = []
+        for i in range(N + 1):
+            th = a0 + (a1 - a0) * i / N
+            P.append(band_pt(th, .449, .011 * math.sin(i / N * 34 * math.pi)))
+            if i % 8 == 4: B.append(band_pt(th, .452, .016 * (1 if (i // 8) % 2 else -1)))
+        A.add(tube(P, .0055, bres=1), 'gold')
+        A.add(beads(B, .008, 8, 6), 'gold')
+    # 内側：両方の縁に粒金、中に細い彫りの線
+    for zs in (-1, 1):
+        A.add(beads([band_pt(TAU * i / 84, .372, zs * .088) for i in range(84)], .0065, 8, 6), 'gold')
+        A.add(tube([band_pt(TAU * i / 160, .367, zs * .05) for i in range(160)], .0035, cyclic=True, bres=1), 'gold_satin')
+    # 主石：エメラルドカット
+    HW, HH, C = .27, .25, .075
+    Y0 = .62
+    up = Matrix.Translation((0, Y0, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+    A.add(xf(emerald_cut(HW, HH, C, .1, .2), up), 'ring_emerald')
+    O = octo(HW, HH, C)
+    # 宝石を受ける金の台座（お椀）：宝石の裏を隠し、下で腕につながる
+    rings = [(1.05, -.004), (1.05, -.045), (.98, -.09), (.86, -.125), (.66, -.15), (.4, -.16)]
+    V = []
+    for sc, z in rings: V += [(x * sc, y * sc, z) for x, y in O]
+    F = [(j * 8 + i, (j + 1) * 8 + i, (j + 1) * 8 + (i + 1) % 8, j * 8 + (i + 1) % 8) for j in range(len(rings) - 1) for i in range(8)]
+    V.append((0, 0, -.165)); last = (len(rings) - 1) * 8
+    F += [(last + (i + 1) % 8, last + i, len(V) - 1) for i in range(8)]
+    A.add(xf(clean(mk(V, F, smooth=False), recalc=True), up), 'gold')
+    # 宝石のふち：細い金の枠と、粒金（ミル打ち）
+    A.add(xf(sweep(O, [(-.012, -.006), (.026, -.006), (.03, .012), (.012, .02), (-.012, .012)], smooth=False), up), 'gold')
+    A.add(xf(beads([(x, y, .021) for x, y in closed_poly(offset(O, .02), .026)], .0085, 8, 6), up), 'gold')
+    # 台座の下の段：二本の金の帯
+    for sc, z, r in ((1.0, -.07, .011), (.8, -.145, .01)):
+        A.add(xf(tube([(x * sc, y * sc, z) for x, y in closed_poly(O, .02)], r, cyclic=True, bres=1), up), 'gold')
+    # 4 本の爪：角に沿って立ち上がり、宝石のふちに小さく折れて留める（V 字の二股）。下には小さな金の葉飾り
+    for cx, cy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        cvec = Vector((cx * (HW - C * .5), cy * (HH - C * .5), 0)); dvec = Vector((cx, cy, 0)).normalized()
+        side = Vector((-dvec.y, dvec.x, 0))
+        for w in (-1, 1):
+            o = side * w * .016
+            P = [cvec + dvec * .03 + o + Vector((0, 0, -.1)), cvec + dvec * .034 + o + Vector((0, 0, -.02)),
+                 cvec + dvec * .026 + o * .8 + Vector((0, 0, .03)), cvec + dvec * .004 + o * .5 + Vector((0, 0, .052)), cvec - dvec * .018 + o * .3 + Vector((0, 0, .056))]
+            P = catmull(P, 5)
+            A.add(xf(tube(P, .0115, radii=[1.0 - .45 * (i / (len(P) - 1)) ** 2 for i in range(len(P))], bres=2), up), 'gold')
+        A.add(xf(beads([cvec - dvec * .016 + Vector((0, 0, .058))], .011, 10, 8), up), 'gold')
+        A.add(xf(spike(cvec + dvec * .045 + Vector((0, 0, -.07)), dvec + Vector((0, 0, -.5)), .045, .036, .022), up), 'gold')
+    # 台座の側面（指の通る向きの表と裏）：菱形の小さな翠玉を金の菱形枠で
+    for sy in (-1, 1):
+        cpos = Vector((0, sy * (HH * 1.02 + .012), -.09))
+        Rm = Matrix.Translation(cpos) @ Matrix.Rotation(sy * math.pi / 2, 4, 'X')        # 菱形の +Z を外（±y）へ
+        A.add(xf(xf(rhomb((0, 0, 0), .075, .058, .018, .01), Rm), up), 'gold')
+        A.add(xf(xf(rhomb((0, 0, .012), .05, .038, .03, .005), Rm), up), 'ring_emerald')
+        for d in ((1, 0), (-1, 0)):
+            A.add(xf(xf(spike((d[0] * .07, 0, 0), (d[0], 0, .15), .05, .03, .02), Rm), up), 'gold')
+        # 菱形の左右に渦巻く唐草
+        for sx in (-1, 1):
+            sp = c_spiral(sx * .15, -.02, .045, math.pi if sx > 0 else 0, 1.1, 24, -sx)
+            stem = [(sx * .075, .0)] + sp
+            P = [Rm @ Vector((x, y, .012)) for x, y in stem]
+            A.add(xf(tube(P, .011, radii=[1.0 - .5 * i / (len(P) - 1) for i in range(len(P))], bres=1), up), 'gold')
+    # 肩：両面に渦を巻く金の彫刻
+    def side_z(th): return mod(th, 0, .43, .125)[1] + .006
+    for side in (1, -1):                                   # 右肩と左肩
+        for sz in (1, -1):                                 # 腕の表と裏の面
+            ths = [math.radians(90 + side * d) for d in (24, 33, 42, 50, 56)]
+            P = [band_pt(t, .43 + .015 * math.sin(i * 1.3), 0) for i, t in enumerate(ths)]
+            P = [Vector((p.x, p.y, sz * side_z(t))) for p, t in zip(P, ths)]
+            # 先で内へ巻く
+            end = P[-1]; tdir = (P[-1] - P[-2]).normalized(); nrm = Vector((-tdir.y, tdir.x, 0)) * side
+            curl = []
+            for i in range(1, 16):
+                a_ = i / 15 * 1.5 * TAU; rr = .045 * (1 - .75 * i / 15)
+                curl.append(end + tdir * (math.sin(a_) * rr) + nrm * ((1 - math.cos(a_)) * rr))
+            path = catmull(P, 5) + curl
+            A.add(tube(path, .014, radii=[1.0 - .55 * i / (len(path) - 1) for i in range(len(path))], bres=2), 'gold')
+            # 内側の小さな葉の巻き
+            t2 = math.radians(90 + side * 30); base = band_pt(t2, .41, 0); base.z = sz * side_z(t2)
+            leaf = [base + Vector((side * .02 * math.cos(a_ * 1.2), -.035 * math.sin(a_ * .9) - .01, 0)) * (1 - a_ / 6) for a_ in [i * .4 for i in range(14)]]
+            for q in leaf: q.z = sz * side_z(t2)
+            A.add(tube(leaf, .009, radii=[1.0 - .6 * i / 13 for i in range(14)], bres=1), 'gold')
+    # 肩の外側：菱形の翠玉を、上下左右がとがった金の枠で
+    for side in (1, -1):
+        th = math.radians(90 + side * 52)
+        rad = Vector((math.cos(th), math.sin(th), 0)); tan = Vector((-math.sin(th), math.cos(th), 0)); zz = Vector((0, 0, 1))
+        c0 = band_pt(th, .472, 0) + rad * .004
+        Rm = Matrix((tuple(tan) + (0,), tuple(zz) + (0,), tuple(rad) + (0,), (0, 0, 0, 1))).transposed()
+        Rm = Matrix.Translation(c0) @ Matrix(((tan.x, zz.x, rad.x, 0), (tan.y, zz.y, rad.y, 0), (tan.z, zz.z, rad.z, 0), (0, 0, 0, 1)))
+        A.add(xf(rhomb((0, 0, 0), .07, .062, .018, .03), Rm), 'gold')
+        A.add(xf(rhomb((0, 0, .014), .046, .04, .026, .004), Rm), 'ring_emerald')
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            A.add(xf(spike((d[0] * .066, d[1] * .058, .0), (d[0], d[1], .2), .035, .025, .018), Rm), 'gold')
     root = A.finish()
     return hero(root, math.pi / 2 + .5, 0)
 
 # 翼のペンダントはゲームから外した（関数は残してある）
 M['snow'] = get_mat('snow', (.95, .97, 1), 0, .9)
+M['ring_emerald'] = get_mat('ring_emerald', (.05, .7, .25), 0, .02)
+for _k, _c in (('xtal_blue', (.3, .35, 1)), ('xtal_violet', (.55, .3, 1)), ('xtal_pink', (.95, .45, .9)), ('xtal_blue2', (.35, .5, 1))):
+    M[_k] = get_mat(_k, _c, 0, 0)
+M['xtal_gem'] = get_mat('xtal_gem', (.5, .15, .9), 0, 0)
+
 
 def snowball():
     """雪玉：ただの球ではなく、手で丸めた雪のように表面がでこぼこ（大きなかたまり＋細かな粒）"""

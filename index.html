@@ -151,7 +151,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     </div>
   </section>
   <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
-  <p class="next" id="next">あと <b>1,000歩</b> で宝箱</p>
+  <p class="next" id="next">あと <b>500歩</b> で宝箱</p>
   <p class="resetT">今日の歩数リセットまで <b id="resetT">--:--:--</b></p>
   <dl class="stats">
     <div><dt>累計歩数</dt><dd id="total">0</dd></div>
@@ -273,6 +273,7 @@ const T=[
  {id:'sword_shadow',name:'宵闇の剣',rar:3,w:10,desc:'夜色の刃に紫の光が走る。鎌のように反った鍔が闇を払う。'},
  {id:'ruby_ring',name:'翠玉の指輪',rar:1,w:5,desc:'大粒の翠玉を、なめらかな金の台がしっかりと包む指輪。王家に伝わる秘宝。'},
  {id:'snowball',name:'ふわふわの雪玉',lim:1,rar:1,w:30,desc:'初雪をぎゅっと丸めた雪玉。不思議と、手に持っても溶けない。'}];
+T.sort((a,b)=>a.rar-b.rar);   /* 図鑑は R → SR → UR の順（同じレア度の中は上の並びのまま） */
 const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
@@ -295,10 +296,11 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 const rollDay=()=>{if(NATIVE)return;const k=dayKey();if(S.day!==k){S.day=k;S.today=0}};
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('ja-JP');
-/* 宝箱の歩数：その日の 2,000歩までは 500歩ごと、それ以降は 1,000歩ごと */
-const earned=n=>n<=2000?Math.floor(n/500):4+Math.floor((n-2000)/1000);
-const nextAt=n=>n<2000?(Math.floor(n/500)+1)*500:2000+(Math.floor((n-2000)/1000)+1)*1000;
-const stepOf=at=>at<=2000?500:1000;
+/* 宝箱の歩数：その日の 500・1,000・2,000・3,000・4,000・5,000・7,500・10,000歩で 1 つずつ（1日 8 個まで） */
+const MS=[500,1000,2000,3000,4000,5000,7500,10000];   /* この歩数に届くたびに宝箱 1 つ。1日 10,000歩（8 個）まで */
+const earned=n=>MS.filter(m=>n>=m).length;
+const nextAt=n=>MS.find(m=>m>n)??null;                    /* 次にもらえる歩数（今日の分をもらい切ったら null） */
+const prevAt=n=>MS.filter(m=>m<=n).pop()||0;
 /* お宝のレベル：同じお宝が ×3 で Lv.2、×6 で Lv.3 に上げられる */
 const NEED={2:3,3:6},lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>=NEED[lvOf(id)+1];
 /* 見た目のレベル：上げたレベルまでの中から好きなレベルの演出で眺められる（実際のレベルは変わらない） */
@@ -317,9 +319,9 @@ function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;co
 
 function render(){
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
-  const na=nextAt(S.today),st=stepOf(na);
-  $('bar').style.width=Math.min(100,(S.today-(na-st))/st*100)+'%';
-  $('next').innerHTML='あと <b>'+fmt(na-S.today)+'歩</b> で宝箱<span class="rule">'+(na<=2000?'2,000歩までは500歩ごと':'今日は1,000歩ごと')+'</span>';
+  const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
+  $('bar').style.width=(na?Math.min(100,(S.today-pa)/(na-pa)*100):100)+'%';
+  $('next').innerHTML=(na?'あと <b>'+fmt(na-S.today)+'歩</b> で宝箱':'今日の宝箱は <b>ぜんぶ</b> 受け取りました')+'<span class="rule">今日の宝箱 '+got+' / '+MS.length+'（1日 10,000歩まで）</span>';
   $('chestN').textContent=S.chests;$('pill').textContent='宝箱 '+S.chests;
   $('openBtn').disabled=S.chests<1||busy;
   $('total').textContent=fmt(S.total);$('opened').textContent=fmt(S.opened);
@@ -1045,6 +1047,13 @@ Object.assign(MAT,{
   sw_fuller:new THREE.MeshPhysicalMaterial({color:0x1f50e8,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.05,emissive:0x0a2a90,emissiveIntensity:.25}),
   sw_dark:new THREE.MeshPhysicalMaterial({color:0x6a6080,metalness:.6,roughness:.24,clearcoat:.8,clearcoatRoughness:.1,envMapIntensity:1.4,emissive:0x3a3050,emissiveIntensity:.45,side:THREE.DoubleSide}),
   emerald_big:gemX(0x064a14,0x5aff7a,3.0),
+  ring_emerald:Object.assign(gemX(0x033e16,0x28d066,1.05),{transmission:.3,thickness:.6,ior:1.58,dispersion:.6,attenuationColor:new THREE.Color(0x10a040),attenuationDistance:1.2,emissiveIntensity:.07,side:THREE.DoubleSide}),   /* 翠玉の指輪：深い緑で、奥が少し透けて屈折する */
+  /* 星晶のクリスタル：青・紫・桃色の結晶。少し透けて奥で屈折し、内側から淡く光る */
+  xtal_blue:Object.assign(gemX(0x1c1a8a,0x7a8cff,1.5),{transmission:.4,thickness:.8,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0x5a4cff),attenuationDistance:1.6,emissive:new THREE.Color(0x3a2aa8),emissiveIntensity:.22,side:THREE.DoubleSide}),
+  xtal_violet:Object.assign(gemX(0x3a1280,0xb070ff,1.45),{transmission:.38,thickness:.6,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0x9a4cff),attenuationDistance:1.4,emissive:new THREE.Color(0x5a1aa0),emissiveIntensity:.22,side:THREE.DoubleSide}),
+  xtal_pink:Object.assign(gemX(0x6a1a78,0xff8ae6,1.4),{transmission:.38,thickness:.5,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0xe060d0),attenuationDistance:1.4,emissive:new THREE.Color(0x8a2a90),emissiveIntensity:.2,side:THREE.DoubleSide}),
+  xtal_blue2:Object.assign(gemX(0x22328e,0x86b0ff,1.45),{transmission:.38,thickness:.5,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0x5a80ff),attenuationDistance:1.4,emissive:new THREE.Color(0x2a40a0),emissiveIntensity:.2,side:THREE.DoubleSide}),
+  xtal_gem:gemX(0x30085a,0xc878ff,3.2),   /* 台座と冠に埋めた紫水晶 */
   snow:(()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});   /* 雪：まわりの暖かい光に染まらないよう、いつも左上から照らした白と青紫の影で塗る */
     m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 n=normalize(normal);vec3 L=normalize(vec3(-.45,.6,.65));float d=dot(n,L);float k=smoothstep(-.35,1.,d);vec3 c=k<.5?mix(vec3(.05,.08,.42),vec3(.40,.47,.88),k*2.):mix(vec3(.40,.47,.88),vec3(.97,.98,1.),k*2.-1.);c=mix(c,vec3(1.),pow(max(d,0.),5.)*.3);float rim=pow(1.-max(n.z,0.),3.);c+=vec3(.12,.14,.45)*rim*.5;gl_FragColor.rgb=c;}')};
     m.customProgramCacheKey=()=>'snow';return m})(),
@@ -1455,7 +1464,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set146','coins.gltf.json?v=set146','gear.gltf.json?v=set146','swords.gltf.json?v=set146'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set147','coins.gltf.json?v=set147','gear.gltf.json?v=set147','swords.gltf.json?v=set147'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

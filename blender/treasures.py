@@ -716,21 +716,38 @@ def book():
     return A.finish()
 
 # ====================== 星晶のクリスタル ======================
+def nxtal(base, axis, r, L, tipL, n=6, seed=0, taper=.88):
+    """自然な結晶：面ごとに幅がふぞろいな柱で、先は面ごとに高さの違う斜めの面でとがる（頂点も少し中心からずれる）"""
+    import random
+    rnd = random.Random(seed); Mx = frame(base, axis)
+    ang = [TAU * k / n + rnd.uniform(-.18, .18) for k in range(n)]
+    rad = [rnd.uniform(.78, 1.15) for _ in range(n)]
+    def ring(sc, z, j=0.0):
+        return [Mx @ Vector((r * sc * rad[k] * math.cos(ang[k]), r * sc * rad[k] * math.sin(ang[k]), z + (rnd.uniform(-j, j) if j else 0))) for k in range(n)]
+    tipz = [L + rnd.uniform(-.25, .12) * tipL for _ in range(n)]          # 柱の終わりの高さを面ごとにずらす
+    top = [Mx @ Vector((r * .96 * rad[k] * math.cos(ang[k]), r * .96 * rad[k] * math.sin(ang[k]), tipz[k])) for k in range(n)]
+    off = Vector((rnd.uniform(-.18, .18) * r, rnd.uniform(-.18, .18) * r, 0))
+    apex = Mx @ (off + Vector((0, 0, L + tipL)))
+    return poly_solid([ring(taper, 0), ring(.98, L * .4), top], apex)
+
 def crystal():
+    """星晶のクリスタル：中央に太く短い青紫の結晶、まわりに短い結晶（紫・青・桃色）。
+    結晶は面ごとに幅や先の角度がふぞろいな自然な形。土台は前の金の台座のまま"""
     A = Acc('crystal')
-    A.add(xtal(Vector((0, 0, .2)), Z, .34, 1.35, .55, rot=.3), 'crystal')
-    # 中に見える光る芯（ガラス越しに透けて見える）
-    A.add(xtal(Vector((0, 0, .45)), Z, .13, .95, .3, rot=.8), 'crystal_core')
-    A.add(xtal(Vector((.06, -.04, .6)), (Z + Vector((.25, -.1, 0))).normalized(), .06, .5, .15, rot=.2), 'crystal_core')
-    spec = [(0, .2, .2, .7, .26, .2), (1, .24, .3, .62, .22, .25), (2, .18, .17, .55, .2, .28), (3, .22, .26, .8, .28, .22),
-            (4, .2, .15, .5, .18, .3), (5, .24, .28, .66, .24, .26), (6, .19, .22, .58, .2, .24), (7, .21, .18, .72, .24, .2)]
-    spec = spec[::2]                                             # まわりの小さい水晶は 8 本から 4 本に減らした
-    for k, rr, tilt, L, tl, r in spec:
-        a = TAU * k / 8 + .2
-        dv = Vector((math.cos(a), math.sin(a), 0)); axis = (Z + dv * (tilt + .25)).normalized()
-        A.add(xtal(Vector((0, 0, .22)) + dv * rr, axis, r * .7, L, tl * .6, rot=a), 'crystal')
-        A.add(xtal(Vector((0, 0, .26)) + dv * rr + axis * .06, axis, r * .26, L * .7, tl * .3, rot=a + .5), 'crystal_core')
-    # 金の台座
+    Zb = .26
+    A.add(nxtal(Vector((0, 0, Zb)), Z, .38, .82, .46, n=6, seed=3), 'xtal_blue')
+    A.add(nxtal(Vector((0, 0, Zb + .1)), Z, .17, .62, .28, n=6, seed=8), 'crystal_core')          # 内側から淡く光る芯
+    spec = [  # 角度, 根元の距離, 傾き, 長さ, 先, 太さ, 面の数, 色
+        (.15, .32, .5, .42, .2, .15, 6, 'xtal_violet'), (.95, .34, .7, .28, .14, .12, 5, 'xtal_pink'),
+        (1.75, .32, .45, .48, .22, .16, 6, 'xtal_violet'), (2.5, .35, .75, .26, .13, .11, 6, 'xtal_blue2'),
+        (3.25, .31, .55, .38, .18, .14, 5, 'xtal_violet'), (4.0, .34, .72, .27, .13, .115, 6, 'xtal_pink'),
+        (4.75, .32, .48, .45, .21, .15, 6, 'xtal_violet'), (5.5, .35, .78, .24, .12, .11, 5, 'xtal_blue2'),
+        (.55, .44, 1.05, .16, .09, .075, 6, 'xtal_pink'), (2.1, .45, 1.1, .15, .08, .07, 6, 'xtal_violet'),
+        (3.65, .44, 1.05, .17, .09, .075, 6, 'xtal_blue2'), (5.1, .45, 1.1, .14, .08, .07, 6, 'xtal_violet')]
+    for i, (a, rr, tilt, L, tl, r, n, mat) in enumerate(spec):
+        dv = Vector((math.cos(a), math.sin(a), 0)); axis = (Z + dv * tilt).normalized()
+        A.add(nxtal(Vector((0, 0, Zb)) + dv * rr, axis, r, L, tl, n=n, seed=20 + i), mat)
+    # 金の台座（前のまま）
     A.add(lathe([(.0005, 0), (.88, 0), (.92, .025), (.92, .1), (.88, .13), (.8, .14), (.8, .2), (.72, .24), (.62, .27), (.0005, .28)], 128), 'gold')
     A.add(lathe(loop(.81, .17, .018, 10), 128, closed=True), 'gold')
     A.add(beads([Vector((math.cos(TAU * k / 44) * .925, math.sin(TAU * k / 44) * .925, .062)) for k in range(44)], .014), 'gold')
@@ -739,7 +756,6 @@ def crystal():
         A.add(plate(rrect(.075, .05, .012), .02, .008, stand(Vector((math.cos(a) * .93, math.sin(a) * .93, .065)), a)), 'gold_satin')
     A.add(lathe([(.62, .26), (.66, .3), (.64, .36), (.56, .4), (.46, .41)], 112), 'gold_engr')
     A.add(beads([Vector((math.cos(TAU * k / 32) * .655, math.sin(TAU * k / 32) * .655, .315)) for k in range(32)], .012), 'gold')
-    # （金のとげは付けない）
     return A.finish()
 
 # ====================== 真鍮の望遠鏡 ======================
