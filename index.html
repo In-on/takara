@@ -1048,8 +1048,8 @@ Object.assign(MAT,{
   sw_fuller:new THREE.MeshPhysicalMaterial({color:0x1f50e8,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.05,emissive:0x0a2a90,emissiveIntensity:.25}),
   sw_dark:new THREE.MeshPhysicalMaterial({color:0x6a6080,metalness:.6,roughness:.24,clearcoat:.8,clearcoatRoughness:.1,envMapIntensity:1.4,emissive:0x3a3050,emissiveIntensity:.45,side:THREE.DoubleSide}),
   emerald_big:gemX(0x064a14,0x5aff7a,3.0),
-  ring_emerald:Object.assign(gemX(0x08a83a,0x3aff7a,2.8,.35),{transparent:true,opacity:.88,emissive:new THREE.Color(0x0c9a34),emissiveIntensity:.3,side:THREE.DoubleSide,
-    roughness:0,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.6,specularIntensity:1,iridescence:.35,iridescenceIOR:1.6}),   /* 翠玉の指輪：王冠の正面の宝石と同じきらめき */
+  ring_emerald:Object.assign(gemX(0x033e16,0x28d066,1.2,.12),{transmission:.12,thickness:.8,ior:1.58,attenuationColor:new THREE.Color(0x0a6a28),attenuationDistance:.6,emissiveIntensity:.08,side:THREE.DoubleSide,
+    roughness:0,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.5,specularIntensity:1,iridescence:.1,iridescenceIOR:1.6}),   /* 翠玉の指輪：濃い緑でほとんど透けない。表面のつやと少しのきらめき */
   /* 星晶のクリスタル：青・紫・桃色の結晶。少し透けて奥で屈折し、内側から淡く光る */
   xtal_blue:Object.assign(gemX(0x1c1a8a,0x7a8cff,1.5),{transmission:.4,thickness:.8,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0x5a4cff),attenuationDistance:1.6,emissive:new THREE.Color(0x3a2aa8),emissiveIntensity:.22,side:THREE.DoubleSide}),
   xtal_violet:Object.assign(gemX(0x3a1280,0xb070ff,1.45),{transmission:.38,thickness:.6,ior:1.55,dispersion:.8,attenuationColor:new THREE.Color(0x9a4cff),attenuationDistance:1.4,emissive:new THREE.Color(0x5a1aa0),emissiveIntensity:.22,side:THREE.DoubleSide}),
