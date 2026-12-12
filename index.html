@@ -37,6 +37,9 @@ h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spac
 .resetT{margin:2px 0 0;text-align:center;font-size:13px;color:var(--mut)}.resetT b{color:var(--gold2);font:700 15px "Cinzel",serif;font-variant-numeric:tabular-nums}
 .main .stats{margin-top:14px}
 .stars{color:#ffc94d;letter-spacing:2px}
+.stars.r1{color:#9fd0ff}.stars.r2{color:#ffc94d}.stars.r3{color:#ff8ce0;text-shadow:0 0 6px rgba(255,120,220,.75)}
+.stars{font-weight:800;font-style:italic}
+.lim{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(#e0484a,#a8202c);color:#fff;font-size:10px;font-style:normal;font-weight:700;letter-spacing:0;text-shadow:none;vertical-align:1px}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
 .reveal{position:absolute;left:12px;right:12px;bottom:12px;padding:16px 18px;border-radius:16px;background:#120708cc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #e8b14a66;text-align:center;animation:rise .45s ease-out}
 .reveal[hidden]{display:none}
@@ -225,7 +228,7 @@ window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,se
     creak:t=>{const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(130,t);o.frequency.linearRampToValueAtTime(210,t+.5);
       bp.type='bandpass';bp.frequency.value=900;bp.Q.value=6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.1);g.gain.linearRampToValueAtTime(0,t+.55);o.connect(bp).connect(g).connect(sfxG);o.start(t);o.stop(t+.6)},
     open:t=>{noise(sfxG,t,1.2,800,7000,.12,.7);[84,88,91,96,100].forEach((m,i)=>bell(sfxG,m,t+.05+i*.06,.1,1.6))},
-    reveal:(t,r=1)=>{const base=r>=4?72:r>=3?67:65,ch=[0,4,7,12,16];ch.forEach((d,i)=>harp(sfxG,base+d,t+i*.07,.22,2.4));bell(sfxG,base+24,t+.4,.14,2.5);
+    reveal:(t,r=1)=>{const base=r>=3?72:r>=2?67:65,ch=[0,4,7,12,16];ch.forEach((d,i)=>harp(sfxG,base+d,t+i*.07,.22,2.4));bell(sfxG,base+24,t+.4,.14,2.5);
       if(r>=3)[19,24,28].forEach((d,i)=>bell(sfxG,base+d,t+.55+i*.12,.1,2.4));strings(sfxG,[base-12,base-5,base],t,1.6,.05)},
     levelup:t=>{for(let i=0;i<10;i++)harp(sfxG,67+[0,2,4,5,7,9,11,12,14,16][i],t+i*.045,.14,1.2);[84,88,91].forEach((m,i)=>bell(sfxG,m,t+.5+i*.1,.16,2.6));strings(sfxG,[60,64,67,72],t+.45,1.8,.06)},
     page:t=>{noise(sfxG,t,.08,3000,1500,.08,2)}};
@@ -237,36 +240,39 @@ window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,se
 </script>
 <script>
 {
+const RN=['','R','SR','UR'];   /* レア度：1=R 2=SR 3=UR */
+const LIM='<span class="lim">限定</span>';   /* lim:1 のお宝（冬の限定）に付ける印 */
+const setR=(el,t)=>{el.innerHTML=t?RN[t.rar]+(t.lim?LIM:''):'';el.className='stars'+(t?' r'+t.rar:'')};
 const T=[
- {id:'lamp',name:'黄金の魔法ランプ',rar:1,w:40,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
- {id:'telescope',name:'真鍮の望遠鏡',rar:1,w:40,desc:'海の向こうの宝島まで見通せるという、航海士の望遠鏡。'},
+ {id:'lamp',name:'黄金の魔法ランプ',rar:2,w:40,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
+ {id:'telescope',name:'真鍮の望遠鏡',rar:2,w:40,desc:'海の向こうの宝島まで見通せるという、航海士の望遠鏡。'},
  {id:'chalice',name:'蒼玉の聖杯',rar:2,w:28,desc:'蒼玉をちりばめた聖杯。注いだ水は星の味がするという。'},
- {id:'hourglass',name:'時の砂時計',rar:2,w:28,desc:'砂が落ちきるまで、時の流れがほんの少しゆっくりになる砂時計。'},
+ {id:'hourglass',name:'時の砂時計',rar:1,w:28,desc:'砂が落ちきるまで、時の流れがほんの少しゆっくりになる砂時計。'},
  {id:'book',name:'蒼玉の魔導書',rar:2,w:26,desc:'表紙に蒼玉をはめた古い魔導書。ページをめくると星図が浮かび上がる。'},
  {id:'crown',name:'紅玉の王冠',rar:3,w:14,desc:'正面に大粒の蒼玉、まわりを紅玉と真珠で飾った王の冠。歴代の王だけがかぶることを許された。'},
- {id:'crystal',name:'星晶のクリスタル',rar:3,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
- {id:'diamond',name:'蒼天のダイヤモンド',rar:4,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'},
- {id:'diamond_red',name:'紅炎のダイヤモンド',rar:4,w:5,desc:'夕焼けの炎を閉じ込めた大粒のダイヤモンド。蒼天のダイヤと対になる幻の宝石。'},
- {id:'key_gold',name:'黄金の鍵',rar:2,w:12,desc:'蒼玉をはめた黄金の鍵。どこかの宝物庫の扉を開けるらしい。'},
- {id:'key_silver',name:'白銀の鍵',rar:2,w:12,desc:'紅玉をはめた白銀の鍵。月夜にだけ開く扉の鍵だという。'},
- {id:'key_helm',name:'舵輪の鍵',rar:2,w:12,desc:'船の舵輪をかたどった鍵。沈んだ海賊船の船長室を開ける。'},
- {id:'key_rhombus',name:'菱紋の鍵',rar:2,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'},
+ {id:'crystal',name:'星晶のクリスタル',rar:1,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
+ {id:'diamond',name:'蒼天のダイヤモンド',rar:3,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'},
+ {id:'diamond_red',name:'紅炎のダイヤモンド',rar:3,w:5,desc:'夕焼けの炎を閉じ込めた大粒のダイヤモンド。蒼天のダイヤと対になる幻の宝石。'},
+ {id:'key_gold',name:'黄金の鍵',rar:1,w:12,desc:'蒼玉をはめた黄金の鍵。どこかの宝物庫の扉を開けるらしい。'},
+ {id:'key_silver',name:'白銀の鍵',rar:1,w:12,desc:'紅玉をはめた白銀の鍵。月夜にだけ開く扉の鍵だという。'},
+ {id:'key_helm',name:'舵輪の鍵',rar:1,w:12,desc:'船の舵輪をかたどった鍵。沈んだ海賊船の船長室を開ける。'},
+ {id:'key_rhombus',name:'菱紋の鍵',rar:1,w:12,desc:'菱形の持ち手に蒼玉をはめた銀の鍵。古い城の隠し部屋の鍵。'},
  {id:'pirate_hat',name:'海賊船長の帽子',rar:2,w:22,desc:'ドクロの紋章と赤い羽根をあしらった三角帽。七つの海を荒らした船長の愛用品。'},
- {id:'vase',name:'青花の壺',rar:2,w:22,desc:'白磁に藍色の草花を描いた壺。遠い国の王宮から船で運ばれてきた。'},
+ {id:'vase',name:'青花の壺',rar:1,w:22,desc:'白磁に藍色の草花を描いた壺。遠い国の王宮から船で運ばれてきた。'},
  {id:'treasure_map',name:'宝の地図',rar:1,w:36,desc:'古びた羊皮紙に描かれた島の地図。赤いバツ印の下に、まだ見ぬお宝が眠る。'},
  {id:'silver_ingot',name:'銀の延べ棒',rar:1,w:36,desc:'交差した道具の刻印が押された、ずっしり重い銀の延べ棒。'},
-  {id:'potion',name:'翠の秘薬',rar:3,w:10,desc:'光る粒が舞う緑の薬。ひと口飲めば一晩中歩いても疲れないという。'},
- {id:'gift_box',name:'聖夜の贈り物',rar:2,w:22,desc:'金の雪模様の包みに赤いリボン。開けるたびに中身が変わるという不思議な贈り物。'},
- {id:'bell',name:'聖夜の金の鐘',rar:2,w:22,desc:'赤いリボンとヒイラギで飾った金の鐘。鳴らすと遠くの家まで祝福が届く。'},
- {id:'coin_crown',name:'王冠の金貨',rar:2,w:20,desc:'月桂樹に囲まれた王冠を刻んだ金貨。王家の祝いの日にだけ鋳造された記念の一枚。'},
- {id:'coin_compass',name:'羅針の銀貨',rar:2,w:20,desc:'八方位の羅針を刻んだ銀貨。持ち主を次のお宝の在りかへ導くという。'},
- {id:'coin_swords',name:'双剣の金貨',rar:2,w:20,desc:'交差した二本の剣と月桂樹を刻んだ金貨。勇者の誓いの証として贈られた。'},
+  {id:'potion',name:'翠の秘薬',rar:1,w:10,desc:'光る粒が舞う緑の薬。ひと口飲めば一晩中歩いても疲れないという。'},
+ {id:'gift_box',name:'聖夜の贈り物',lim:1,rar:2,w:22,desc:'金の雪模様の包みに赤いリボン。開けるたびに中身が変わるという不思議な贈り物。'},
+ {id:'bell',name:'聖夜の金の鐘',lim:1,rar:2,w:22,desc:'赤いリボンとヒイラギで飾った金の鐘。鳴らすと遠くの家まで祝福が届く。'},
+ {id:'coin_crown',name:'王冠の金貨',rar:1,w:20,desc:'月桂樹に囲まれた王冠を刻んだ金貨。王家の祝いの日にだけ鋳造された記念の一枚。'},
+ {id:'coin_compass',name:'羅針の銀貨',rar:1,w:20,desc:'八方位の羅針を刻んだ銀貨。持ち主を次のお宝の在りかへ導くという。'},
+ {id:'coin_swords',name:'双剣の金貨',rar:1,w:20,desc:'交差した二本の剣と月桂樹を刻んだ金貨。勇者の誓いの証として贈られた。'},
  {id:'coin_paw',name:'肉球の銀貨',rar:1,w:30,desc:'まるい肉球を刻んだ銀貨。旅の途中で出会った猫が、そっと置いていったという。'},
- {id:'heart_pendant',name:'紅いハートのペンダント',rar:2,w:22,desc:'炎のような金の縁にハートの紅玉。大切な人を想う心を映すといわれる。'},
+ {id:'heart_pendant',name:'紅いハートのペンダント',rar:1,w:22,desc:'炎のような金の縁にハートの紅玉。大切な人を想う心を映すといわれる。'},
  {id:'sword_crystal',name:'王家の剣',rar:3,w:10,desc:'紅の筋が走る白銀の刃に、蒼玉をはめた金の鍔。王家に代々伝わり、刃は淡い光をまとう。'},
  {id:'sword_shadow',name:'宵闇の剣',rar:3,w:10,desc:'夜色の刃に紫の光が走る。鎌のように反った鍔が闇を払う。'},
- {id:'ruby_ring',name:'翠玉の指輪',rar:4,w:5,desc:'大粒の翠玉を、なめらかな金の台がしっかりと包む指輪。王家に伝わる秘宝。'},
- {id:'snowball',name:'ふわふわの雪玉',rar:1,w:30,desc:'初雪をぎゅっと丸めた雪玉。不思議と、手に持っても溶けない。'}];
+ {id:'ruby_ring',name:'翠玉の指輪',rar:1,w:5,desc:'大粒の翠玉を、なめらかな金の台がしっかりと包む指輪。王家に伝わる秘宝。'},
+ {id:'snowball',name:'ふわふわの雪玉',lim:1,rar:1,w:30,desc:'初雪をぎゅっと丸めた雪玉。不思議と、手に持っても溶けない。'}];
 const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
@@ -322,12 +328,12 @@ function render(){
     return `<button class="card${c?'':' lock'}${S.sel===t.id?' sel':''}" data-id="${t.id}" ${c?'':'aria-disabled="true"'}>
     <span class="im">${th[t.id]?`<img alt="" src="${th[t.id]}">`:''}</span>
     <span class="nm">${c?esc(t.name):'？？？'}</span>
-    <span class="ct"><span class="stars">${'★'.repeat(t.rar)}</span> ${c?'×'+c+' ・ <b class="lv">Lv.'+lvOf(t.id)+'</b>':'未発見'}</span>${c&&canUp(t.id)?'<span class="up">レベルアップできます</span>':''}
+    <span class="ct"><span class="stars r${t.rar}">${RN[t.rar]}${t.lim?LIM:''}</span> ${c?'×'+c+' ・ <b class="lv">Lv.'+lvOf(t.id)+'</b>':'未発見'}</span>${c&&canUp(t.id)?'<span class="up">レベルアップできます</span>':''}
     ${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
   $('zCount').textContent='発見 '+T.filter(t=>S.col[t.id]).length+' / '+T.length;
 }
 function caption(id){const t=T.find(x=>x.id===id);
-  $('capName').textContent=t?t.name:'宝箱';$('capStars').textContent=t?'★'.repeat(t.rar):'';
+  $('capName').textContent=t?t.name:'宝箱';setR($('capStars'),t);
   $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?'宝箱が届いています':'歩いて宝箱を集めよう')}
 
 /* ---- 画面切り替え ---- */
@@ -341,7 +347,7 @@ setView(location.hash==='#zukan'?'zukan':'walk');
 const owned=()=>T.filter(t=>S.col[t.id]);
 function openViewer(id){const t=T.find(x=>x.id===id);if(busy||!t||!S.col[id])return;
   S.sel=id;save();render();
-  $('vName').textContent=t.name;$('vStars').textContent='★'.repeat(t.rar);$('vDesc').textContent=t.desc;$('vCount').textContent='所持数 ×'+S.col[id]+' ・ Lv.'+lvOf(id);lvBtn(id);
+  $('vName').textContent=t.name;setR($('vStars'),t);$('vDesc').textContent=t.desc;$('vCount').textContent='所持数 ×'+S.col[id]+' ・ Lv.'+lvOf(id);lvBtn(id);
   const first=$('viewer').hidden;$('viewer').hidden=false;document.documentElement.classList.add('lock');
   window.Stage&&Stage.view(id);if(first)$('vClose').focus()}
 function showBtns(id){const w=$('vShow'),l=lvOf(id),c=showOf(id);w.hidden=l<2;if(l<2){w.innerHTML='';return}
@@ -364,7 +370,9 @@ $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 document.addEventListener('keydown',e=>{if($('viewer').hidden)return;
   if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='ArrowRight')stepV(1)});
 
-function pick(){let r=Math.random()*T.reduce((a,t)=>a+t.w,0);for(const t of T){if((r-=t.w)<0)return t}return T[0]}
+/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 94%）。同じレア度の中はどれも同じ確率 */
+const RATE={3:.01,2:.05,1:.94};
+function pick(){const x=Math.random();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;const L=T.filter(t=>t.rar===r);return L[Math.floor(Math.random()*L.length)]||T[0]}
 $('openBtn').addEventListener('click',()=>{
   if(S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
   const t=pick();S.chests--;S.opened++;const first=!S.col[t.id];S.col[t.id]=(S.col[t.id]||0)+1;save();render();
@@ -372,7 +380,7 @@ $('openBtn').addEventListener('click',()=>{
   for(const [n,ms] of [['drop',480],['rattle',620],['creak',1300],['open',1450]])setTimeout(()=>Snd.play(n),ms);setTimeout(()=>Snd.play('reveal',t.rar),1750);
   const done=()=>{busy=false;S.sel=t.id;save();render();caption(t.id);
     $('rvNew').textContent=first?'NEW TREASURE':'×'+S.col[t.id]+' 個目'+(canUp(t.id)?' ・ レベルアップできます！':'');
-    $('rvName').textContent=t.name;$('rvStars').textContent='★'.repeat(t.rar);$('rvDesc').textContent=t.desc;$('reveal').hidden=false};
+    $('rvName').textContent=t.name;setR($('rvStars'),t);$('rvDesc').textContent=t.desc;$('reveal').hidden=false};
   if(window.Stage)Stage.openChest(t.id,done);else done();
 });
 $('rvOk').addEventListener('click',()=>{$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
