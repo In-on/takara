@@ -6,14 +6,14 @@
 <title>歩いてトレジャー</title>
 <meta name="claude:search" content="歩いてトレジャー：歩いた歩数で宝箱がもらえる、スマホのブラウザ向け万歩計コレクションゲーム。加速度センサーで歩数を数え、一定歩数ごとに宝箱を開けて王冠・聖杯・魔法ランプなどの3Dのお宝を集め、図鑑画面で回して眺める。黒と深紅の宝物庫に、光沢と反射のある金細工のお宝が回転する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif:ital,wght@1,800&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@700&display=swap">
 <style>
 /* VOICE: 宝物庫の夜。静かで豪華、ゲームらしい高揚感。
    IDEA: 王家の宝物庫の展示台。歩くと宝箱が届き、開けると展示台にお宝が並ぶ。
    PICTURE: 画面上部いっぱいの3Dステージ。金・紅玉・蒼玉が光を反射して回転する。
    COLOUR and TYPE: 黒に近い深紅の地、金の主役、紅玉の差し色。Cinzel の数字、Zen Old Mincho の見出し。
-   LAYOUT: 最上部に常設のバナー広告枠。ボタン→今日の歩数→縦長の宝箱ステージ→メーター→リセットまでの時間 の縦積み。 */
-:root{color-scheme:dark;--bg:#120708;--panel:#1e0e0d;--line:#4b2b1b;--ink:#f7ecd6;--mut:#c2a985;--gold:#e8b14a;--gold2:#ffe2a3;--ruby:#d0142f;--ad:56px}
+   LAYOUT: ボタン→今日の歩数→縦長の宝箱ステージ→メーター→リセットまでの時間 の縦積み。 */
+:root{color-scheme:dark;--bg:#120708;--panel:#1e0e0d;--line:#4b2b1b;--ink:#f7ecd6;--mut:#c2a985;--gold:#e8b14a;--gold2:#ffe2a3;--ruby:#d0142f;--ad:0px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(130% 70% at 50% 0%,#3b1418 0%,#160809 55%,#0c0505 100%) fixed,var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:1180px;margin:0 auto;padding:calc(var(--ad) + env(safe-area-inset-top) + 8px) max(4vw,14px) calc(96px + env(safe-area-inset-bottom))}
@@ -39,10 +39,31 @@ h1{margin:0;font:700 clamp(24px,5vw,34px)/1.1 "Zen Old Mincho",serif;letter-spac
 .stars{color:#ffc94d;letter-spacing:2px}
 .stars.r1{color:#9fd0ff}.stars.r2{color:#ffc94d}.stars.r3{color:#ff8ce0;text-shadow:0 0 6px rgba(255,120,220,.75)}
 .stars{font-weight:800;font-style:italic}
+/* 図鑑のレア度（R・SR・UR）：太い斜体のセリフ体（𝑹 𝑺𝑹 𝑼𝑹 の形）で、金属の文字。R は銀青、SR は金、UR は虹色に流れる */
+.card .rk,#vStars .rk{display:inline-block;font:italic 800 15px/1 "Noto Serif","Times New Roman",serif;letter-spacing:.06em;padding:0 .12em 0 .04em;
+  background:linear-gradient(180deg,#f4faff 0%,#b9d6f5 45%,#6f97c8 55%,#dcecff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 #1c2a44) drop-shadow(0 0 3px #7fb0ff66)}
+.card .r2 .rk,#vStars.r2 .rk{background-image:linear-gradient(180deg,#fff8d0 0%,#ffd75e 42%,#b97a12 56%,#ffe9a0 100%);filter:drop-shadow(0 1px 0 #4a2c00) drop-shadow(0 0 4px #ffb43a99)}
+.card .r3 .rk,#vStars.r3 .rk{background-image:linear-gradient(90deg,#ff6a8a,#ffd34a,#6dff9a,#5ac8ff,#c77dff,#ff6a8a);background-size:300% 100%;
+  filter:drop-shadow(0 1px 0 #2a1040) drop-shadow(0 0 5px #d58cffcc);animation:rfHue 2.4s linear infinite}
+#vStars .rk{font-size:17px}
 .lim{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:8px;background:linear-gradient(#e0484a,#a8202c);color:#fff;font-size:10px;font-style:normal;font-weight:700;letter-spacing:0;text-shadow:none;vertical-align:1px}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
 .reveal{position:absolute;left:12px;right:12px;bottom:12px;padding:16px 18px;border-radius:16px;background:#120708cc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #e8b14a66;text-align:center;animation:rise .45s ease-out}
 .reveal[hidden]{display:none}
+.rareFx{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;z-index:3}
+.rareFx .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#fff 0,#fff8 35%,#fff0 75%);opacity:0;animation:rfFlash 1s ease-out .05s}
+.rareFx .badge{font:900 96px/1 "Cinzel",serif;letter-spacing:.04em;color:#fff6d8;opacity:0;transform:scale(2.4);
+  text-shadow:0 0 6px #fff,0 0 18px #ffcf4a,0 0 40px #ff9d1a,0 4px 0 #7a4a00;animation:rfBadge 2.1s cubic-bezier(.2,1.4,.4,1) .15s forwards}
+.rareFx .sub{position:absolute;top:calc(50% + 58px);font:700 14px/1 "Cinzel",serif;letter-spacing:.3em;color:#ffe9a8;opacity:0;text-shadow:0 0 10px #ffb43a;animation:rfSub 1.9s ease-out .45s forwards}
+.rareFx.ur .badge{background:linear-gradient(90deg,#ff5a7a,#ffd34a,#6dff9a,#5ac8ff,#c77dff,#ff5a7a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:none;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #c77dff) drop-shadow(0 3px 0 #3a1a5a);animation:rfBadge 2.4s cubic-bezier(.2,1.4,.4,1) .15s forwards,rfHue 1.2s linear infinite}
+.rareFx.ur .sub{color:#f3e2ff;text-shadow:0 0 10px #c77dff}
+.rareFx.ur .flash{animation:rfFlash 1.3s ease-out .05s}
+@keyframes rfFlash{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
+@keyframes rfBadge{0%{opacity:0;transform:scale(2.4)}18%{opacity:1;transform:scale(1)}75%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.15) translateY(-30px)}}
+@keyframes rfSub{0%{opacity:0;transform:translateY(8px)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes rfHue{to{background-position:300% 0}}
 .reveal .new{margin:0;font:700 13px/1 "Cinzel",serif;color:var(--ruby);letter-spacing:.1em}
 .reveal h3{margin:6px 0 2px;font:700 22px/1.3 "Zen Old Mincho",serif;color:var(--gold2)}
 .reveal p{margin:4px 0}
@@ -89,7 +110,7 @@ input[type=range]{accent-color:var(--gold)}
 .reveal{padding:10px 12px;left:8px;right:8px;bottom:8px}.reveal h3{font-size:18px;margin:2px 0 0}.reveal p{margin:2px 0;font-size:12px;line-height:1.45}.reveal button{min-height:40px;font-size:14px;padding:6px 8px}.reveal .two{margin-top:6px!important}
 /* 画面切り替え・図鑑ビューア */
 .view[hidden]{display:none}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px max(4vw,12px) calc(8px + env(safe-area-inset-bottom));background:#120708ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px max(4vw,12px) calc(8px + env(safe-area-inset-bottom));background:#120708ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .tabs button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;background:transparent;border-color:transparent;color:var(--mut);padding:6px}
 .tabs button[aria-current=page]{color:var(--gold2);background:#ffffff0a;border-color:var(--line)}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -97,6 +118,30 @@ input[type=range]{accent-color:var(--gold)}
 .zhead h2{margin:0}
 .zlead{margin:0 0 16px;color:var(--mut);font-size:15px}
 .card{cursor:pointer}.card.lock{cursor:default}
+.trade{margin:0 0 16px;padding:14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,#2a1311,#160909)}
+.trade h3{margin:0 0 10px;font-size:16px;color:var(--gold2)}
+.trrow{display:flex;align-items:center;gap:10px}.trneed{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.tri{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 3px;border-radius:10px;background:#ffffff0d;font-size:12.5px}
+.tri img{width:30px;height:30px;border-radius:6px;background:#3a1518}.tri b{color:var(--gold2)}.tri.short b{color:#ff8a8a}
+.trarw{font-size:20px;color:var(--gold2)}.trget{text-align:center;font-size:13px}.trget b{display:block;font-size:15px;color:var(--gold2)}
+#trBtn{width:100%;margin-top:12px}.trnote{margin:8px 0 0;font-size:12.5px;color:var(--mut);text-align:center}
+.jcard{cursor:default}
+.pass{margin:16px 0 0;padding:14px;border-radius:16px;border:1px solid #e8b14a66;background:linear-gradient(160deg,#3a1d10,#1a0b0a)}
+.pass h3{margin:0 0 4px;font-size:17px;color:var(--gold2)}.pass .pprice{font-size:13px;padding:2px 8px;border-radius:999px;background:#e8b14a22;margin-left:6px}
+.pass p{margin:0 0 10px;font-size:13.5px;line-height:1.5}.pass p b{color:var(--gold2)}.pass button{width:100%}.pass .pnote{margin:8px 0 0;font-size:12px;color:var(--mut);text-align:center}
+.pass.owned{border-color:#e8b14a}.pass.owned button{display:none}
+.sheet,.adFull{position:fixed;inset:0;z-index:90;display:grid;place-items:end center;background:#000a;padding:0 12px calc(16px + env(safe-area-inset-bottom))}
+.sheet[hidden],.adFull[hidden]{display:none}
+.sbox{width:min(440px,100%);display:grid;gap:10px;padding:18px;border-radius:20px;background:linear-gradient(180deg,#2a1311,#140808);border:1px solid var(--line)}
+.sbox h3{margin:0 0 4px;text-align:center;color:var(--gold2)}.sbox .big{min-height:58px;font-size:16px}.sbox .big b{font-size:19px}
+.sbox .ico{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:#0003;font-size:11px}
+.sbox .link{background:none;border:0;color:var(--mut);font-size:13px;min-height:36px;text-decoration:underline;box-shadow:none}
+.adFull{place-items:center;background:#000e}.abox{width:min(380px,100%);text-align:center;padding:20px;border-radius:18px;background:#1a1a1f;border:1px solid #444}
+.abox .atag{display:inline-block;margin:0 0 12px;padding:2px 10px;border-radius:6px;background:#444;color:#ddd;font-size:12px}
+.abox .aimg{height:200px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#2c3e66,#5a2c66);font:700 40px "Cinzel",serif;color:#fff8}
+.abox p{color:#ccc;font-size:13px}.abox .acount b{color:#fff}.abox button{width:100%}
+.reveal .bonus{margin:4px 0 0;font-size:12.5px;color:var(--gold2)}
+.reveal .two:has(#rvSee[hidden]){grid-template-columns:1fr}.jcard .ct b{color:var(--gold2);font-size:13px}.jtag{display:inline-block;padding:1px 8px;border-radius:8px;background:#5a4a44;color:#efe2d6;font-size:11px;font-weight:700}
 .card .see{display:block;margin-top:6px;font-size:13px;color:var(--gold2)}
 .viewer{position:fixed;inset:calc(var(--ad) + env(safe-area-inset-top)) 0 0 0;z-index:50;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 35%,#4a1a20,#140809 60%,#080303);overscroll-behavior:contain;touch-action:none}
 .viewer[hidden]{display:none}
@@ -122,12 +167,11 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   .card .nm{font-size:11.5px;line-height:1.3;margin-top:5px;min-height:2.6em;display:flex;align-items:center;justify-content:center}
   .card .ct{font-size:10.5px;line-height:1.4}.card .ct .stars{display:block;letter-spacing:-.05em}
   .card .see{font-size:10.5px;margin-top:3px}.card .up{font-size:10px;margin-top:2px}}
-@media(prefers-reduced-motion:reduce){.reveal{animation:none}.big{transition:none}}
+@media(prefers-reduced-motion:reduce){.reveal,.rk{animation:none}.big{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<aside class="ad" aria-label="広告"><div id="adSlot">広告スペース（320×50）</div></aside>
 <div class="wrap">
 <header><h1>歩いてトレジャー</h1><span class="hr"><button class="snd" id="sndBtn" aria-label="音のオン・オフ">♪</button><span class="pill" id="pill">宝箱 0</span></span></header>
 <main class="view" id="vWalk">
@@ -142,23 +186,41 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     <canvas id="c" aria-label="宝箱とお宝の3D表示（お宝はドラッグで回転）"></canvas>
     <div id="loading">3D宝物庫を準備中…</div>
     <div class="cap"><b id="capName">宝箱</b><span class="stars" id="capStars"></span><span id="capHint"></span></div>
+    <div class="rareFx" id="rareFx" hidden><i class="flash"></i><b class="badge"></b><span class="sub"></span></div>
     <div class="reveal" id="reveal" hidden>
       <p class="new" id="rvNew">NEW TREASURE</p>
       <h3 id="rvName"></h3>
       <p class="stars" id="rvStars"></p>
       <p id="rvDesc"></p>
+      <p class="bonus" id="rvBonus" hidden></p>
       <div class="two" style="margin-top:8px"><button id="rvOk">閉じる</button><button class="gold" id="rvSee">図鑑で見る</button></div>
     </div>
   </section>
   <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
   <p class="next" id="next">あと <b>500歩</b> で宝箱</p>
   <p class="resetT">今日の歩数リセットまで <b id="resetT">--:--:--</b></p>
-  <dl class="stats">
-    <div><dt>累計歩数</dt><dd id="total">0</dd></div>
-    <div><dt>開けた宝箱</dt><dd id="opened">0</dd></div>
-  </dl>
+  <section class="pass" id="passBox" aria-labelledby="passH">
+    <h3 id="passH">広告パス <span class="pprice">480円</span></h3>
+    <p>広告なしで、宝箱から毎回お宝が <b>2個</b> 出ます。一度買えばずっと使えます。</p>
+    <button class="gold" id="passBuy">広告パスを買う（480円）</button>
+    <p class="pnote" id="passNote"></p>
+  </section>
 </div>
 
+
+<div class="sheet" id="choose" hidden role="dialog" aria-modal="true" aria-labelledby="chH"><div class="sbox">
+  <h3 id="chH">宝箱を開ける</h3>
+  <button class="gold big" id="chAd"><span class="ico" aria-hidden="true">▶</span>広告を見てお宝を <b>2個</b> もらう</button>
+  <button id="chOne">そのまま開ける（お宝 1個）</button>
+  <button class="link" id="chPass">広告パスなら、広告なしでいつも2個</button>
+  <button class="link" id="chX">やめる</button>
+</div></div>
+<div class="adFull" id="adFull" hidden role="dialog" aria-modal="true" aria-label="広告"><div class="abox">
+  <p class="atag">広告</p><div class="aimg" aria-hidden="true">AD</div>
+  <p>ここに動画広告が流れます（テスト表示）</p>
+  <p class="acount">あと <b id="adSec">5</b> 秒</p>
+  <button id="adClose" disabled>閉じる</button>
+</div></div>
 
 <details class="panel">
   <summary>設定</summary>
@@ -175,10 +237,19 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <p class="zlead">お宝を押すと、回してじっくり眺められます。</p>
   <div class="grid" id="grid"></div>
 </main>
+<main class="view" id="vKoukan" hidden>
+  <div class="zhead"><h2>交換</h2><span class="pill" id="jCount"></span></div>
+  <p class="zlead">宝箱から出たガラクタの数です。</p>
+  <section class="trade" id="trade" aria-labelledby="trH"><h3 id="trH">今日の交換</h3>
+    <div class="trrow"><div class="trneed" id="trNeed"></div><span class="trarw" aria-hidden="true">→</span><div class="trget"><b>宝箱</b><span>×1</span></div></div>
+    <button class="gold" id="trBtn">交換する</button><p class="trnote" id="trNote"></p></section>
+  <div class="grid" id="jgrid"></div>
+</main>
 </div>
 <nav class="tabs" aria-label="画面の切り替え">
   <button data-v="walk"><svg viewBox="0 0 24 24"><path d="M8 3.5c1.6 0 2.5 1.6 2.3 3.6-.2 2-1.3 3.6-2.6 3.6S5.6 9.4 5.8 7.4C6 5.2 6.6 3.5 8 3.5zM6 13.2h3.6l-.4 2.6a1.8 1.8 0 0 1-3.5-.3l.3-2.3zM16 8.5c1.4 0 2 1.7 2.2 3.9.2 2-.9 3.6-2.1 3.6s-2.3-1.6-2.5-3.6c-.2-2 .8-3.9 2.4-3.9zM14 18.2h3.6l.3 2.3a1.8 1.8 0 0 1-3.5.3l-.4-2.6z"/></svg>歩数計</button>
   <button data-v="zukan"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5zM6.5 8h2.5M15 8h2.5M6.5 11h2.5M15 11h2.5"/></svg>図鑑</button>
+  <button data-v="koukan"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>交換</button>
 </nav>
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vName">
   <div class="vtop"><div><b id="vName"></b> <span class="stars" id="vStars"></span><br><span class="lbl" id="vCount"></span></div><button class="x" id="vClose" aria-label="閉じる">×</button></div>
@@ -193,13 +264,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 <script src="bgm.js?v=2"></script>
 <script>
 /* ---- 音：Web Audio で合成（音声ファイルなし）。BGM はハープとストリングスの静かなオリジナル曲 ---- */
-window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,secT=0,secI=0,bgmOn=true,sfxOn=true;
+window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rareG,rev,timer=0,secT=0,secI=0,bgmOn=true,sfxOn=true;
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
     rev=ac.createConvolver();const L=ac.sampleRate*3.2,b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)}rev.buffer=b;
     const rg=ac.createGain();rg.gain.value=.55;rev.connect(rg).connect(master);
     bgmG=ac.createGain();bgmG.gain.value=bgmOn?BV:0;bgmG.connect(master);bgmBus=Orch.hall(ac,bgmG);
-    sfxG=ac.createGain();sfxG.gain.value=sfxOn?.6:0;sfxG.connect(master);const sr=ac.createGain();sr.gain.value=.35;sfxG.connect(sr).connect(rev)}
+    sfxG=ac.createGain();sfxG.gain.value=sfxOn?.6:0;sfxG.connect(master);const sr=ac.createGain();sr.gain.value=.35;sfxG.connect(sr).connect(rev);rareG=ac.createGain();rareG.gain.value=.5;rareG.connect(sfxG)}   /* SR・UR の音は半分の大きさ */
   /* 楽器 */
   function harp(out,m,t,v=.3,dur=2.4){const f=mtof(m),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
     for(const [k,a,ty] of [[1,1,'triangle'],[2,.25,'sine'],[3,.08,'sine']]){const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*k;og.gain.value=a;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.05)}
@@ -227,6 +298,9 @@ window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,se
     rattle:t=>{for(let i=0;i<7;i++){noise(sfxG,t+i*.11,.06,2200,1200,.18,4);thump(sfxG,t+i*.11,160,.15)}},
     creak:t=>{const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(130,t);o.frequency.linearRampToValueAtTime(210,t+.5);
       bp.type='bandpass';bp.frequency.value=900;bp.Q.value=6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.1);g.gain.linearRampToValueAtTime(0,t+.55);o.connect(bp).connect(g).connect(sfxG);o.start(t);o.stop(t+.6)},
+    charge:(t,r=2,d=1.2)=>{noise(rareG,t,d,300,r>=3?9000:6000,.1,2);for(let i=0;i<(r>=3?10:6);i++)bell(rareG,(r>=3?72:67)+i*2,t+i*d/(r>=3?10:6),.05+i*.008,.8)},
+    rare:(t,r=2)=>{thump(rareG,t,70,.9);noise(rareG,t,1.6,6000,500,.16,.6);const b=r>=3?76:72;[0,4,7,12,16,19,24].forEach((d,i)=>bell(rareG,b+d,t+.08+i*.06,.13,2.6));
+      if(r>=3)[0,7,12,19].forEach((d,i)=>harp(rareG,b-12+d,t+.6+i*.1,.2,3))},
     open:t=>{noise(sfxG,t,1.2,800,7000,.12,.7);[84,88,91,96,100].forEach((m,i)=>bell(sfxG,m,t+.05+i*.06,.1,1.6))},
     reveal:(t,r=1)=>{const base=r>=3?72:r>=2?67:65,ch=[0,4,7,12,16];ch.forEach((d,i)=>harp(sfxG,base+d,t+i*.07,.22,2.4));bell(sfxG,base+24,t+.4,.14,2.5);
       if(r>=3)[19,24,28].forEach((d,i)=>bell(sfxG,base+d,t+.55+i*.12,.1,2.4));strings(sfxG,[base-12,base-5,base],t,1.6,.05)},
@@ -242,7 +316,7 @@ window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rev,timer=0,se
 {
 const RN=['','R','SR','UR'];   /* レア度：1=R 2=SR 3=UR */
 const LIM='<span class="lim">限定</span>';   /* lim:1 のお宝（冬の限定）に付ける印 */
-const setR=(el,t)=>{el.innerHTML=t?RN[t.rar]+(t.lim?LIM:''):'';el.className='stars'+(t?' r'+t.rar:'')};
+const setR=(el,t)=>{el.innerHTML=t?'<b class="rk">'+RN[t.rar]+'</b>'+(t.lim?LIM:''):'';el.className='stars'+(t?' r'+t.rar:'')};
 const T=[
  {id:'lamp',name:'黄金の魔法ランプ',rar:2,w:40,desc:'こすると願いが叶う…かもしれない、古代の黄金ランプ。'},
  {id:'telescope',name:'真鍮の望遠鏡',rar:2,w:40,desc:'海の向こうの宝島まで見通せるという、航海士の望遠鏡。'},
@@ -250,7 +324,6 @@ const T=[
  {id:'hourglass',name:'時の砂時計',rar:1,w:28,desc:'砂が落ちきるまで、時の流れがほんの少しゆっくりになる砂時計。'},
  {id:'book',name:'蒼玉の魔導書',rar:2,w:26,desc:'表紙に蒼玉をはめた古い魔導書。ページをめくると星図が浮かび上がる。'},
  {id:'crown',name:'紅玉の王冠',rar:3,w:14,desc:'正面に大粒の蒼玉、まわりを紅玉と真珠で飾った王の冠。歴代の王だけがかぶることを許された。'},
- {id:'crystal',name:'星晶のクリスタル',rar:1,w:12,desc:'黄金の台座に眠る星のかけら。夜になると内側から淡く光る。'},
  {id:'diamond',name:'蒼天のダイヤモンド',rar:3,w:5,desc:'空の青を閉じ込めた大粒のダイヤモンド。宝物庫でいちばん稀なお宝。'},
  {id:'diamond_red',name:'紅炎のダイヤモンド',rar:3,w:5,desc:'夕焼けの炎を閉じ込めた大粒のダイヤモンド。蒼天のダイヤと対になる幻の宝石。'},
  {id:'key_gold',name:'黄金の鍵',rar:1,w:12,desc:'蒼玉をはめた黄金の鍵。どこかの宝物庫の扉を開けるらしい。'},
@@ -280,9 +353,14 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
-const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},show:{},sens:5,sel:null,bgm:true,sfx:true};
+const DEF={total:0,today:0,day:'',chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true};
+/* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
+const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
+ {id:'junk_rabbit',name:'ウサギのぬいぐるみ',desc:'長い耳の白いウサギ。ピンクの蝶ネクタイをつけている。'},
+ {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
+ {id:'junk_duck',name:'ゴムのアヒル',desc:'お風呂に浮かべる黄色いアヒル。押すとプーと鳴る。'}];
 let S={...DEF,col:{}};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o);S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{}}catch(e){}
 /* 水晶の剣は 10 本の剣の 1 本目（sword_crystal）になった：集めた数とレベルを引き継ぐ */
 if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.crystal_sword;S.lv.sword_crystal=Math.max(S.lv.sword_crystal||1,S.lv.crystal_sword||1);
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
@@ -326,26 +404,47 @@ function render(){
   $('next').innerHTML=(na?'あと <b>'+fmt(na-S.today)+'歩</b> で宝箱':'今日の宝箱は <b>ぜんぶ</b> 受け取りました')+'<span class="rule">今日の宝箱 '+got+' / '+MS.length+'（1日 10,000歩まで）</span>';
   $('chestN').textContent=S.chests;$('pill').textContent='宝箱 '+S.chests;
   $('openBtn').disabled=S.chests<1||busy;
-  $('total').textContent=fmt(S.total);$('opened').textContent=fmt(S.opened);
+  
   const th=window.__thumbs||{};
   $('grid').innerHTML=T.map(t=>{const c=S.col[t.id]||0;
     return `<button class="card${c?'':' lock'}${S.sel===t.id?' sel':''}" data-id="${t.id}" ${c?'':'aria-disabled="true"'}>
     <span class="im">${th[t.id]?`<img alt="" src="${th[t.id]}">`:''}</span>
     <span class="nm">${c?esc(t.name):'？？？'}</span>
-    <span class="ct"><span class="stars r${t.rar}">${RN[t.rar]}${t.lim?LIM:''}</span> ${c?'×'+c+' ・ <b class="lv">Lv.'+lvOf(t.id)+'</b>':'未発見'}</span>${c&&canUp(t.id)?'<span class="up">レベルアップできます</span>':''}
+    <span class="ct"><span class="stars r${t.rar}"><b class="rk">${RN[t.rar]}</b>${t.lim?LIM:''}</span> ${c?'×'+c+' ・ <b class="lv">Lv.'+lvOf(t.id)+'</b>':'未発見'}</span>${c&&canUp(t.id)?'<span class="up">レベルアップできます</span>':''}
     ${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
   $('zCount').textContent='発見 '+T.filter(t=>S.col[t.id]).length+' / '+T.length;
+  $('jgrid').innerHTML=JUNK.map(j=>{const c=S.junk[j.id]||0;
+    return `<div class="card jcard${c?'':' lock'}"><span class="im">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}</span>
+    <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span></div>`}).join('');
+  $('jCount').textContent='ガラクタ '+JUNK.reduce((a,j)=>a+(S.junk[j.id]||0),0)+' 個';
+  renderTrade();
+  $('passBox').classList.toggle('owned',!!S.pass);$('passH').innerHTML=S.pass?'広告パス <span class="pprice">購入済み</span>':'広告パス <span class="pprice">480円</span>';
+  $('passNote').textContent=S.pass?'':(window.TakaraIAP?'':'テスト版：実際の支払いはありません。');
 }
-function caption(id){const t=T.find(x=>x.id===id);
+/* 今日の交換：日付から決まる乱数で、ガラクタ合計 10 個の組み合わせを毎日変える。宝箱 1 つと交換（回数の上限なし） */
+function tradeOf(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  const rnd=()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296};
+  const ids=JUNK.map(j=>j.id).sort(()=>rnd()-.5).slice(0,2+Math.floor(rnd()*2)),need={};
+  for(const k of ids)need[k]=1;for(let i=ids.length;i<10;i++){const k=ids[Math.floor(rnd()*ids.length)];need[k]++}
+  return need}
+const tday=()=>S.day||dayKey(),canTrade=need=>Object.entries(need).every(([k,n])=>(S.junk[k]||0)>=n);
+function renderTrade(){const need=tradeOf(tday()),th=window.__thumbs||{};
+  $('trNeed').innerHTML=JUNK.filter(j=>need[j.id]).map(j=>{const h=S.junk[j.id]||0;
+    return `<span class="tri${h<need[j.id]?' short':''}">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}${esc(j.name)} <b>${Math.min(h,need[j.id])}/${need[j.id]}</b></span>`}).join('');
+  $('trBtn').disabled=!canTrade(need);$('trBtn').textContent='交換する';
+  $('trNote').textContent='ガラクタ合計 10 個で宝箱 1 つ。そろっていれば何回でも交換できます。交換の中身は毎日変わります。'}
+function caption(id){const t=T.find(x=>x.id===id),j=JUNK.find(x=>x.id===id);
+  if(j){$('capName').textContent=j.name;$('capStars').innerHTML='<span class="jtag">ガラクタ</span>';$('capStars').className='stars';$('capHint').textContent='交換で数を見られます';return}
   $('capName').textContent=t?t.name:'宝箱';setR($('capStars'),t);
   $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?'宝箱が届いています':'歩いて宝箱を集めよう')}
 
 /* ---- 画面切り替え ---- */
-function setView(v){const z=v==='zukan';$('vWalk').hidden=z;$('vZukan').hidden=!z;
+function setView(v){$('vWalk').hidden=v!=='walk';$('vZukan').hidden=v!=='zukan';$('vKoukan').hidden=v!=='koukan';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v});
-window.addEventListener('hashchange',()=>setView(location.hash==='#zukan'?'zukan':'walk'));
-setView(location.hash==='#zukan'?'zukan':'walk');
+const hView=()=>location.hash==='#zukan'?'zukan':location.hash==='#koukan'?'koukan':'walk';
+window.addEventListener('hashchange',()=>setView(hView()));
+setView(hView());
 
 /* ---- 図鑑ビューア（回転。操作中は画面全体を固定） ---- */
 const owned=()=>T.filter(t=>S.col[t.id]);
@@ -374,21 +473,64 @@ $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 document.addEventListener('keydown',e=>{if($('viewer').hidden)return;
   if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='ArrowRight')stepV(1)});
 
-/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 94%）。同じレア度の中はどれも同じ確率 */
-const RATE={3:.01,2:.05,1:.94};
-function pick(){const x=Math.random();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;const L=T.filter(t=>t.rar===r);return L[Math.floor(Math.random()*L.length)]||T[0]}
-$('openBtn').addEventListener('click',()=>{
+/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 54%・ガラクタ 40%）。同じレア度の中はどれも同じ確率 */
+const RATE={3:.01,2:.05,1:.54,0:.4};
+const RARE_D={2:1.3,3:2.2};   /* SR・UR の、宝箱が光ってためる時間（秒） */
+function pick(){const x=Math.random();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
+  if(!r)return {...JUNK[Math.floor(Math.random()*JUNK.length)],rar:0,junk:true};
+  const L=T.filter(t=>t.rar===r);return L[Math.floor(Math.random()*L.length)]||T[0]}
+/* 宝箱を開ける。n=2 のときはお宝が 2 個（広告を見た・広告パス）。演出はレア度の高いほうで行い、もう 1 個はあとで見せる */
+const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[t.id]||0)+1;else S.col[t.id]=(S.col[t.id]||0)+1;return first};
+let second=null;
+function openChestN(n){
   if(S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
-  const t=pick();S.chests--;S.opened++;const first=!S.col[t.id];S.col[t.id]=(S.col[t.id]||0)+1;save();render();
+  let t=pick(),t2=n>1?pick():null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];
+  S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
-  for(const [n,ms] of [['drop',480],['rattle',620],['creak',1300],['open',1450]])setTimeout(()=>Snd.play(n),ms);setTimeout(()=>Snd.play('reveal',t.rar),1750);
-  const done=()=>{busy=false;S.sel=t.id;save();render();caption(t.id);
-    $('rvNew').textContent=first?'NEW TREASURE':'×'+S.col[t.id]+' 個目'+(canUp(t.id)?' ・ レベルアップできます！':'');
-    $('rvName').textContent=t.name;setR($('rvStars'),t);$('rvDesc').textContent=t.desc;$('reveal').hidden=false};
-  if(window.Stage)Stage.openChest(t.id,done);else done();
-});
-$('rvOk').addEventListener('click',()=>{$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
-$('rvSee').addEventListener('click',()=>{$('reveal').hidden=true;openViewer(S.sel)});
+  const D=RARE_D[t.rar]||0,Dm=D*1000;   /* SR・UR はためる時間をはさむ */
+  for(const [n,ms] of [['drop',480],['rattle',620+Dm],['creak',1300+Dm],['open',1450+Dm]])setTimeout(()=>Snd.play(n),ms);setTimeout(()=>Snd.play('reveal',Math.max(1,t.rar)),1750+Dm);
+  if(D){setTimeout(()=>Snd.play('charge',t.rar,D),600);setTimeout(()=>Snd.play('rare',t.rar),1450+Dm);
+    setTimeout(()=>{const fx=$('rareFx');fx.className='rareFx'+(t.rar>=3?' ur':'');fx.querySelector('.badge').textContent=RN[t.rar];
+      fx.querySelector('.sub').textContent=t.rar>=3?'ULTRA RARE':'SUPER RARE';fx.hidden=true;void fx.offsetWidth;fx.hidden=false;
+      setTimeout(()=>fx.hidden=true,2600)},1450+Dm)}
+  const done=()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
+    const nw=t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'';$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
+    $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
+    showReveal(t,nw)};
+  if(window.Stage)Stage.openChest(t.id,done,t.rar,D);else done();
+}
+function showReveal(t,nw){$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
+  $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
+  $('rvDesc').textContent=t.desc;$('rvSee').textContent=t.junk?'交換で見る':'図鑑で見る';$('rvSee').dataset.junk=t.junk?1:'';
+  $('rvBonus').hidden=!second;$('rvBonus').textContent=second?'もう 1 個お宝があります！':'';$('rvOk').textContent=second?'もう1個を見る':'閉じる';$('rvOk').classList.toggle('gold',!!second);$('rvSee').hidden=!!second;
+  $('reveal').hidden=false}
+/* 2 個目：宝箱の上に出して、同じカードで見せる */
+function showSecond(){const {t,first}=second;second=null;if(!t.junk)S.sel=t.id;save();render();
+  window.Stage&&Stage.show(t.id);caption(t.id);Snd.play('reveal',Math.max(1,t.rar));
+  if(t.rar>=2){Snd.play('rare',t.rar);const fx=$('rareFx');fx.className='rareFx'+(t.rar>=3?' ur':'');fx.querySelector('.badge').textContent=RN[t.rar];
+    fx.querySelector('.sub').textContent=t.rar>=3?'ULTRA RARE':'SUPER RARE';fx.hidden=true;void fx.offsetWidth;fx.hidden=false;setTimeout(()=>fx.hidden=true,2600)}
+  showReveal(t,t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'')}
+/* 広告：アプリ版では window.TakaraAds.showRewarded()（見終わったら true）を使う。ないときはテスト表示（5 秒） */
+function watchAd(){if(window.TakaraAds&&TakaraAds.showRewarded)return TakaraAds.showRewarded().catch(()=>false);
+  return new Promise(res=>{const f=$('adFull'),b=$('adClose');let k=5;$('adSec').textContent=k;b.disabled=true;b.textContent='閉じる';f.hidden=false;
+    const iv=setInterval(()=>{k--;$('adSec').textContent=Math.max(0,k);if(k<=0){clearInterval(iv);b.disabled=false;b.textContent='閉じて お宝を2個もらう'}},1000);
+    b.onclick=()=>{f.hidden=true;res(true)}})}
+/* 広告パス：アプリ版では window.TakaraIAP.buy('adpass')（買えたら true）を使う。ないときはテスト購入（支払いなし） */
+async function buyPass(){let ok=false;
+  if(window.TakaraIAP&&TakaraIAP.buy)ok=await TakaraIAP.buy('adpass').catch(()=>false);
+  else ok=confirm('広告パス（480円）を購入しますか？\n\n※ これはテスト版です。実際の支払いはありません。');
+  if(ok){S.pass=true;save();render();Snd.play('levelup')}}
+$('openBtn').addEventListener('click',()=>{if(S.chests<1||busy)return;if(S.pass)return openChestN(2);$('choose').hidden=false});
+$('chOne').addEventListener('click',()=>{$('choose').hidden=true;openChestN(1)});
+$('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();openChestN(ok?2:1)});
+$('chPass').addEventListener('click',()=>{$('choose').hidden=true;$('passBox').scrollIntoView({behavior:'smooth',block:'center'})});
+$('chX').addEventListener('click',()=>{$('choose').hidden=true});
+$('passBuy').addEventListener('click',buyPass);
+
+$('trBtn').addEventListener('click',()=>{rollDay();const need=tradeOf(tday());if(!canTrade(need))return;
+  for(const [k,n] of Object.entries(need))S.junk[k]-=n;S.chests++;save();render();Snd.play('earn')});
+$('rvOk').addEventListener('click',()=>{if(second)return showSecond();$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
+$('rvSee').addEventListener('click',e=>{$('reveal').hidden=true;if(e.currentTarget.dataset.junk){caption(null);window.Stage&&Stage.show(null);location.hash='koukan'}else openViewer(S.sel)});
 
 /* ---- 万歩計 ---- */
 let on=false,lp=9.8,base=9.8,above=false,last=0,streak=0,pend=0,got=false,wake=null;
@@ -459,7 +601,7 @@ $('t1000').addEventListener('click',()=>addSteps(1000));
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
-  S={...DEF,col:{},lv:{},show:{},day:dayKey()};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  S={...DEF,col:{},lv:{},show:{},junk:{},day:dayKey()};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
   render();caption(null);window.Stage&&Stage.show(null)});
 
 window.addEventListener('stage-ready',()=>{window.__thumbs=Stage.thumbs();render();if(!$('viewer').hidden)Stage.view(S.sel);else if(!busy){caption(null);Stage.show(null)}});
@@ -1058,6 +1200,23 @@ Object.assign(MAT,{
   gold_letter:new THREE.MeshPhysicalMaterial({color:0xffcf55,metalness:.85,roughness:.38,clearcoat:.6,clearcoatRoughness:.1,emissive:new THREE.Color(0x6a4000),emissiveIntensity:.7}),   /* だるまの「福」：正面を向いても暗くならない金 */
   lacquer_red:new THREE.MeshPhysicalMaterial({color:0xc0101c,roughness:.16,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4}),   /* 縁起物の赤い漆（首輪・耳の内側・鼻） */
   ink:new THREE.MeshPhysicalMaterial({color:0x0b0908,roughness:.22,clearcoat:1,clearcoatRoughness:.08}),   /* 墨（目・文字） */
+  /* ガラクタ（ハズレ枠のおもちゃ）：やわらかいビニール人形の、少しざらっとしたつや消しの質感 */
+  toy_brown:new THREE.MeshPhysicalMaterial({color:0xc9752f,roughness:.62,sheen:.6,sheenRoughness:.55,sheenColor:new THREE.Color(0xffc08a),clearcoat:.12,clearcoatRoughness:.5}),
+  toy_tan:new THREE.MeshPhysicalMaterial({color:0xf2c58c,roughness:.62,sheen:.5,sheenRoughness:.55,sheenColor:new THREE.Color(0xfff0d8),clearcoat:.12,clearcoatRoughness:.5}),
+  toy_red:new THREE.MeshPhysicalMaterial({color:0xe3191f,roughness:.5,sheen:.4,sheenRoughness:.5,sheenColor:new THREE.Color(0xff8a80),clearcoat:.2,clearcoatRoughness:.4}),
+  toy_black:new THREE.MeshPhysicalMaterial({color:0x0c0907,roughness:.12,clearcoat:1,clearcoatRoughness:.04}),   /* 目と鼻：つやのある黒 */
+  toy_line:new THREE.MeshPhysicalMaterial({color:0x2a1208,roughness:.5}),   /* 口の線 */
+  toy_white:new THREE.MeshPhysicalMaterial({color:0xf6efec,roughness:.62,sheen:.5,sheenRoughness:.55,sheenColor:new THREE.Color(0xffffff),clearcoat:.12,clearcoatRoughness:.5}),
+  toy_pink:new THREE.MeshPhysicalMaterial({color:0xf3909c,roughness:.6,sheen:.4,sheenRoughness:.5,sheenColor:new THREE.Color(0xffd0d8)}),   /* ウサギの耳の内側 */
+  toy_rose:new THREE.MeshPhysicalMaterial({color:0xec5672,roughness:.5,sheen:.4,sheenRoughness:.5,sheenColor:new THREE.Color(0xffa0b0),clearcoat:.2,clearcoatRoughness:.4}),   /* ウサギの鼻と蝶ネクタイ */
+  toy_glass:new THREE.MeshPhysicalMaterial({color:0x3f9cf2,roughness:.15,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.2}),   /* 車の窓 */
+  toy_grey:new THREE.MeshPhysicalMaterial({color:0x76767c,roughness:.5,clearcoat:.2,clearcoatRoughness:.4}),   /* バンパー・ホイール */
+  toy_tire:new THREE.MeshPhysicalMaterial({color:0x2b2b2f,roughness:.75}),
+  toy_orange:new THREE.MeshPhysicalMaterial({color:0xff6a14,roughness:.45,clearcoat:.3,clearcoatRoughness:.3}),   /* アヒルのくちばし・車のランプ */
+  toy_tail:new THREE.MeshPhysicalMaterial({color:0xc8141c,roughness:.15,clearcoat:1,clearcoatRoughness:.05}),   /* 車の後ろの赤いランプ */
+  toy_red_dark:new THREE.MeshPhysicalMaterial({color:0xa30f16,roughness:.5}),   /* 車のすき間の線 */
+  toy_yellow:new THREE.MeshPhysicalMaterial({color:0xffc414,roughness:.45,sheen:.3,sheenRoughness:.5,sheenColor:new THREE.Color(0xfff0a0),clearcoat:.25,clearcoatRoughness:.35}),   /* アヒル */
+  toy_lamp:new THREE.MeshPhysicalMaterial({color:0xf6f5f0,roughness:.15,clearcoat:1,clearcoatRoughness:.05,emissive:new THREE.Color(0x303030)}),   /* 車の白いライト */
   whisker:new THREE.MeshStandardMaterial({color:0x7a1a0e,roughness:.45}),
   ring_emerald:Object.assign(gemX(0x033e16,0x28d066,1.2,.12),{transmission:.12,thickness:.8,ior:1.58,attenuationColor:new THREE.Color(0x0a6a28),attenuationDistance:.6,emissiveIntensity:.08,side:THREE.DoubleSide,
     roughness:0,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.5,specularIntensity:1,iridescence:.1,iridescenceIOR:1.6}),   /* 翠玉の指輪：濃い緑でほとんど透けない。表面のつやと少しのきらめき */
@@ -1259,8 +1418,8 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['lamp','telescope','chalice','hourglass','book','crown','crystal','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','snowball','maneki_neko','daruma','sword_crystal','sword_shadow'];
-const WF={sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={snowball:.82,daruma:1.15,sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
+const IDS=['junk_bear','junk_rabbit','junk_car','junk_duck','lamp','telescope','chalice','hourglass','book','crown','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','snowball','maneki_neko','daruma','sword_crystal','sword_shadow'];
+const WF={junk_car:.7,sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={junk_car:.78,snowball:.82,daruma:1.15,sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 function useModels(src){for(const k of IDS)if(src[k])items[k]=fit(src[k],2.25*(SZ[k]||1),WF[k]||.8);if(items.sword_flame)addFire(items.sword_flame);if(items.potion)addLiquid(items.potion);
   if(items.sword_crystal)addBladeFx('sword_crystal',items.sword_crystal,{mats:[MAT.sw_glass,MAT.sw_red_steel,MAT.sw_hone]});
   if(items.sword_shadow)addBladeFx('sword_shadow',items.sword_shadow,{dark:1,emit:[MAT.sw_hone],mats:[MAT.sw_bl_shadow,MAT.sw_core_shadow,MAT.sw_hone]})}
@@ -1428,21 +1587,65 @@ const bloom=new UnrealBloomPass(V2(256,256),.2,.3,1.7);composer.addPass(bloom);c
 function resize(){const host=canvas.parentElement,w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stageEl);ro.observe(vstage);resize();
 
+/* ---- SR・UR が出るときの演出：宝箱が光ってためる → 光の柱 → 開くと光の爆発（衝撃の輪・放射の光・飛び散る粒）。UR は虹色 ---- */
+const shockTex=canvasTex(256,256,(g)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(128,128,104,0,Math.PI*2);g.stroke()});
+const rareG=new THREE.Group();rareG.visible=false;scene.add(rareG);
+const rGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,...AD,opacity:0}));rareG.add(rGlow);
+const rRays=new THREE.Sprite(new THREE.SpriteMaterial({map:rayTex,...AD,opacity:0}));rareG.add(rRays);
+const rRays2=new THREE.Sprite(new THREE.SpriteMaterial({map:rayTex,...AD,opacity:0}));rareG.add(rRays2);
+const rShock=new THREE.Sprite(new THREE.SpriteMaterial({map:shockTex,...AD,opacity:0}));rareG.add(rShock);
+const rPillarU={uCol:{value:new THREE.Color()},uA:{value:0},uTime:{value:0}};
+const rPillar=new THREE.Mesh(new THREE.CylinderGeometry(.5,.75,7,40,1,true).translate(0,3.5,0),new THREE.ShaderMaterial({uniforms:rPillarU,...AD,side:THREE.DoubleSide,
+  vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
+  fragmentShader:'uniform vec3 uCol;uniform float uA,uTime;varying vec2 vUv;varying vec3 vN,vV;void main(){float e=pow(1.-abs(dot(vN,vV)),1.6);float f=(1.-vUv.y);f*=f;float st=.75+.25*sin(vUv.x*40.+vUv.y*12.-uTime*9.);float a=uA*f*(.35+e)*st;gl_FragColor=vec4(mix(uCol,vec3(1.),.35)*a,a);}'}));
+rareG.add(rPillar);
+const NB=220,bp=new Float32Array(NB*3),bc=new Float32Array(NB*3),bd=[];
+for(let i=0;i<NB;i++){const a=Math.random()*6.283,e=Math.random()*1.3-.2,v=2.2+Math.random()*3.4;bd.push({vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v+1.2,vz:Math.sin(a)*Math.cos(e)*v,h:Math.random(),w:.6+Math.random()*.4})}
+const bg2=new THREE.BufferGeometry();bg2.setAttribute('position',new THREE.BufferAttribute(bp,3));bg2.setAttribute('color',new THREE.BufferAttribute(bc,3));
+const rBurst=new THREE.Points(bg2,new THREE.PointsMaterial({map:dotTex,size:.14,vertexColors:true,...AD}));rBurst.frustumCulled=false;rareG.add(rBurst);
+const rCol=new THREE.Color(),rTmp=new THREE.Color();let lightCol0=null;
+function stepRare(t,D,rar){const {light}=chest.userData;if(!lightCol0)lightCol0=light.color.clone();
+  const ur=rar>=3,cy=chest.position.y+.55,tt=t-D;rareG.visible=true;
+  if(ur)rCol.setHSL((t*.45)%1,1,.6);else rCol.setRGB(1,.74,.25);
+  /* ためる：宝箱がだんだん強く震え、ふたのすき間から光がもれる */
+  const c=seg(t,.6,.6+D),pul=.5+.5*Math.sin(t*(10+18*c));
+  if(t>.6&&t<.6+D){chest.rotation.z=Math.sin(t*(30+40*c))*.03*(.4+c);chest.position.y+=Math.abs(Math.sin(t*(14+20*c)))*.05*c;light.color.copy(rCol);light.intensity=(3+10*c)*(.6+.4*pul)}
+  if(t>=.6+D)light.color.lerpColors(rCol,lightCol0,seg(tt,2.6,3.4));
+  rGlow.position.set(0,cy,0);rGlow.material.color.copy(rCol);
+  rGlow.material.opacity=Math.min(1,c*(.5+.5*pul)*1.1)*(1-seg(tt,1.5,2.4));rGlow.scale.setScalar(1.5+2.5*c+1.2*ease(seg(tt,1.4,1.9)));
+  /* 光の柱：ためる後半に立ちのぼり、開くと一番太く明るくなって消える */
+  rPillar.position.set(0,cy-.2,0);rPillarU.uCol.value.copy(rCol);rPillarU.uTime.value=t;
+  const pw=seg(t,.6+D*.45,.6+D)*.45+ease(seg(tt,1.35,1.6))*.4;rPillarU.uA.value=pw*(1-seg(tt,1.8,2.7));rPillar.scale.set(.5+.7*ease(seg(tt,1.35,1.7)),.3+.7*seg(t,.6+D*.45,.6+D+.2),.5+.7*ease(seg(tt,1.35,1.7)));
+  /* 開いた瞬間：放射の光・衝撃の輪・飛び散る粒 */
+  const o=seg(tt,1.4,1.75),f=1-seg(tt,2.1,3.1);
+  for(const [r,k,sp] of [[rRays,1,.6],[rRays2,.7,-.9]]){r.position.set(0,cy+.3,0);r.material.color.copy(rCol);if(ur)r.material.color.offsetHSL(k<1?.33:0,0,0);
+    r.material.opacity=ease(o)*f*(ur?.6:.5)*k;r.scale.setScalar((ur?8.5:7)*k*(.3+.7*ease(o)));r.material.rotation=t*sp}
+  const sk=seg(tt,1.4,2.1);rShock.position.set(0,cy,0);rShock.material.color.copy(rCol);rShock.material.opacity=tt>1.4?(1-sk)*.9:0;rShock.scale.setScalar(.5+(ur?11:8)*ease(sk));
+  const bt=Math.max(0,tt-1.4),bOn=tt>1.4;rBurst.visible=bOn;
+  for(let i=0;i<NB;i++){const q=bd[i];bp[i*3]=q.vx*bt*(1-bt*.18);bp[i*3+1]=cy+q.vy*bt-1.6*bt*bt;bp[i*3+2]=q.vz*bt*(1-bt*.18);
+    if(ur)rTmp.setHSL((q.h+t*.3)%1,1,.65);else rTmp.copy(rCol).lerp(new THREE.Color(1,1,.9),q.h*.5);
+    const a=Math.max(0,1-bt/(1.6*q.w))*q.w*1.4;bc[i*3]=rTmp.r*a;bc[i*3+1]=rTmp.g*a;bc[i*3+2]=rTmp.b*a}
+  bg2.attributes.position.needsUpdate=true;bg2.attributes.color.needsUpdate=true;
+  /* UR：開く前後に画面が少しゆれる */
+  if(ur){const sh=(seg(t,.6+D*.6,.6+D)*.6+(1-seg(tt,1.4,2.2))*(tt>1.4))*.06;camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh}}
+
 let current=null,anim=null;
-function show(id){anim=null;current=items[id]?id:null;for(const k in items){items[k].visible=k===current;items[k].scale.setScalar(1);items[k].position.set(0,0,0)}
+function show(id){anim=null;rareG.visible=false;if(lightCol0)chest.userData.light.color.copy(lightCol0);current=items[id]?id:null;for(const k in items){items[k].visible=k===current;items[k].scale.setScalar(1);items[k].position.set(0,0,0)}
   chest.visible=!current;chest.position.set(0,CY,0);chest.rotation.set(0,CYAW,0);chest.userData.pivot.rotation.x=0;chest.userData.light.intensity=0;
   floor.visible=true;bloom.strength=.2;controls.autoRotate=!!current;if(!current&&!viewing)resetCam()}
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3), seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
-function openChest(id,cb){show(null);for(const k in items)items[k].visible=false;
+function openChest(id,cb,rar=1,D=0){show(null);for(const k in items)items[k].visible=false;
   resetCam();controls.autoRotate=false;
-  chest.rotation.y=CYAW;anim={id,cb,t0:performance.now()}}
-function stepAnim(now){const t=(now-anim.t0)/1000,{pivot,light}=chest.userData,it=items[anim.id];
+  chest.rotation.y=CYAW;anim={id,cb,t0:performance.now(),rar,D}}
+function stepAnim(now){const T0=(now-anim.t0)/1000,D=anim.D,t=T0<.6?T0:T0<.6+D?.6:T0-D,{pivot,light}=chest.userData,it=items[anim.id];
+  if(D)resetCam();
   chest.position.y=CY+3*(1-ease(seg(t,0,.55)));
   chest.rotation.z=t>.6&&t<1.4?Math.sin(t*42)*.05*Math.sin(seg(t,.6,1.4)*Math.PI):0;
   const o=ease(seg(t,1.4,2.0));pivot.rotation.x=-1.95*o;light.intensity=o*25*(1-seg(t,3,3.7));
   const bl=seg(t,1.4,1.8)*(1-seg(t,2.6,3.6));bloom.strength=.22+1.0*bl;
   if(t>1.7){it.visible=true;const r=ease(seg(t,1.7,3.0)),f=ease(seg(t,3.0,3.7));it.scale.setScalar(.1+.6*r+.3*f);it.position.y=-.3+1.4*r-1.4*f+(1-f)*0;it.rotation.y=t*2.2}
   chest.position.y-=4*ease(seg(t,3.0,3.7));
+  if(D){if(T0>.6&&T0<.6+D)chest.rotation.z=0;stepRare(T0,D,anim.rar)}
   if(t>3.75){const {id,cb}=anim;show(id);items[id].rotation.y=0;cb&&cb()}}
 const clock=new THREE.Clock();
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
@@ -1482,7 +1685,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* Blenderで制作したモデルを読み込む。1ファイルの容量を抑えるため、お宝（treasures.gltf.json）と記念コイン（coins.gltf.json）に分けている。失敗時は簡易モデルで代用 */
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
-const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set182','coins.gltf.json?v=set182','gear.gltf.json?v=set182','swords.gltf.json?v=set182'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['treasures.gltf.json?v=set184','coins.gltf.json?v=set184','gear.gltf.json?v=set184','swords.gltf.json?v=set184','junk.gltf.json?v=set184'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

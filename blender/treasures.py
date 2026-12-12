@@ -1235,16 +1235,18 @@ exec(open(os.path.join(HERE, 'wave7.py'), encoding='utf-8').read())
 exec(open(os.path.join(HERE, 'swords.py'), encoding='utf-8').read())
 # 第9弾（金の台座の縁起物：招き猫・だるま）は wave9.py
 exec(open(os.path.join(HERE, 'wave9.py'), encoding='utf-8').read())
+# 第10弾（ハズレ枠のガラクタ：おもちゃ）は wave10.py。junk.gltf.json に分ける（ONLY で名前を挙げたときだけ作る）
+exec(open(os.path.join(HERE, 'wave10.py'), encoding='utf-8').read())
 # ONLY=名前,名前 … で一部だけ作る（確認用）
 BUILD = {'crown': crown, 'chalice': chalice, 'lamp': lamp, 'book': book, 'crystal': crystal, 'telescope': telescope,
-         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6, **WAVE7, **WAVE8, **WAVE9}
+         'hourglass': hourglass, 'diamond': diamond, 'wave3': wave3, **WAVE4, **WAVE5, **WAVE6, **WAVE7, **WAVE8, **WAVE9, **WAVE10}
 only = [k for k in os.environ.get('ONLY', '').split(',') if k]
 skip = [k for k in os.environ.get('SKIP', '').split(',') if k]   # SKIP=名前,… は作らない（モデルファイルを分けるため）
 roots = []
 for k, f in BUILD.items():
     if (only and k not in only) or k in skip:
         continue
-    if not only and k.startswith('sword_'):     # 剣は swords.gltf.json に分ける（ONLY で名前を挙げたときだけ作る）
+    if not only and (k.startswith('sword_') or k.startswith('junk_')):     # 剣は swords.gltf.json に分ける（ONLY で名前を挙げたときだけ作る）
         continue
     r = f(); roots += r if isinstance(r, list) else [r]
 keep = set()

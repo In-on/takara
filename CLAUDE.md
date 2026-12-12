@@ -22,6 +22,7 @@
 | `treasures.gltf.json` | お宝のモデル（ランプ・望遠鏡・聖杯・砂時計・魔導書・王冠・クリスタル・ダイヤ・鍵・海賊帽・壺・地図・銀の延べ棒・薬瓶・ギフト箱・ベル など） |
 | `coins.gltf.json` | コイン 4 種（coin_compass, coin_crown, coin_paw, coin_swords） |
 | `gear.gltf.json` | ハートのペンダント・ルビーの指輪（heart_pendant, ruby_ring）。盾（shield_star）はユーザーの指示でゲームから外した |
+| `junk.gltf.json` | ガラクタ（ハズレ）4 種（junk_bear, junk_rabbit, junk_car, junk_duck）。図鑑には出さず「交換」の画面で数を見せる。作り方は `blender/wave10.py`（ONLY で名前を挙げたときだけ作られる） |
 | `swords.gltf.json` | 剣 2 種（sword_crystal, sword_shadow）。ほかの 8 本はユーザーの指示でゲームから外した（作り方は `swords.py` に残っている） |
 | `blender/treasures.py` | モデルを作って GLB に書き出す本体。`wave4.py`〜`wave7.py`・`swords.py` を読み込む |
 | `blender/swords.py` | 剣 10 本（参考画像から起こす `ref_sword`） |
