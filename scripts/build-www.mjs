@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.copyFileSync(path.join(ROOT, 'bgm.js'), path.join(OUT, 'bgm.js'));
 
 // --- モデル（圧縮した .glb）と画像をコピー ---
-const FILES = ['daruma_face.jpg', 'manifest.webmanifest'];
+const FILES = ['daruma_face.jpg', 'manifest.webmanifest', 'privacy.html', 'terms.html'];
 for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 for (const d of ['icons', 'thumbs', 'models']) fs.cpSync(path.join(ROOT, d), path.join(OUT, d), { recursive: true });
 

@@ -148,6 +148,14 @@ input[type=range]{accent-color:var(--gold)}
 .sbox.scroll{max-height:calc(100dvh - 40px);overflow:auto;text-align:left}
 .sbox .sl{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--gold2);letter-spacing:.06em}
 .sbox .sn{margin:0;font-size:12px;line-height:1.6;color:var(--mut)}
+.sbox.tut{text-align:center;gap:8px;padding:22px 20px 14px}
+.tvis{height:150px;display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 4px;border-radius:16px;background:radial-gradient(70% 80% at 50% 45%,#5a1d22 0%,#24100f 70%);border:1px solid var(--line)}
+.tvis img{width:96px;height:96px;object-fit:contain}.tvis img.s{width:72px;height:72px}
+.tvis svg{width:70px;height:70px;fill:var(--gold2);stroke:var(--gold2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tvis .num{font:700 30px/1 "Cinzel",serif;color:var(--gold2)}.tvis .arw{font-size:24px;color:var(--mut);margin:0 6px}
+.ttx{margin:0;font-size:15px;line-height:1.75;color:var(--ink);text-align:left}.ttx b{color:var(--gold2)}.ttx small{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.tdots{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}.tdots i{width:8px;height:8px;border-radius:50%;background:#ffffff26}.tdots i.on{background:var(--gold)}
+.legal{display:flex;justify-content:center;gap:20px;margin:14px 0 0;font-size:14px}.legal a{color:var(--gold2)}
 .tcb{display:grid;gap:8px}.tcb[hidden]{display:none}.tcb label{font-size:13px;color:var(--ink)}
 .sbox .pw{width:8em;justify-self:start;font:700 22px/1 ui-monospace,monospace;letter-spacing:.3em;text-align:center;color:var(--gold2);background:#0006;border:1px solid var(--line);border-radius:10px;padding:8px}
 .sbox textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,monospace;color:var(--ink);background:#0006;border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical;word-break:break-all}
@@ -259,9 +267,19 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     <button class="gold" id="tcApply">引き継ぐ</button></div>
   <p class="sn" id="tcMsg" aria-live="polite"></p>
   <p class="sl">その他</p>
+  <button id="tutAgain">遊び方を見る</button>
   <button class="ruby" id="reset">データをリセット</button>
+  <p class="legal"><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="terms.html" target="_blank" rel="noopener">利用規約</a></p>
   <p class="sn" id="setNote">歩数はこのページを開いて画面が点いている間だけ数えます（ブラウザの制限）。ポケットに入れる場合は画面ロックをオフに。センサーはHTTPSで公開したページで動きます。</p>
   <button class="link" id="setX">閉じる</button>
+</div></div>
+<div class="sheet mid" id="tutSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tutH"><div class="sbox tut">
+  <div class="tvis" id="tutVis" aria-hidden="true"></div>
+  <h3 id="tutH"></h3>
+  <p class="ttx" id="tutTx"></p>
+  <div class="tdots" id="tutDots" aria-hidden="true"></div>
+  <button class="gold big" id="tutNext">次へ</button>
+  <button class="link" id="tutSkip">とばす</button>
 </div></div>
 <div class="sheet mid" id="newsSheet" hidden role="dialog" aria-modal="true" aria-labelledby="newsH"><div class="sbox scroll">
   <h3 id="newsH">お知らせ</h3>
@@ -404,7 +422,7 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
-const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0};
+const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0};
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
  {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
@@ -422,9 +440,9 @@ const readSlot=k=>{try{const r=localStorage.getItem(k);if(!r)return null;const w
     /* しるしの無い古い保存は、まだ一度もしるし付きで保存していない端末でだけ受け入れる（引き継ぎ用） */
     return localStorage.getItem(KEY+'.s')?'bad':w}catch(e){return 'bad'}};
 function loadSave(){const a=readSlot(KEY);if(a&&a!=='bad')return a;const b=readSlot(KEY+'.b');if(b&&b!=='bad')return b;return null}
-const fixS=()=>{S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{};S.got=S.got||{};if(!S.hi)S.hi=S.day};
+const fixS=()=>{if(!S.seed)S.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{};S.got=S.got||{};if(!S.hi)S.hi=S.day};
 let S={...DEF,col:{}};
-{const o=loadSave();if(o)Object.assign(S,o);fixS()}
+{const o=loadSave();if(o)Object.assign(S,o);if(o&&o.tut==null&&(o.total||o.opened))S.tut=1;fixS()}   /* すでに遊んでいる人には、遊び方を自動では出さない */
 /* 水晶の剣は 10 本の剣の 1 本目（sword_crystal）になった：集めた数とレベルを引き継ぐ */
 if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.crystal_sword;S.lv.sword_crystal=Math.max(S.lv.sword_crystal||1,S.lv.crystal_sword||1);
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
@@ -505,7 +523,7 @@ function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;S.
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set205']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set208']));
 function render(){
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -600,15 +618,18 @@ const RARE_D={2:1.3,3:2.2};   /* SR・UR の、宝箱が光ってためる時間
 /* 冬限定（lim:1）のお宝は 12月〜2月だけ宝箱から出る。月はゲームの日付（信用できる時刻）で決める */
 const gameMonth=()=>+(String(effDay()).split('-')[1]||0);
 const winter=()=>{const m=gameMonth();return m===12||m===1||m===2};
-function pick(){const x=Math.random();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
-  if(!r)return {...JUNK[Math.floor(Math.random()*JUNK.length)],rar:0,junk:true};
-  const L=T.filter(t=>t.rar===r&&(!t.lim||winter()));return L[Math.floor(Math.random()*L.length)]||T[0]}
+/* 宝箱の中身は「この保存の種（S.seed）」と「何個目の宝箱か（S.opened）」で決まる。
+   前の保存や引き継ぎコードで開ける前に戻しても、同じ宝箱からは同じお宝が出る（引き直しはできない） */
+function chestRng(n){let a=h32(SALT+'chest'+S.seed+':'+n,7)||1;return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296}}
+function pick(rnd=Math.random){const x=rnd();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
+  if(!r)return {...JUNK[Math.floor(rnd()*JUNK.length)],rar:0,junk:true};
+  const L=T.filter(t=>t.rar===r&&(!t.lim||winter()));return L[Math.floor(rnd()*L.length)]||T[0]}
 /* 宝箱を開ける。n=2 のときはお宝が 2 個（広告を見た・広告パス）。演出はレア度の高いほうで行い、もう 1 個はあとで見せる */
 const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[t.id]||0)+1;else S.col[t.id]=(S.col[t.id]||0)+1;return first};
 let second=null;
 function openChestN(n){
   if(S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
-  let t=pick(),t2=n>1?pick():null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];
+  const R=chestRng(S.opened);let t=pick(R),t2=n>1?pick(R):null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];   /* 2 個目は同じ宝箱の続き（1 個目は広告を見ても見なくても同じ） */
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
   const done=()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
@@ -752,7 +773,7 @@ $('t1000').addEventListener('click',()=>addSteps(1000));
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
-  S={...DEF,col:{},lv:{},show:{},junk:{},day:S.day||effDay(),today:S.today,hi:S.hi,tc:S.tc,got:S.got};unlockAll();save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  S={...DEF,col:{},lv:{},show:{},junk:{},day:S.day||effDay(),today:S.today,hi:S.hi,tc:S.tc,got:S.got,issued:S.issued||[],used:S.used||[],tut:1};fixS();unlockAll();   /* 発行・使用したコードの記録は消さない（リセットして自分のコードを使い直せないように） */save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
   render();caption(null);window.Stage&&Stage.show(null)});
 
 window.addEventListener('stage-ready',()=>{if(!$('viewer').hidden)Stage.view(vId||S.sel);else if(!busy){caption(null);Stage.show(null)}});
@@ -779,6 +800,31 @@ const newsUI=()=>{$('newsDot').hidden=(S.newsSeen||0)>=NEWS_V};
 $('newsBtn').addEventListener('click',()=>{$('newsList').innerHTML=newsHTML();S.newsSeen=NEWS_V;save();newsUI();openSheet('newsSheet')});
 $('newsX').addEventListener('click',()=>{$('newsSheet').hidden=true;$('newsBtn').focus()});
 newsUI();
+/* 遊び方：初めて開いたときに 1 回だけ出す（設定の「遊び方を見る」でいつでも見られる） */
+const FOOT='<svg viewBox="0 0 24 24"><path d="M8 3.5c1.6 0 2.5 1.6 2.3 3.6-.2 2-1.3 3.6-2.6 3.6S5.6 9.4 5.8 7.4C6 5.2 6.6 3.5 8 3.5zM6 13.2h3.6l-.4 2.6a1.8 1.8 0 0 1-3.5-.3l.3-2.3zM16 8.5c1.4 0 2 1.7 2.2 3.9.2 2-.9 3.6-2.1 3.6s-2.3-1.6-2.5-3.6c-.2-2 .8-3.9 2.4-3.9zM14 18.2h3.6l.3 2.3a1.8 1.8 0 0 1-3.5.3l-.4-2.6z"/></svg>';
+const timg=(id,c='')=>'<img class="'+c+'" src="'+((window.__thumbs||{})[id]||'')+'" alt="">';
+const TUT=[
+  {h:'歩いて宝箱を集めよう',v:()=>FOOT+'<span class="arw">→</span><span class="num">500</span>',
+   t:()=>'歩くと<b>宝箱</b>が届きます。500歩・1,000歩…と進むごとに1つずつ、<b>1日8個</b>（10,000歩）まで。歩数は毎日0時にリセットされます。'+
+     (NATIVE?'<small>最初に、iPhone の歩数を読み取る許可をお願いします。</small>':'<small>ブラウザ版は「万歩計をスタート」を押して、画面を点けたままスマホを持って歩きます。</small>')},
+  {h:'宝箱を開けてお宝を手に入れる',v:()=>timg('ruby_ring','s')+timg('crown')+timg('gift_box','s'),
+   t:()=>'「宝箱を開ける」を押すと、3Dのお宝が出てきます。レア度は <b>R・SR・UR</b> の3つ。広告を見ると、お宝を<b>2個</b>もらえます。<small>冬（12〜2月）だけの限定のお宝もあります。</small>'},
+  {h:'図鑑に集めて、レベルアップ',v:()=>timg('key_silver','s')+timg('key_gold')+timg('key_helm','s'),
+   t:()=>'手に入れたお宝は<b>図鑑</b>に並び、回してじっくり眺められます。同じお宝を集めて使うと<b>レベル</b>が上がり、きらめく光がつきます。'},
+  {h:'ガラクタは交換で宝箱に',v:()=>timg('junk_bear','s')+timg('junk_car')+timg('junk_duck','s'),
+   t:()=>'宝箱からは<b>ガラクタ</b>も出ます。「交換」で、その日の組み合わせのガラクタ<b>10個</b>を宝箱1つと交換できます。<small>さあ、歩いてお宝を集めましょう！</small>'},
+];
+let tutI=0;
+function tutShow(){const p=TUT[tutI];$('tutVis').innerHTML=p.v();$('tutH').textContent=p.h;$('tutTx').innerHTML=p.t();
+  $('tutDots').innerHTML=TUT.map((_,i)=>'<i class="'+(i===tutI?'on':'')+'"></i>').join('');
+  const last=tutI===TUT.length-1;$('tutNext').textContent=last?'はじめる':'次へ';$('tutSkip').hidden=last}
+function tutOpen(){tutI=0;tutShow();openSheet('tutSheet')}
+function tutDone(){$('tutSheet').hidden=true;if(!S.tut){S.tut=1;save()}}
+$('tutNext').addEventListener('click',()=>{if(tutI<TUT.length-1){tutI++;tutShow()}else tutDone()});
+$('tutSkip').addEventListener('click',tutDone);
+$('tutAgain').addEventListener('click',()=>{$('setSheet').hidden=true;tutOpen()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tutSheet').hidden)tutDone()});
+if(!S.tut)tutOpen();
 
 /* ---- 引き継ぎコード ----
    サーバーがないので、保存の中身をコードにする。短くするため、必要なものだけを数字の列に詰める（お宝は番号と数とレベル）。
@@ -806,6 +852,7 @@ function packS(){const o=[];const v=n=>{n=Math.max(0,Math.floor(n||0));while(n>1
   for(const id of own)v(S.col[id]-1);
   for(let i=0;i<own.length;i+=2){const f=id=>id?((S.lv[id]||1)-1)|(((S.show[id]||0)&3)<<2):0;o.push(f(own[i])|f(own[i+1])<<4)}
   for(const id of CODE_JUNK)v(S.junk[id]);
+  v(S.opened);v(S.seed);   /* 宝箱の中身を決める数（戻しても引き直せないように一緒に移す） */
   return new Uint8Array(o)}
 function unpackS(u){let p=0;const v=()=>{let n=0,m=1,c;do{if(p>=u.length)throw 0;c=u[p++];n+=(c&127)*m;m*=128}while(c&128);return n};
   const o={col:{},lv:{},show:{},junk:{},got:{}};const hd=v()+DAY0;
@@ -816,6 +863,7 @@ function unpackS(u){let p=0;const v=()=>{let n=0,m=1,c;do{if(p>=u.length)throw 0
   for(const id of own){const c=v()+1;if(id)o.col[id]=c}
   for(let i=0;i<own.length;i+=2){if(p>=u.length)throw 0;const b=u[p++];for(const [id,f] of [[own[i],b&15],[own[i+1],b>>4]])if(id){o.lv[id]=Math.min(3,(f&3)+1);if(f>>2)o.show[id]=f>>2}}
   for(const id of CODE_JUNK){const c=v();if(c)o.junk[id]=c}
+  if(p<u.length){o.opened=v();o.seed=v()}
   return o}
 const PWOK=pw=>/^\d{4}$/.test(pw);
 function issueCode(pw){save();const idb=crypto.getRandomValues(new Uint8Array(4)),id=bstr(idb);
@@ -838,7 +886,7 @@ function applyCode(code,pw){const bad=()=>new Error('コードかパスワード
   const got={...o.got};for(const d in S.got||{})got[d]=Math.max(got[d]||0,S.got[d]);
   const hi=[n.hi,S.hi,S.day].filter(Boolean).sort((a,b)=>dnum(b)-dnum(a))[0]||'';
   n.got=got;n.hi=hi;n.day=hi;n.today=got[hi]||0;
-  n.tc=S.tc;n.bgm=S.bgm;n.sfx=S.sfx;n.sens=S.sens;n.newsSeen=S.newsSeen;
+  n.tc=S.tc;n.bgm=S.bgm;n.sfx=S.sfx;n.sens=S.sens;n.newsSeen=S.newsSeen;n.tut=1;
   n.issued=[...(S.issued||[])];n.used=[...(S.used||[]),idk].slice(-40);
   S=n;fixS();unlockAll();save();render();caption(null);window.Stage&&Stage.show(null);sndUI();newsUI()}
 $('tcIssue').addEventListener('click',()=>{$('tcInBox').hidden=true;$('tcOut').hidden=true;$('tcPwBox').hidden=false;$('tcMsg').textContent='';$('tcPw').value='';$('tcPw').focus()});
@@ -1951,7 +1999,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set205','models/coins.glb?v=set205','models/gear.glb?v=set205','models/swords.glb?v=set205','models/junk.glb?v=set205'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set208','models/coins.glb?v=set208','models/gear.glb?v=set208','models/swords.glb?v=set208','models/junk.glb?v=set208'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
