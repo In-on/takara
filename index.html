@@ -465,9 +465,10 @@ if(S.col.crystal_sword){S.col.sword_crystal=(S.col.sword_crystal||0)+S.col.cryst
   if(S.show.crystal_sword!=null)S.show.sword_crystal=S.show.crystal_sword;if(S.sel==='crystal_sword')S.sel='sword_crystal';
   delete S.col.crystal_sword;delete S.lv.crystal_sword;delete S.show.crystal_sword}
 /* 図鑑から外したお宝（剣 8 本・盾）を選んだままなら、王冠に戻す。集めた数は保存に残す */
-if(S.sel&&!T.some(t=>t.id===S.sel))S.sel='crown';
-/* ブラウザ版（確認用）は全部 Lv.3 で持っている状態にする。アプリ版は最初から集める */
-const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(!NATIVE)for(const t of T){if(!S.col[t.id])S.col[t.id]=1;S.lv[t.id]=3}if(!T.some(t=>t.id===S.sel))S.sel='crown'};
+if(S.sel&&!T.some(t=>t.id===S.sel))S.sel=null;
+/* 図鑑から外したお宝を保存から除く。ブラウザ版もアプリ版も、新しく始めた人は何も持っていない状態から集める
+   （以前ブラウザ版で全部 Lv.3 にしていた保存は、そのまま残す） */
+const unlockAll=()=>{for(const k of Object.keys(S.col))if(!T.some(t=>t.id===k))delete S.col[k];if(S.sel&&!T.some(t=>t.id===S.sel))S.sel=null};
 unlockAll();
 let lastSaved='';
 const save=()=>{try{if(S.day)S.got[S.day]=Math.max(S.got[S.day]||0,S.today);const d=JSON.stringify(S);if(d===lastSaved)return;
@@ -541,7 +542,9 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set224']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set226']));
+/* 中身が変わったときだけ書きかえる（歩くたびに render するので、図鑑の画像を毎回作り直さない） */
+const setH=(id,h)=>{const el=$(id);if(el.__h!==h){el.innerHTML=h;el.__h=h}};
 function render(){typeof outUI==='function'&&outUI();
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -551,16 +554,16 @@ function render(){typeof outUI==='function'&&outUI();
   $('openBtn').disabled=S.chests<1||busy;
   
   const th=window.__thumbs||{};
-  $('grid').innerHTML=T.map(t=>{const c=S.col[t.id]||0;
+  setH('grid',T.map(t=>{const c=S.col[t.id]||0;
     return `<button class="card${c?'':' lock'}${S.sel===t.id?' sel':''}" data-id="${t.id}" ${c?'':'aria-disabled="true"'}>
     <span class="im">${c?(th[t.id]?`<img alt="" src="${th[t.id]}">`:''):'<span class="q" aria-hidden="true">?</span>'}</span>
     <span class="nm">${c?esc(t.name):'？？？'}</span>
     <span class="ct"><span class="stars r${t.rar}"><b class="rk">${RN[t.rar]}</b>${t.lim?LIM:''}</span> ${c?'×'+c+' ・ <b class="lv">Lv.'+lvOf(t.id)+'</b>':'未発見'}</span>${c&&canUp(t.id)?'<span class="up">レベルアップできます</span>':''}
-    ${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
+    ${c?'<span class="see">タップして見る</span>':''}</button>`}).join(''));
   $('zCount').textContent='発見 '+T.filter(t=>S.col[t.id]).length+' / '+T.length;
-  $('jgrid').innerHTML=JUNK.map(j=>{const c=S.junk[j.id]||0;
+  setH('jgrid',JUNK.map(j=>{const c=S.junk[j.id]||0;
     return `<button class="card jcard${c?'':' lock'}" data-id="${j.id}" ${c?'':'aria-disabled="true"'}><span class="im">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}</span>
-    <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span>${c?'<span class="see">タップして見る</span>':''}</button>`}).join('');
+    <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span>${c?'<span class="see">タップして見る</span>':''}</button>`}).join(''));
   $('jCount').textContent='ガラクタ '+JUNK.reduce((a,j)=>a+(S.junk[j.id]||0),0)+' 個';
   renderTrade();
   $('passBox').classList.toggle('owned',!!S.pass);$('passH').innerHTML=S.pass?'広告パス <span class="pprice">購入済み</span>':'広告パス <span class="pprice">480円</span>';
@@ -576,8 +579,8 @@ function tradeOf(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=
 const FREE_TRADE=false;
 const tday=()=>S.day||dayKey(),canTrade=need=>FREE_TRADE||Object.entries(need).every(([k,n])=>(S.junk[k]||0)>=n);
 function renderTrade(){const need=tradeOf(tday()),th=window.__thumbs||{};
-  $('trNeed').innerHTML=JUNK.filter(j=>need[j.id]).map(j=>{const h=S.junk[j.id]||0;
-    return `<span class="tri${h<need[j.id]?' short':''}">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}${esc(j.name)} <b>${Math.min(h,need[j.id])}/${need[j.id]}</b></span>`}).join('');
+  setH('trNeed',JUNK.filter(j=>need[j.id]).map(j=>{const h=S.junk[j.id]||0;
+    return `<span class="tri${h<need[j.id]?' short':''}">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}${esc(j.name)} <b>${Math.min(h,need[j.id])}/${need[j.id]}</b></span>`}).join(''));
   $('trBtn').disabled=!canTrade(need);$('trBtn').textContent='交換する';
   $('trNote').textContent='ガラクタ合計 10 個で、お宝が必ず出る宝箱 1 つ。そろっていれば何回でも交換できます。交換の中身は毎日変わります。'+(FREE_TRADE?'（今だけ、ガラクタが足りなくても交換できます）':'')}
 function caption(id){const t=T.find(x=>x.id===id),j=JUNK.find(x=>x.id===id);
@@ -795,7 +798,7 @@ if(NATIVE){
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
-  S={...DEF,col:{},lv:{},show:{},junk:{},day:S.day||effDay(),today:S.today,hi:S.hi,tc:S.tc,got:S.got,issued:S.issued||[],used:S.used||[],tut:1};fixS();unlockAll();   /* 発行・使用したコードの記録は消さない（リセットして自分のコードを使い直せないように） */save();$('sens').value=5;sensLbl();e.target.textContent='データをリセット';
+  S={...DEF,col:{},lv:{},show:{},junk:{},day:S.day||effDay(),today:S.today,hi:S.hi,tc:S.tc,got:S.got,issued:S.issued||[],used:S.used||[],tut:1};fixS();unlockAll();   /* 発行・使用したコードの記録は消さない（リセットして自分のコードを使い直せないように） */save();e.target.textContent='データをリセット';
   render();caption(null);window.Stage&&Stage.show(null)});
 
 window.addEventListener('stage-ready',()=>{if(!$('viewer').hidden)Stage.view(vId||S.sel);else if(!busy){caption(null);Stage.show(null)}});
@@ -807,8 +810,8 @@ $('bgmBtn').addEventListener('click',()=>{S.bgm=!S.bgm;save();sndUI()});
 const openSheet=id=>{$(id).hidden=false;$(id).querySelector('button').focus()};
 $('setBtn').addEventListener('click',()=>{$('tcOut').hidden=true;$('tcInBox').hidden=true;$('tcPwBox').hidden=true;$('tcMsg').textContent='';openSheet('setSheet')});
 $('setX').addEventListener('click',()=>{$('setSheet').hidden=true;$('setBtn').focus();outUI()});
-for(const id of ['setSheet','newsSheet'])$(id).addEventListener('click',e=>{if(e.target.id===id){$(id).hidden=true;outUI()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of ['setSheet','newsSheet'])$(id).hidden=true;outUI()}});
+for(const id of ['setSheet','newsSheet','probSheet'])$(id).addEventListener('click',e=>{if(e.target.id===id){$(id).hidden=true;outUI()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of ['setSheet','newsSheet','probSheet'])$(id).hidden=true;outUI()}});
 
 /* お知らせ。内容を変えたら NEWS_V を上げると、ベルに赤い点が付く */
 const NEWS_V=1;
@@ -2011,6 +2014,8 @@ function stepAnim(now){const T0=(now-anim.t0)/1000,D=anim.D,t=T0<.6?T0:T0<.6+D?.
   if(D){if(T0>.6&&T0<.6+D)chest.rotation.z=0;stepRare(T0,D,anim.rar)}
   if(t>3.75){const {id,cb}=anim;show(id);items[id].rotation.y=0;cb&&cb()}}
 const clock=new THREE.Clock();
+/* 3D が画面に見えていないあいだ（図鑑・交換の画面、下までスクロールしたとき）は描かない（電池と発熱を抑える）。動きの計算は続ける */
+let onScreen=true;if(window.IntersectionObserver)new IntersectionObserver(es=>{for(const e of es)onScreen=e.isIntersecting}).observe(canvas);
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
   stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));for(const f of BLADEFX)f.step(t,t-(loop.lt??t));LIQ&&LIQ.step(t,t-(loop.lt??t));loop.lt=t;
@@ -2019,7 +2024,7 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
   if(!anim){const sv=!!(window.chestSure&&window.chestSure());if(sv!==chest.userData.silver)setSilver(sv)}
   controls.enabled=viewing||(!!current&&!anim);capPass.uniforms.uCap.value=anim?12.:3.;
-  controls.update();composer.render()}
+  controls.update();if(onScreen||viewing||anim)composer.render()}
 
 /* 図鑑の小さな画像：1 フレームに 1 つずつ作る（一度に全部作ると、始めたときに画面が止まるため）。できるたびに each(id, url) */
 /* 小さな画像で、はみ出すお宝は少し引いて撮る（剣は先端まで入るように） */
@@ -2080,7 +2085,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set224','models/coins.glb?v=set224','models/gear.glb?v=set224','models/swords.glb?v=set224','models/junk.glb?v=set224'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set226','models/coins.glb?v=set226','models/gear.glb?v=set226','models/swords.glb?v=set226','models/junk.glb?v=set226'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
@@ -2094,10 +2099,8 @@ Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     /* 鐘の本体は鏡面の金に、ケープの毛皮には毛並みの殻を重ねる */
     src.bell&&src.bell.traverse(o=>{if(o.isMesh&&o.material===MAT.gold)o.material=MAT.bell_gold});
     useModels(src);
-    /* 素材（シェーダー）を、1 フレームに 1 つのお宝ずつ準備しておく（一度にやると画面が止まるため） */
-    (async()=>{const fr=()=>new Promise(r=>setTimeout(r,16));
-      for(const k in items){await fr();const it=items[k];it.visible=true;try{renderer.compile(it,camera,scene)}catch(e){}it.visible=false}
-      ready()})()}).catch(
+    /* シェーダーの準備は ready() のあとの warm() が本番と同じ描き先で 1 つずつ行う（ここで別の描き先に作っても使われないので、すぐ始める） */
+    ready()}).catch(
   err=>{console.warn('GLB load failed',err);useModels({lamp:buildLamp(),chalice:buildChalice(),crown:buildCrown()});ready()});
 </script>
 </body>
