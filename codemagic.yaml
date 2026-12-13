@@ -17,7 +17,7 @@ workflows:
       ios_signing:                           # 配布用の証明書とプロファイルを Codemagic が自動で用意する
         distribution_type: app_store
         bundle_identifier: com.aruitetreasure.app
-      node: 22
+      node: 24
       xcode: latest
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
