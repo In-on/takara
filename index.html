@@ -337,7 +337,10 @@ window.Snd=(()=>{const BV=.42;let ac=null,master,bgmG,bgmBus,sfxG,rareG,rev,time
   function startBgm(){if(!ac||timer)return;secT=ac.currentTime+.3;secI=0;timer=setInterval(sched,400);sched()}
   /* 効果音 */
   const FX={
-    tap:t=>{bell(sfxG,88,t,.06,.25)},
+    /* タップ：やわらかい「ぽこっ」。丸い音（サイン波）が少し下がりながら、すぐ消える */
+    tap:t=>{const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();o.type='sine';o.frequency.setValueAtTime(560,t);o.frequency.exponentialRampToValueAtTime(330,t+.07);
+      lp.type='lowpass';lp.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+      o.connect(lp).connect(g).connect(sfxG);o.start(t);o.stop(t+.14)},
     earn:t=>{[72,76,79,84].forEach((m,i)=>bell(sfxG,m,t+i*.09,.18,1.4))},
     drop:t=>{thump(sfxG,t,95,.8);noise(sfxG,t,.18,900,300,.25)},
     rattle:t=>{for(let i=0;i<7;i++){noise(sfxG,t+i*.11,.06,2200,1200,.18,4);thump(sfxG,t+i*.11,160,.15)}},
@@ -404,7 +407,6 @@ const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='io
 const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0};
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
- {id:'junk_rabbit',name:'ウサギのぬいぐるみ',desc:'長い耳の白いウサギ。ピンクの蝶ネクタイをつけている。'},
  {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
  {id:'junk_duck',name:'ゴムのアヒル',desc:'お風呂に浮かべる黄色いアヒル。押すとプーと鳴る。'}];
 /* ---- セーブ（ずる対策）----
@@ -500,7 +502,7 @@ function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;S.
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set198']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set202']));
 function render(){
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -606,7 +608,7 @@ function openChestN(n){
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
   const done=()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
-    const nw=t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'';$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
+    const nw=t.junk?'ガラクタを見つけた！':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'';$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
     $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
     showReveal(t,nw)};
   playChest(t,done);
@@ -650,7 +652,7 @@ function confetti(){
 function showSecond(){if(busy)return;const {t,first}=second;second=null;busy=true;$('reveal').hidden=true;
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
   playChest(t,()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
-    showReveal(t,t.junk?'ハズレ…ガラクタ':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'')})}
+    showReveal(t,t.junk?'ガラクタを見つけた！':first?'NEW TREASURE':canUp(t.id)?'レベルアップできます！':'')})}
 /* 広告：アプリ版では window.TakaraAds.showRewarded()（見終わったら true）を使う。ないときはテスト表示（5 秒） */
 function watchAd(){if(window.TakaraAds&&TakaraAds.showRewarded)return TakaraAds.showRewarded().catch(()=>false);
   return new Promise(res=>{const f=$('adFull'),b=$('adClose');let k=5;$('adSec').textContent=k;b.disabled=true;b.textContent='閉じる';f.hidden=false;
@@ -781,7 +783,7 @@ newsUI();
    ・日付と、日ごとに数えた歩数は、新しい端末と合わせて多いほうを残す（同じ日の宝箱を 2 回もらえない） */
 /* コードの中のお宝の番号。並びは変えない（新しいお宝は最後に足す） */
 const CODE_IDS=['lamp','telescope','chalice','hourglass','book','crown','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','sword_crystal','sword_shadow','ruby_ring','snowball','daruma'];
-const CODE_JUNK=['junk_bear','junk_rabbit','junk_car','junk_duck'];
+const CODE_JUNK=['junk_bear','junk_rabbit','junk_car','junk_duck'];   /* ウサギはゲームから外したが、コードの形を変えないため並びに残す */
 const DAY0=dnum('2024-1-1');
 const b64u={enc:u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
@@ -1645,7 +1647,8 @@ function pinAura(){const tg=controls.target,r=camera.position.distanceTo(tg);
   pinCam.position.set(tg.x,tg.y+r*Math.cos(PA),tg.z+r*Math.sin(PA));pinCam.lookAt(tg);pinCam.updateMatrixWorld();
   camera.updateMatrixWorld();aura.matrix.copy(camera.matrixWorld).multiply(pinTmp.copy(pinCam.matrixWorld).invert());aura.matrixWorldNeedsUpdate=true}
 
-function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(current):1;
+/* レベル 2・3 の光は図鑑で見るときだけ（宝箱から出たときはつけない） */
+function stepFx(t){const lv=viewing&&current&&!anim&&window.treasureLv?window.treasureLv(current):1;
   sparks.forEach(s=>s.visible=false);aura.visible=lv>=3;twG.visible=lv>=2;if(!anim)bloom.strength=lv>=3?.3:.2;
   if(lv>=2){twG.position.copy(controls.target);twG.quaternion.copy(camera.quaternion);
     for(const sp of twinks){const u=sp.userData,c=Math.floor((t+u.ph)/u.P),q=((t+u.ph)/u.P)%1;if(c!==u.cyc){u.cyc=c;placeTwink(sp)}
@@ -1661,7 +1664,7 @@ function stepFx(t){const lv=current&&!anim&&window.treasureLv?window.treasureLv(
 function fit(obj,h=2.25,wf=.8){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(V3(0,0,0));const k=h/Math.max(s.y,s.x*wf,s.z*wf);obj.scale.setScalar(k);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(V3(0,0,0));obj.position.sub(c);const p=new THREE.Group();p.add(obj);p.visible=false;scene.add(p);return p}
 const items={};
-const IDS=['junk_bear','junk_rabbit','junk_car','junk_duck','lamp','telescope','chalice','hourglass','book','crown','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','snowball','daruma','sword_crystal','sword_shadow'];
+const IDS=['junk_bear','junk_car','junk_duck','lamp','telescope','chalice','hourglass','book','crown','diamond','diamond_red','key_gold','key_silver','key_helm','key_rhombus','pirate_hat','vase','treasure_map','silver_ingot','potion','gift_box','bell','coin_crown','coin_compass','coin_swords','coin_paw','heart_pendant','ruby_ring','snowball','daruma','sword_crystal','sword_shadow'];
 const WF={junk_car:.7,sword_crystal:1,sword_shadow:1,gift_box:.62,bell:.62,lamp:.6,telescope:.66,pirate_hat:.62,treasure_map:.72,diamond:.7,diamond_red:.7},SZ={junk_car:.78,snowball:.82,daruma:1.15,sword_crystal:1.78,sword_shadow:1.78,diamond:.78,diamond_red:.78,gift_box:1.28,bell:1.25};
 /* 図鑑で最初に見える向きの調整（ラジアン。縦の軸で回す） */
 const ROTY={pirate_hat:.5};
@@ -1906,6 +1909,8 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
 /* 図鑑の小さな画像：1 フレームに 1 つずつ作る（一度に全部作ると、始めたときに画面が止まるため）。できるたびに each(id, url) */
 /* 小さな画像で、はみ出すお宝は少し引いて撮る（剣は先端まで入るように） */
 const TZ={sword_crystal:1.3,sword_shadow:1.3};
+/* 小さな画像の向き（ふつうは -0.5 の斜め。鍵は正面寄り） */
+const TRY={key_silver:-.15,key_rhombus:-.15,key_gold:-.15,key_helm:-.15};
 async function thumbs(each){const out={},c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
   const cam=new THREE.PerspectiveCamera(32,1,.1,100);cam.position.set(0,.9,6.6);cam.lookAt(0,0,0);
   const frame=()=>new Promise(r=>setTimeout(r,16));
@@ -1914,7 +1919,7 @@ async function thumbs(each){const out={},c2=document.createElement('canvas');c2.
     renderer.setPixelRatio(1);renderer.setSize(320,320,false);
     scene.background=null;chest.visible=false;sparks.forEach(s=>s.visible=false);twG.visible=false;if(FIRE){FIRE.pts.visible=FIRE.light.visible=false}for(const f of BLADEFX)f.pts.visible=false;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=false});const av=aura.visible;aura.visible=false;renderer.setClearColor(0,0);
     const z=TZ[k]||1;cam.position.set(0,.9*z,6.6*z);cam.lookAt(0,0,0);
-    for(const j in items)items[j].visible=j===k;const ry=items[k].rotation.y;items[k].rotation.y=-.5;renderer.render(scene,cam);
+    for(const j in items)items[j].visible=j===k;const ry=items[k].rotation.y;items[k].rotation.y=TRY[k]??-.5;renderer.render(scene,cam);
     const sz=320*.86;x.clearRect(0,0,256,256);x.drawImage(canvas,(320-sz)/2,(320-sz)/2,sz,sz,0,0,256,256);items[k].rotation.y=ry;
     scene.background=bgS;chest.visible=cs;aura.visible=av;scene.traverse(o=>{if(o.userData.bladeFx&&o.isMesh)o.visible=true});for(const j in items)items[j].visible=vis[j];
     renderer.setPixelRatio(pr);resize();
@@ -1942,7 +1947,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set198','models/coins.glb?v=set198','models/gear.glb?v=set198','models/swords.glb?v=set198','models/junk.glb?v=set198'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set202','models/coins.glb?v=set202','models/gear.glb?v=set202','models/swords.glb?v=set202','models/junk.glb?v=set202'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

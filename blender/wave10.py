@@ -196,7 +196,7 @@ def junk_rabbit():
 
 
 def junk_car():
-    """赤いおもちゃの車（参考画像の左下）：丸い箱の車体、青い窓、白い前のライト、灰色のバンパー、黒いタイヤ"""
+    """赤いおもちゃの車（参考画像の左下）：丸い箱の車体（底はまっすぐ、下のふちは細い灰色）、青い窓、白い前のライト、黒いタイヤ（バンパーはユーザーの指示で外した）"""
     A = Acc('junk_car')
     WX, WY, WZ, WR = .49, .44, .21, .21            # タイヤの位置（左右・前後・高さ）と半径
     E = [
@@ -212,7 +212,24 @@ def junk_car():
             E.append(('ELL', (sx * .42, sy * WY, .47), (.17, .27, .19)))
     # タイヤのところだけ、外側からえぐる（車体の下の線はまっすぐのまま）
     body = mb10(E + [('NCAP', (sx * .32, sy * WY, WZ), (sx * .9, sy * WY, WZ), WR + .05) for sx in (-1, 1) for sy in (-1, 1)], res=.016)
-    SB = _soft(A, body, 'toy_red')
+    # 車体の底はまっすぐ（タイヤの間で下がらないよう、ZB より下を平らにそろえる）
+    ZB, BAND = .25, .09
+    for v in body.data.vertices:
+        if v.co.z < ZB:
+            v.co.z = ZB
+    body.data.update()
+    SB = Surf(body)
+    # 下側のふちだけ、ネズミ色で細く塗る（底から BAND の高さまでの面を灰色の別パーツに分ける）
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(body.data)          # 境目がギザギザにならないよう、先に水平にまっすぐ切っておく
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, ZB + BAND), plane_no=(0, 0, 1))
+    bm.to_mesh(body.data); bm.free()
+    low = body.copy(); low.data = body.data.copy(); link(low)
+    for ob, keep_low in ((body, False), (low, True)):
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.calc_center_median().z < ZB + BAND) != keep_low], context='FACES')
+        bm.to_mesh(ob.data); bm.free()
+    A.add(body, 'toy_red'); A.add(low, 'toy_grey')
     # 窓：前・後ろ・左右に2枚ずつ（表面に沿った青い板）
     A.add(proj_patch(SB, [(-.33, -2, .8), (.33, -2, .8), (-.24, -2, .98), (.24, -2, .98)], (0, 1, 0)), 'toy_glass')
     A.add(proj_patch(SB, [(.32, 2, .8), (-.32, 2, .8), (.24, 2, .98), (-.24, 2, .98)], (0, -1, 0)), 'toy_glass')
@@ -239,9 +256,6 @@ def junk_car():
         for (x0, z0), (x1, z1) in zip(rr, rr[1:]):
             pts += [SB.front(x0 + (x1 - x0) * i / 8, z0 + (z1 - z0) * i / 8, .002, d, y0)[0] for i in range(8)]
         A.add(tube(pts, .007, cyclic=True), 'toy_red_dark')
-    # バンパー（前と後ろ）
-    for sy in (-1, 1):
-        A.add(mb10([('CUBE', (0, sy * .69, .2), (.61, .08, .07), .065)], res=.012), 'toy_grey')
     # タイヤ（角の丸い太い輪）と灰色のホイール
     for sx in (-1, 1):
         for sy in (-1, 1):
