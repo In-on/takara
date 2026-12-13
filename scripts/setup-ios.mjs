@@ -20,6 +20,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'native', 'ios')).filter(f => f.e
   fs.copyFileSync(path.join(ROOT, 'native', 'ios', f), path.join(APP, f));
   if (!proj.hasFile(f)) { proj.addSourceFile(f, { target }, group); console.log('added', f); }
 }
+// iPhone 専用にする（iPad には歩数計がないため）
+proj.updateBuildProperty('TARGETED_DEVICE_FAMILY', '1');
 fs.writeFileSync(PBX, proj.writeSync());
 
 // 2. 起動画面のビューコントローラを差し替え

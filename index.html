@@ -542,7 +542,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set226']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set227']));
 /* 中身が変わったときだけ書きかえる（歩くたびに render するので、図鑑の画像を毎回作り直さない） */
 const setH=(id,h)=>{const el=$(id);if(el.__h!==h){el.innerHTML=h;el.__h=h}};
 function render(){typeof outUI==='function'&&outUI();
@@ -789,6 +789,8 @@ async function natSync(){if(S.out)return;if(natBusy){natAgain=true;return}natBus
   finally{natBusy=false;if(natAgain){natAgain=false;natSync()}}}
 if(NATIVE){
   $('startBtn').hidden=true;
+  /* アプリの中のページは新しい窓で開けないので、公開中のページを Safari で開く */
+  for(const l of document.querySelectorAll('.legal a'))l.href='https://in-on.github.io/takara/'+l.getAttribute('href');
   $('setNote').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。アプリを開かなかった日の歩数も、7日前までさかのぼって宝箱になります。';
   status('歩数を読み込んでいます…');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')natSync();else natNote=''});
@@ -1969,7 +1971,7 @@ const NB=220,bp=new Float32Array(NB*3),bc=new Float32Array(NB*3),bd=[];
 for(let i=0;i<NB;i++){const a=Math.random()*6.283,e=Math.random()*1.3-.2,v=2.2+Math.random()*3.4;bd.push({vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v+1.2,vz:Math.sin(a)*Math.cos(e)*v,h:Math.random(),w:.6+Math.random()*.4})}
 const bg2=new THREE.BufferGeometry();bg2.setAttribute('position',new THREE.BufferAttribute(bp,3));bg2.setAttribute('color',new THREE.BufferAttribute(bc,3));
 const rBurst=new THREE.Points(bg2,new THREE.PointsMaterial({map:dotTex,size:.14,vertexColors:true,...AD}));rBurst.frustumCulled=false;rareG.add(rBurst);
-const rCol=new THREE.Color(),rTmp=new THREE.Color();let lightCol0=null;
+const rCol=new THREE.Color(),rTmp=new THREE.Color(),rWhite=new THREE.Color(1,1,.9);let lightCol0=null;
 function stepRare(t,D,rar){const {light}=chest.userData;if(!lightCol0)lightCol0=light.color.clone();
   const ur=rar>=3,cy=chest.position.y+.55,tt=t-D;rareG.visible=true;
   if(ur)rCol.setHSL((t*.45)%1,1,.6);else rCol.setRGB(1,.74,.25);
@@ -1989,7 +1991,7 @@ function stepRare(t,D,rar){const {light}=chest.userData;if(!lightCol0)lightCol0=
   const sk=seg(tt,1.4,2.1);rShock.position.set(0,cy,0);rShock.material.color.copy(rCol);rShock.material.opacity=tt>1.4?(1-sk)*.9:0;rShock.scale.setScalar(.5+(ur?11:8)*ease(sk));
   const bt=Math.max(0,tt-1.4),bOn=tt>1.4;rBurst.visible=bOn;
   for(let i=0;i<NB;i++){const q=bd[i];bp[i*3]=q.vx*bt*(1-bt*.18);bp[i*3+1]=cy+q.vy*bt-1.6*bt*bt;bp[i*3+2]=q.vz*bt*(1-bt*.18);
-    if(ur)rTmp.setHSL((q.h+t*.3)%1,1,.65);else rTmp.copy(rCol).lerp(new THREE.Color(1,1,.9),q.h*.5);
+    if(ur)rTmp.setHSL((q.h+t*.3)%1,1,.65);else rTmp.copy(rCol).lerp(rWhite,q.h*.5);
     const a=Math.max(0,1-bt/(1.6*q.w))*q.w*1.4;bc[i*3]=rTmp.r*a;bc[i*3+1]=rTmp.g*a;bc[i*3+2]=rTmp.b*a}
   bg2.attributes.position.needsUpdate=true;bg2.attributes.color.needsUpdate=true;
   /* UR：開く前後に画面が少しゆれる */
@@ -2013,13 +2015,13 @@ function stepAnim(now){const T0=(now-anim.t0)/1000,D=anim.D,t=T0<.6?T0:T0<.6+D?.
   chest.position.y-=4*ease(seg(t,3.0,3.7));
   if(D){if(T0>.6&&T0<.6+D)chest.rotation.z=0;stepRare(T0,D,anim.rar)}
   if(t>3.75){const {id,cb}=anim;show(id);items[id].rotation.y=0;cb&&cb()}}
-const clock=new THREE.Clock();
+const clock=new THREE.Clock(),UP4=new THREE.Vector3(0,4,0);
 /* 3D が画面に見えていないあいだ（図鑑・交換の画面、下までスクロールしたとき）は描かない（電池と発熱を抑える）。動きの計算は続ける */
 let onScreen=true;if(window.IntersectionObserver)new IntersectionObserver(es=>{for(const e of es)onScreen=e.isIntersecting}).observe(canvas);
 function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   if(anim)stepAnim(now);else if(!current){chest.position.y=CY+Math.sin(t*1.6)*.04}
   stepFx(t);FIRE&&FIRE.step(t,t-(loop.lt??t));for(const f of BLADEFX)f.step(t,t-(loop.lt??t));LIQ&&LIQ.step(t,t-(loop.lt??t));loop.lt=t;
-  {const w=current&&WINTER.has(current)&&!anim;rimW.intensity=w?1.6:0;if(w){rimW.position.copy(camera.position).sub(controls.target).multiplyScalar(-1).add(new THREE.Vector3(0,4,0));rimW.target.position.copy(controls.target)}}
+  {const w=current&&WINTER.has(current)&&!anim;rimW.intensity=w?1.6:0;if(w){rimW.position.copy(camera.position).sub(controls.target).multiplyScalar(-1).add(UP4);rimW.target.position.copy(controls.target)}}
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
   /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
   if(!anim){const sv=!!(window.chestSure&&window.chestSure());if(sv!==chest.userData.silver)setSilver(sv)}
@@ -2085,7 +2087,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set226','models/coins.glb?v=set226','models/gear.glb?v=set226','models/swords.glb?v=set226','models/junk.glb?v=set226'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set227','models/coins.glb?v=set227','models/gear.glb?v=set227','models/swords.glb?v=set227','models/junk.glb?v=set227'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
