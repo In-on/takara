@@ -2,7 +2,7 @@
 #
 # Codemagic 側で 1 回だけ用意すること（鍵はここに書かない）
 #   1. Teams → Integrations → Developer Portal（App Store Connect）に、
-#      App Store Connect の API キー（役割 Admin）を登録する。キーの名前は「takara-asc」にする。
+#      App Store Connect の API キー（役割 Admin）を登録する。キーの名前は「QR」（前のアプリと同じキーを使う）。
 #   2. このリポジトリ（In-on/takara）をアプリとして追加し、ワークフロー「iOS → TestFlight」を手で開始する。
 # App Store Connect には、先に Bundle ID com.aruitetreasure.app のアプリを登録しておく。
 
@@ -12,7 +12,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: takara-asc          # 上の 1 で付けたキーの名前と同じにする
+      app_store_connect: QR                  # 上の 1 で付けたキーの名前と同じにする
     environment:
       ios_signing:                           # 配布用の証明書とプロファイルを Codemagic が自動で用意する
         distribution_type: app_store
