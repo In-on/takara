@@ -1,4 +1,4 @@
-treasures.glb
+/treasures.glb
 blender/log.txt
 .claude/
 node_modules/
@@ -8,9 +8,9 @@ test.gltf.json
 _cap.js
 blender/err.txt
 _mock.html
-coins.glb
+/coins.glb
 blender/log2.txt
 blender/err2.txt
 _ref.mp4
-gear.glb
+/gear.glb
 tools/out/
