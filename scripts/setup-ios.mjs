@@ -36,6 +36,8 @@ if (!p.includes('NSMotionUsageDescription')) {
   p = p.replace(/<dict>\n/, '<dict>\n\t<key>NSMotionUsageDescription</key>\n\t<string>iPhone が記録している歩数を読み取り、歩いた分だけ宝箱を届けるために使います。</string>\n');
 }
 // iPhone は縦画面のみ
+// 独自の暗号化は使っていない（App Store へ上げるたびの輸出コンプライアンスの質問を省く）
+if (!p.includes('ITSAppUsesNonExemptEncryption')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n');
 p = p.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, '$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2');
 fs.writeFileSync(ip, p);
 console.log('iOS setup done');

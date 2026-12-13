@@ -250,9 +250,6 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <h3 id="setH">設定</h3>
   <p class="sl">音</p>
   <div class="two"><button id="bgmBtn"></button><button id="sfxBtn"></button></div>
-  <div class="row" id="sensRow"><label for="sens">歩数センサーの感度 <span id="sensV"></span></label>
-    <input type="range" id="sens" min="1" max="10" step="1"></div>
-  <div class="two" id="testRow"><button id="t100">テスト +100歩</button><button id="t1000">テスト +1,000歩</button></div>
   <p class="sl">データの引き継ぎ</p>
   <p class="sn">機種変更のときに使います。前の端末でパスワード（4 桁の数字）を決めて「引き継ぎコードを発行」し、新しい端末で「引き継ぎコードを入力」にコードとパスワードを入れてください。</p>
   <button id="tcIssue">引き継ぎコードを発行</button>
@@ -535,7 +532,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set220']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set221']));
 function render(){typeof outUI==='function'&&outUI();
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -566,8 +563,8 @@ function tradeOf(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=
   const ids=JUNK.map(j=>j.id).sort(()=>rnd()-.5).slice(0,2+Math.floor(rnd()*2)),need={};
   for(const k of ids)need[k]=1;for(let i=ids.length;i<10;i++){const k=ids[Math.floor(rnd()*ids.length)];need[k]++}
   return need}
-/* FREE_TRADE：今だけ、ガラクタがなくても交換できる（ユーザーの指示。やめるときは false にする） */
-const FREE_TRADE=true;
+/* FREE_TRADE：true にすると、ガラクタがなくても交換できる（期間限定のときだけ使う。今は false） */
+const FREE_TRADE=false;
 const tday=()=>S.day||dayKey(),canTrade=need=>FREE_TRADE||Object.entries(need).every(([k,n])=>(S.junk[k]||0)>=n);
 function renderTrade(){const need=tradeOf(tday()),th=window.__thumbs||{};
   $('trNeed').innerHTML=JUNK.filter(j=>need[j.id]).map(j=>{const h=S.junk[j.id]||0;
@@ -723,7 +720,7 @@ $('rvSee').addEventListener('click',e=>{$('reveal').hidden=true;if(e.currentTarg
 
 /* ---- 万歩計 ---- */
 let on=false,lp=9.8,base=9.8,above=false,last=0,streak=0,pend=0,got=false,wake=null;
-const thr=()=>2.6-S.sens*0.2;
+const thr=()=>1.6;   /* 歩数センサーの感度は固定（設定の調整はなくした） */
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;
   const m=Math.hypot(a.x,a.y,a.z);lp+=(m-lp)*0.25;base+=(m-base)*0.02;const d=lp-base,t=performance.now(),th=thr();
   if(!above&&d>th){above=true;const dt=t-last;
@@ -737,13 +734,13 @@ $('startBtn').addEventListener('click',async()=>{
   if(on){on=false;window.removeEventListener('devicemotion',onMotion);try{wake&&wake.release()}catch(e){}
     $('startBtn').textContent='万歩計をスタート';status('一時停止中');return}
   if(!window.isSecureContext){status('センサーはHTTPSで開いたページでのみ使えます。');return}
-  if(typeof DeviceMotionEvent==='undefined'){status('この端末・ブラウザは加速度センサーに対応していません。設定のテストボタンで遊べます。');return}
+  if(typeof DeviceMotionEvent==='undefined'){status('この端末・ブラウザは加速度センサーに対応していません。');return}
   if(typeof DeviceMotionEvent.requestPermission==='function'){
     try{if(await DeviceMotionEvent.requestPermission()!=='granted'){status('センサーの使用が許可されませんでした。');return}}
     catch(e){status('センサーの許可を求められませんでした。もう一度押してください。');return}}
   window.addEventListener('devicemotion',onMotion);on=true;got=false;lock();
   $('startBtn').textContent='計測中（タップで停止）';status('計測中：スマホを持って歩こう',true);
-  setTimeout(()=>{if(on&&!got)status('センサーの値が届いていません。この表示環境では使えない可能性があります（設定のテストボタンで遊べます）。')},3000);
+  setTimeout(()=>{if(on&&!got)status('センサーの値が届いていません。この表示環境では使えない可能性があります。')},3000);
 });
 
 /* ---- アプリ版：iPhone の歩数記録から読む ----
@@ -779,18 +776,13 @@ async function natSync(){if(S.out)return;if(natBusy){natAgain=true;return}natBus
   }catch(e){status(e&&e.code==='denied'?DENY:'歩数を読み込めませんでした。しばらくしてから開き直してください。')}
   finally{natBusy=false;if(natAgain){natAgain=false;natSync()}}}
 if(NATIVE){
-  $('startBtn').hidden=true;$('sens').closest('.row').hidden=true;$('t100').closest('.two').hidden=true;
+  $('startBtn').hidden=true;
   $('setNote').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。アプリを開かなかった日の歩数も、7日前までさかのぼって宝箱になります。';
   status('歩数を読み込んでいます…');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')natSync();else natNote=''});
   natSync()}
 
 /* ---- 設定 ---- */
-const sensLbl=()=>$('sensV').textContent='（'+S.sens+'）';
-$('sens').value=S.sens;sensLbl();
-$('sens').addEventListener('input',e=>{S.sens=+e.target.value;sensLbl();save()});
-$('t100').addEventListener('click',()=>addSteps(100));
-$('t1000').addEventListener('click',()=>addSteps(1000));
 let armed=0;
 $('reset').addEventListener('click',e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='もう一度押すとリセット';
     setTimeout(()=>e.target.textContent='データをリセット',4000);return}
@@ -2073,7 +2065,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set220','models/coins.glb?v=set220','models/gear.glb?v=set220','models/swords.glb?v=set220','models/junk.glb?v=set220'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set221','models/coins.glb?v=set221','models/gear.glb?v=set221','models/swords.glb?v=set221','models/junk.glb?v=set221'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */

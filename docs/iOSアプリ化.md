@@ -72,8 +72,12 @@ npm run setup:ios
 
 ## App Store に出す前に残っていること
 
-- **アプリのアイコン**：今は Capacitor の仮アイコンです（`ios/App/App/Assets.xcassets/AppIcon.appiconset`）。1024×1024 の PNG が 1 枚必要です。
-- **起動画面**：今は Capacitor の仮画像です（`Splash.imageset`）。
-- **広告**：画面上部の広告枠は、まだ枠だけです。AdMob などを入れる場合は、別途 SDK と App Tracking Transparency（トラッキング許可）の対応が必要です。
-- **App Store Connect への登録**：アプリ名、説明文、スクリーンショット、プライバシーポリシーの URL、年齢区分、プライバシーの申告（モーションデータを読むが外部には送らない、など）。
+済んでいること：アプリのアイコン（`icons/icon-1024.png` と同じ）、起動画面（暗い背景にアイコン）、輸出コンプライアンスの申告（`ITSAppUsesNonExemptEncryption` = NO）、設定のテスト用ボタン・センサー感度の削除、無料交換の停止。
+
+- **広告と「広告パス」**：今はどちらも試験用の表示です（動画広告は 5 秒の仮画面、広告パスは支払いなしで買える）。このままでは審査に通りません。次のどちらかが必要です。
+  - 本物にする：広告は AdMob などの SDK と App Tracking Transparency（トラッキング許可）の対応、広告パスは StoreKit の App 内課金（App Store Connect で商品を登録）。アプリ側は `window.TakaraAds.showRewarded()` と `window.TakaraIAP.buy('adpass')` を用意すればゲームから呼ばれます。購入の「復元」ボタンも必要です。
+  - 最初の版では外す：広告と広告パスを出さずに公開し、あとの版で入れる。
+- **プライバシーポリシー・利用規約**：広告・課金の扱いを決めたら、「試験用の表示」と書いている部分を直します。
+- **実機での確認**：上の「実機で確認すること」。
+- **App Store Connect への登録**：アプリ名、サブタイトル、説明文、キーワード、スクリーンショット（6.9 インチなど）、サポート URL、プライバシーポリシーの URL、年齢区分、App のプライバシー（データを集めていない、など）。
 - **提出**：Xcode の「Product → Archive」→「Distribute App」→「App Store Connect」でアップロードし、App Store Connect から審査に出します。
