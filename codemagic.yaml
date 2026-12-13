@@ -1,0 +1,61 @@
+# 歩いてトレジャー：iPhone アプリを Codemagic で組み立てて TestFlight に届ける
+#
+# Codemagic 側で 1 回だけ用意すること（鍵はここに書かない）
+#   1. Teams → Integrations → Developer Portal（App Store Connect）に、
+#      App Store Connect の API キー（役割 Admin）を登録する。キーの名前は「takara-asc」にする。
+#   2. このリポジトリ（In-on/takara）をアプリとして追加し、ワークフロー「iOS → TestFlight」を手で開始する。
+# App Store Connect には、先に Bundle ID com.aruitetreasure.app のアプリを登録しておく。
+
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: takara-asc          # 上の 1 で付けたキーの名前と同じにする
+    environment:
+      ios_signing:                           # 配布用の証明書とプロファイルを Codemagic が自動で用意する
+        distribution_type: app_store
+        bundle_identifier: com.aruitetreasure.app
+      node: 22
+      xcode: latest
+      vars:
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+        BUNDLE_ID: com.aruitetreasure.app
+    scripts:
+      - name: 部品を入れる
+        script: npm ci
+      - name: アプリに入れるファイル一式（www/）を作る
+        script: npm run build
+      - name: iOS プロジェクトへ写す
+        script: npx cap sync ios
+      - name: 署名の設定をプロジェクトに入れる
+        script: xcode-project use-profiles
+      - name: ビルド番号を TestFlight の最新＋1 にする
+        script: |
+          # 初めてのとき（TestFlight にまだ何もない）や、調べられなかったときは 1 から
+          APP_ID=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json 2>/dev/null \
+            | python3 -c 'import sys,json
+          try:
+              a=json.load(sys.stdin); print(a[0]["id"] if a else "")
+          except Exception:
+              print("")' || true)
+          LATEST=0
+          if [ -n "$APP_ID" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_ID" 2>/dev/null | tail -1 | tr -dc '0-9' || true)
+          fi
+          [ -z "$LATEST" ] && LATEST=0
+          NEXT=$((LATEST + 1))
+          echo "アプリ: ${APP_ID:-（見つからない）}  TestFlight の最新: $LATEST → 今回: $NEXT"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" "$XCODE_PROJECT/project.pbxproj"
+          grep -m1 CURRENT_PROJECT_VERSION "$XCODE_PROJECT/project.pbxproj"
+      - name: ipa を作る
+        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
