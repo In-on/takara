@@ -482,8 +482,11 @@ const MS=[500,1000,2000,3000,4000,5000,7500,10000];   /* この歩数に届く�
 const earned=n=>MS.filter(m=>n>=m).length;
 const nextAt=n=>MS.find(m=>m>n)??null;                    /* 次にもらえる歩数（今日の分をもらい切ったら null） */
 const prevAt=n=>MS.filter(m=>m<=n).pop()||0;
-/* お宝のレベル：同じお宝が ×3 で Lv.2、×6 で Lv.3 に上げられる */
-const NEED={2:3,3:6},lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>=NEED[lvOf(id)+1];
+/* お宝のレベル：同じお宝を使って上げる（下の NEED） */
+/* レベルアップ：同じお宝を使う（所持数から減る）。数はレア度ごと（R：15 で Lv.2、さらに 35 で Lv.3／SR：7・15／UR：2・5）。
+   図鑑から消えないよう、使ったあとも 1 個は必ず残る（使う数＋1 個を持っていると上げられる） */
+const NEED={1:{2:15,3:35},2:{2:7,3:15},3:{2:2,3:5}},needOf=(id,l)=>{const t=T.find(x=>x.id===id);return NEED[t?t.rar:1][l]};
+const lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>needOf(id,lvOf(id)+1);
 /* 見た目のレベル：上げたレベルまでの中から好きなレベルの演出で眺められる（実際のレベルは変わらない） */
 const showOf=id=>Math.min(S.show[id]||lvOf(id),lvOf(id));
 window.treasureLv=id=>JUNK.some(j=>j.id===id)?1:showOf(id);   /* ガラクタはレベルなし（演出なし） */
@@ -502,7 +505,7 @@ function addSteps(n){rollDay();const e0=earned(S.today);S.total+=n;S.today+=n;S.
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set202']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set205']));
 function render(){
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -572,7 +575,8 @@ function showBtns(id){const w=$('vShow'),l=lvOf(id),c=showOf(id);w.hidden=l<2;if
   w.innerHTML='<span>見た目</span>'+Array.from({length:l},(_,i)=>`<button data-lv="${i+1}" aria-pressed="${i+1===c}">Lv.${i+1}</button>`).join('')}
 function lvBtn(id){showBtns(id);const b=$('vLv'),l=lvOf(id);
   if(l>=3){b.disabled=true;b.textContent='最大レベル（Lv.3）';return}
-  b.disabled=!canUp(id);b.textContent='Lv.'+(l+1)+'にレベルアップ（×'+NEED[l+1]+'で解放・所持 ×'+S.col[id]+'）'}
+  const n=needOf(id,l+1),k=n+1-(S.col[id]||0);b.disabled=k>0;
+  b.textContent=k>0?'Lv.'+(l+1)+'まで あと'+k+'個（'+n+'個使って、1個は残る）':'Lv.'+(l+1)+'にレベルアップ（'+n+'個使う）'}
 function closeViewer(){if($('viewer').hidden)return;$('viewer').hidden=true;document.documentElement.classList.remove('lock');
   $('reveal').hidden=true;window.Stage&&Stage.unview();caption(null);const c=document.querySelector('.card[data-id="'+(vId||S.sel)+'"]');c&&c.focus();vJunk=false;vId=null}
 function stepV(d){if(vJunk){const o=JUNK.filter(j=>S.junk[j.id]);if(!o.length)return;Snd.play('page');const i=o.findIndex(j=>j.id===vId);return openJunk(o[(i+d+o.length)%o.length].id)}
@@ -583,7 +587,7 @@ $('vClose').addEventListener('click',closeViewer);
 $('vPrev').addEventListener('click',()=>stepV(-1));$('vNext').addEventListener('click',()=>stepV(1));
 $('vShow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=S.sel,v=+b.dataset.lv;
   if(v===lvOf(id))delete S.show[id];else S.show[id]=v;save();showBtns(id)});
-$('vLv').addEventListener('click',()=>{const id=S.sel;if(!canUp(id))return;S.lv[id]=lvOf(id)+1;delete S.show[id];save();Snd.play('levelup');openViewer(id)});
+$('vLv').addEventListener('click',()=>{const id=S.sel;if(!canUp(id))return;S.col[id]-=needOf(id,lvOf(id)+1);S.lv[id]=lvOf(id)+1;delete S.show[id];save();Snd.play('levelup');openViewer(id)});
 $('vReset').addEventListener('click',()=>window.Stage&&Stage.resetCam());
 $('viewer').addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
@@ -1947,7 +1951,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set202','models/coins.glb?v=set202','models/gear.glb?v=set202','models/swords.glb?v=set202','models/junk.glb?v=set202'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set205','models/coins.glb?v=set205','models/gear.glb?v=set205','models/swords.glb?v=set205','models/junk.glb?v=set205'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
