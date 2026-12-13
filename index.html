@@ -535,7 +535,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set217']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set220']));
 function render(){typeof outUI==='function'&&outUI();
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -644,7 +644,7 @@ const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[
 let second=null;
 function openChestN(n){
   if(S.out||S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
-  const sure=S.sure>0;if(sure)S.sure--;   /* ガラクタの交換でもらった宝箱から先に開ける（お宝確定） */
+  const sure=S.sure>0;if(sure){S.sure--;n=1}   /* ガラクタの交換でもらった宝箱から先に開ける（お宝確定） */
   const R=chestRng(S.opened);let t=pick(R,sure),t2=n>1?pick(R,sure):null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];   /* 2 個目は同じ宝箱の続き（1 個目は広告を見ても見なくても同じ） */
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
@@ -704,7 +704,8 @@ async function buyPass(){let ok=false;
   if(window.TakaraIAP&&TakaraIAP.buy)ok=await TakaraIAP.buy('adpass').catch(()=>false);
   else ok=confirm('広告パス（480円）を購入しますか？\n\n※ これはテスト版です。実際の支払いはありません。');
   if(ok){S.pass=true;save();render();Snd.play('levelup')}}
-$('openBtn').addEventListener('click',()=>{if(S.out){outUI();return}if(S.chests<1||busy)return;if(S.pass)return openChestN(2);$('choose').hidden=false});
+$('openBtn').addEventListener('click',()=>{if(S.out){outUI();return}if(S.chests<1||busy)return;if(S.sure>0)return openChestN(1);   /* お宝確定（銀）の宝箱は広告で 2 個にしない */
+  if(S.pass)return openChestN(2);$('choose').hidden=false});
 $('chOne').addEventListener('click',()=>{$('choose').hidden=true;openChestN(1)});
 $('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();openChestN(ok?2:1)});
 $('chPass').addEventListener('click',()=>{$('choose').hidden=true;$('passBox').scrollIntoView({behavior:'smooth',block:'center'})});
@@ -712,7 +713,11 @@ $('chX').addEventListener('click',()=>{$('choose').hidden=true});
 $('passBuy').addEventListener('click',buyPass);
 
 $('trBtn').addEventListener('click',()=>{if(S.out){outUI();return}rollDay();const need=tradeOf(tday());if(!canTrade(need))return;
-  for(const [k,n] of Object.entries(need))S.junk[k]=Math.max(0,(S.junk[k]||0)-n);S.chests++;S.sure=(S.sure|0)+1;save();render();if(!busy&&$('reveal').hidden)caption(null);Snd.play('earn')});
+  for(const [k,n] of Object.entries(need))S.junk[k]=Math.max(0,(S.junk[k]||0)-n);S.chests++;S.sure=(S.sure|0)+1;save();render();
+  /* 交換したら、その場で（歩数計の画面で）銀の宝箱を開ける。広告で 2 個にはしない */
+  if(busy){caption(null);Snd.play('earn');return}
+  $('reveal').hidden=true;second=null;if(location.hash!=='#walk')history.replaceState(null,'','#walk');setView('walk');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>openChestN(1)))});
 $('rvOk').addEventListener('click',()=>{if(second)return showSecond();$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
 $('rvSee').addEventListener('click',e=>{$('reveal').hidden=true;if(e.currentTarget.dataset.junk){caption(null);window.Stage&&Stage.show(null);location.hash='koukan'}else openViewer(S.sel)});
 
@@ -1576,7 +1581,8 @@ endTex.wrapS=endTex.wrapT=THREE.RepeatWrapping;endTex.repeat.set(1.6,1.6);
 const WOOD=new THREE.MeshPhysicalMaterial({map:plankTex,bumpMap:plankTex,bumpScale:2,roughness:.62,clearcoat:.18,clearcoatRoughness:.4});
 const WOODE=WOOD.clone();WOODE.map=endTex;WOODE.bumpMap=endTex;
 /* お宝確定の宝箱は、ふだん茶色の板のところを、継ぎ目のないツルツルの銀の金属にする */
-const SILV=new THREE.MeshPhysicalMaterial({color:0xe6e9ef,metalness:1,roughness:.4,envMapIntensity:1.5,clearcoat:.6,clearcoatRoughness:.1,side:THREE.DoubleSide});
+const SILV=new THREE.MeshPhysicalMaterial({color:0x8d929b,metalness:.85,roughness:.66,envMapIntensity:.4}),
+  SILVIN=new THREE.MeshStandardMaterial({color:0x3e4147,metalness:.2,roughness:.9,side:THREE.DoubleSide});   /* ふたの内側は照り返さない暗い銀（中の光で真っ白にならないように） */   /* 開けるときの光で真っ白にならないよう、照り返しはかなり控えめ */
 const CG=gold({color:0xe6b050,roughness:.28,clearcoat:.2}),DARK=new THREE.MeshStandardMaterial({color:0x080303,roughness:.9});
 function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,bw=.16,bt=.035,bh=.13,cs=.21;
   const parts=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=V3(0,1,0);
@@ -1595,6 +1601,8 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   plank(g,W-2*t,t,D-2*t,V3(0,-H/2+t/2,0));
   /* 銀の宝箱用：板を分けない 1 枚の壁（ふだんは隠す） */
   for(const s of [1,-1]){put(g,SILV,rb(W,H,t,.012),V3(0,0,s*(D/2-t/2)));put(g,SILV,rb(t,H,D-2*t,.012),V3(s*(W/2-t/2),0,0))}put(g,SILV,rb(W-2*t,t,D-2*t,.012),V3(0,-H/2+t/2,0));
+  /* 内側は照り返さない暗い板で覆う（開けたときに中の光で真っ白にならないように） */
+  for(const s of [1,-1]){put(g,SILVIN,new THREE.BoxGeometry(W-2*t-.004,H-.004,.004),V3(0,0,s*(D/2-t-.003)));put(g,SILVIN,new THREE.BoxGeometry(.004,H-.004,D-2*t-.004),V3(s*(W/2-t-.003),0,0))}put(g,SILVIN,new THREE.BoxGeometry(W-2*t-.004,.004,D-2*t-.004),V3(0,-H/2+t+.003,0));
   /* 本体の帯（上・下）と角の縦帯、角金具 */
   const zf=D/2+bt/2,xf=W/2+bt/2;
   for(const y of [H/2-bh/2,-H/2+bh/2])for(const s of [1,-1]){
@@ -1629,7 +1637,8 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   const NP=7,dA=Math.PI/NP,ch=2*R*Math.sin(dA/2)+.004;
   for(let i=0;i<NP;i++){const th=dA*(i+.5);plank(lid,W,ch,t,V3(0,(R-t/2)*Math.sin(th),(R-t/2)*Math.cos(th)),Q.clone().setFromAxisAngle(X,-th))}
   /* 銀の宝箱用：継ぎ目のない丸いふた（外側と内側） */
-  for(const r of [R,R-t])put(lid,SILV,new THREE.CylinderGeometry(r,r,W,64,1,true,-Math.PI,Math.PI),V3(0,0,0),Q.clone().setFromAxisAngle(V3(0,0,1),-Math.PI/2));
+  put(lid,SILV,new THREE.CylinderGeometry(R,R,W,64,1,true,-Math.PI,Math.PI),V3(0,0,0),Q.clone().setFromAxisAngle(V3(0,0,1),-Math.PI/2));
+  put(lid,SILVIN,new THREE.CylinderGeometry(R-t,R-t,W,64,1,true,-Math.PI,Math.PI),V3(0,0,0),Q.clone().setFromAxisAngle(V3(0,0,1),-Math.PI/2));
   const half=new THREE.Shape();half.absarc(0,0,R-t*.6,0,Math.PI,false);half.closePath();
   const ring=(r0,r1,a0,a1)=>{const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();return s};
   /* 形は (z, y) 平面に作り、x 方向へ押し出す */
@@ -1648,7 +1657,7 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   const hp=new THREE.Shape();hp.moveTo(-.06,.04);hp.lineTo(.06,.04);hp.lineTo(.06,-.14);hp.quadraticCurveTo(.06,-.18,0,-.19);hp.quadraticCurveTo(-.06,-.18,-.06,-.14);hp.closePath();
   put(lid,CG,new THREE.ExtrudeGeometry(hp,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1}),V3(0,0,R+bt+.01));
   rivet(lid,V3(0,-.11,R+bt+.04),V3(0,0,1),.026);
-  for(const {grp,mat,list} of parts.values()){const m=new THREE.Mesh(mergeGeometries(list,false),mat);m.userData.kind=mat===WOOD?'wood':mat===WOODE?'woode':mat===SILV?'silv':'';if(mat===SILV)m.visible=false;grp.add(m)}
+  for(const {grp,mat,list} of parts.values()){const m=new THREE.Mesh(mergeGeometries(list,false),mat);m.userData.kind=mat===WOOD?'wood':mat===WOODE?'woode':mat===SILV||mat===SILVIN?'silv':'';if(mat===SILV||mat===SILVIN)m.visible=false;grp.add(m)}
   const light=new THREE.PointLight(0xffc870,0,6,1.5);light.position.y=.2;g.add(light);
   g.userData={pivot,light};return g}
 
@@ -1705,14 +1714,11 @@ for(let k=0;k<NS;k++){const g=new THREE.BufferGeometry(),pos=new Float32Array((S
 const NGL=26,gp=new Float32Array(NS*NGL*3),gc=new Float32Array(NS*NGL*3),gd=[];for(let i=0;i<NS*NGL;i++)gd.push({s:Math.pow(Math.random(),1.3),o:V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.16),tw:4+Math.random()*6,ph:Math.random()*6.28});
 const glg=new THREE.BufferGeometry();glg.setAttribute('position',new THREE.BufferAttribute(gp,3));glg.setAttribute('color',new THREE.BufferAttribute(gc,3));
 const glit=new THREE.Points(glg,new THREE.PointsMaterial({map:dotTex,size:.075,vertexColors:true,...AD}));glit.frustumCulled=false;aura.add(glit);
-/* 細い光の筋のまわりで、細かいラメのように一瞬ずつキラッと輝く小さな光 */
-const NLM=110,lmTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,250,228,.9)');r.addColorStop(.3,'rgba(255,232,170,.25)');r.addColorStop(1,'rgba(255,210,140,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
-  /* 小さな十字の光条で、ラメがキラッと輝いて見えるように */
-  for(const [dx,dy] of [[1,0],[0,1]]){const gr=g.createLinearGradient(32-dx*32,32-dy*32,32+dx*32,32+dy*32);gr.addColorStop(0,'rgba(255,245,215,0)');gr.addColorStop(.5,'rgba(255,255,250,.95)');gr.addColorStop(1,'rgba(255,245,215,0)');
-    g.fillStyle=gr;g.beginPath();g.moveTo(32-dx*32,32-dy*32);g.lineTo(32+dy*1.6,32+dx*1.6);g.lineTo(32+dx*32,32+dy*32);g.lineTo(32-dy*1.6,32-dx*1.6);g.closePath();g.fill()}});
+/* 細い光の筋のまわりで、細かいラメのように一瞬ずつ瞬く小さな光（少しだけ） */
+const NLM=50,lmTex=radialTex(32,[[0,[255,255,255,255]],[.18,[255,250,225,230]],[.45,[255,230,170,60]],[1,[255,210,140,0]]]);
 const lp=new Float32Array(NS*NLM*3),lc=new Float32Array(NS*NLM*3),ld=[];for(let i=0;i<NS*NLM;i++)ld.push({s:Math.pow(Math.random(),1.2)*.92,u:Math.random()*2-1,v:(Math.random()-.5)*.05,tw:7+Math.random()*16,ph:Math.random()*6.28});
 const lmg=new THREE.BufferGeometry();lmg.setAttribute('position',new THREE.BufferAttribute(lp,3));lmg.setAttribute('color',new THREE.BufferAttribute(lc,3));
-const lame=new THREE.Points(lmg,new THREE.PointsMaterial({map:lmTex,size:.11,vertexColors:true,...AD}));lame.frustumCulled=false;aura.add(lame);
+const lame=new THREE.Points(lmg,new THREE.PointsMaterial({map:lmTex,size:.05,vertexColors:true,...AD}));lame.frustumCulled=false;aura.add(lame);
 const _q=new THREE.Quaternion(),_p=V3(0,0,0),_n=V3(0,0,0),_tg=V3(0,0,0),_vw=V3(0,0,0),_sd=V3(0,0,0);
 function stepStreaks(t){let gi=0,li=0;for(const S of streaks){_q.setFromEuler(S.tilt);const ph=(t*S.cyc+S.off*.31)%1,env=Math.pow(Math.max(0,Math.sin(ph*Math.PI)),1.5),head=t*S.sp+S.off,L=1.9;
   for(let j=0;j<=SEG;j++){const s=j/SEG,th=head-s*L;_p.set(Math.cos(th)*S.R,S.cy,Math.sin(th)*S.R).applyQuaternion(_q);_p.y+=S.cy;
@@ -1726,7 +1732,7 @@ function stepStreaks(t){let gi=0,li=0;for(const S of streaks){_q.setFromEuler(S.
   for(let k=0;k<NLM;k++,li++){const d=ld[li],th=head-d.s*L;_p.set(Math.cos(th)*S.R,S.cy,Math.sin(th)*S.R).applyQuaternion(_q);_p.y+=S.cy;
     _tg.set(-Math.sin(th),0,Math.cos(th)).applyQuaternion(_q);_vw.copy(pinCam.position).sub(_p).normalize();_sd.crossVectors(_tg,_vw).normalize();
     const w=(.12*Math.pow(1-d.s,.75)+.01)*1.3;_p.addScaledVector(_sd,w*d.u).addScaledVector(_vw,d.v);
-    lp[li*3]=_p.x;lp[li*3+1]=_p.y;lp[li*3+2]=_p.z;const f=3*env*Math.pow(1-d.s,.6)*Math.pow(Math.max(0,Math.sin(t*d.tw+d.ph)),3);lc[li*3]=f;lc[li*3+1]=f*.95;lc[li*3+2]=f*.8}}
+    lp[li*3]=_p.x;lp[li*3+1]=_p.y;lp[li*3+2]=_p.z;const f=2.2*env*Math.pow(1-d.s,.7)*Math.pow(Math.max(0,Math.sin(t*d.tw+d.ph)),6);lc[li*3]=f;lc[li*3+1]=f*.95;lc[li*3+2]=f*.8}}
   lmg.attributes.position.needsUpdate=lmg.attributes.color.needsUpdate=true;
   glg.attributes.position.needsUpdate=glg.attributes.color.needsUpdate=true}
 for(const d of md){d.y=-.9+Math.random()*2.3;d.r=.6+Math.random()*1.1;d.tw=1.5+Math.random()*3;d.ph=Math.random()*6.28;d.bob=Math.random()*6.28}
@@ -2027,7 +2033,9 @@ async function thumbs(each){const out={},c2=document.createElement('canvas');c2.
     renderer.setPixelRatio(pr);resize();
     const blob=await new Promise(r=>c2.toBlob(r,'image/webp',.9));out[k]=URL.createObjectURL(blob);each&&each(k,out[k])}
   return out}
-function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4;camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
+/* 図鑑で見るときは、カメラを少し離してお宝を 1 割ほど小さく見せる（VZ） */
+const VZ=1.12;
+function resetCam(){const d=Math.max(7.4,(viewing?3.9:4.5)/(.573*camera.aspect))/7.4*(viewing?VZ:1);camera.position.set(0,1.1*d,7.4*d);controls.target.set(0,0,0);controls.update()}
 /* 図鑑で見る：キャンバスをビューアへ移し、回転を有効にする */
 function view(id){viewing=true;vstage.appendChild(canvas);canvas.style.touchAction='none';
   Object.assign(controls,{enabled:true,enableZoom:false,minPolarAngle:PMIN,maxPolarAngle:PMAX});
@@ -2065,7 +2073,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set217','models/coins.glb?v=set217','models/gear.glb?v=set217','models/swords.glb?v=set217','models/junk.glb?v=set217'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set220','models/coins.glb?v=set220','models/gear.glb?v=set220','models/swords.glb?v=set220','models/junk.glb?v=set220'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
