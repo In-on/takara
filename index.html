@@ -133,7 +133,7 @@ input[type=range]{accent-color:var(--gold)}
 .tri{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 3px;border-radius:10px;background:#ffffff0d;font-size:12.5px}
 .tri img{width:30px;height:30px;border-radius:6px;background:#3a1518}.tri b{color:var(--gold2)}.tri.short b{color:#ff8a8a}
 .trarw{font-size:20px;color:var(--gold2)}.trget{text-align:center;font-size:13px}.trget b{display:block;font-size:15px;color:var(--gold2)}
-#trBtn{width:100%;margin-top:12px}.trnote{margin:8px 0 0;font-size:12.5px;color:var(--mut);text-align:center}
+#trBtn{width:100%;margin-top:12px}.trget .sure{display:block;font-style:normal;font-size:11px;font-weight:700;color:#ffd77a;margin-top:2px}.trnote{margin:8px 0 0;font-size:12.5px;color:var(--mut);text-align:center}
 .jcard{cursor:pointer}.jcard.lock{cursor:default}
 .pass{margin:16px 0 0;padding:14px;border-radius:16px;border:1px solid #e8b14a66;background:linear-gradient(160deg,#3a1d10,#1a0b0a)}
 .pass h3{margin:0 0 4px;font-size:17px;color:var(--gold2)}.pass .pprice{font-size:13px;padding:2px 8px;border-radius:999px;background:#e8b14a22;margin-left:6px}
@@ -315,7 +315,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   <div class="zhead"><h2>交換</h2><span class="pill" id="jCount"></span></div>
   <p class="zlead">宝箱から出たガラクタの数です。</p>
   <section class="trade" id="trade" aria-labelledby="trH"><h3 id="trH">今日の交換</h3>
-    <div class="trrow"><div class="trneed" id="trNeed"></div><span class="trarw" aria-hidden="true">→</span><div class="trget"><b>宝箱</b><span>×1</span></div></div>
+    <div class="trrow"><div class="trneed" id="trNeed"></div><span class="trarw" aria-hidden="true">→</span><div class="trget"><b>宝箱</b><span>×1</span><em class="sure">お宝確定</em></div></div>
     <button class="gold" id="trBtn">交換する</button><p class="trnote" id="trNote"></p></section>
   <div class="grid" id="jgrid"></div>
 </main>
@@ -433,7 +433,7 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
-const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0,out:null};
+const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0,out:null,sure:0};
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
  {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
@@ -451,7 +451,7 @@ const readSlot=k=>{try{const r=localStorage.getItem(k);if(!r)return null;const w
     /* しるしの無い古い保存は、まだ一度もしるし付きで保存していない端末でだけ受け入れる（引き継ぎ用） */
     return localStorage.getItem(KEY+'.s')?'bad':w}catch(e){return 'bad'}};
 function loadSave(){const a=readSlot(KEY);if(a&&a!=='bad')return a;const b=readSlot(KEY+'.b');if(b&&b!=='bad')return b;return null}
-const fixS=()=>{if(!S.seed)S.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{};S.got=S.got||{};if(!S.hi)S.hi=S.day};
+const fixS=()=>{if(!S.seed)S.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;S.col=S.col||{};S.lv=S.lv||{};S.show=S.show||{};S.junk=S.junk||{};S.got=S.got||{};if(!S.hi)S.hi=S.day;S.sure=Math.max(0,Math.min(S.sure|0,S.chests|0))};   /* お宝確定の宝箱の数（宝箱の数より多くならない） */
 let S={...DEF,col:{}};
 {const o=loadSave();if(o)Object.assign(S,o);if(o&&o.tut==null&&(o.total||o.opened))S.tut=1;fixS()}   /* すでに遊んでいる人には、遊び方を自動では出さない */
 /* 水晶の剣は 10 本の剣の 1 本目（sword_crystal）になった：集めた数とレベルを引き継ぐ */
@@ -518,6 +518,7 @@ const NEED={1:{2:15,3:35},2:{2:7,3:15},3:{2:2,3:5}},needOf=(id,l)=>{const t=T.fi
 const lvOf=id=>S.lv[id]||1,canUp=id=>lvOf(id)<3&&(S.col[id]||0)>needOf(id,lvOf(id)+1);
 /* 見た目のレベル：上げたレベルまでの中から好きなレベルの演出で眺められる（実際のレベルは変わらない） */
 const showOf=id=>Math.min(S.show[id]||lvOf(id),lvOf(id));
+window.chestSure=()=>!S.out&&S.sure>0&&S.chests>0;   /* 次に開ける宝箱がお宝確定なら、宝箱を銀色にする */
 window.treasureLv=id=>JUNK.some(j=>j.id===id)?1:showOf(id);   /* ガラクタはレベルなし（演出なし） */
 /* 今日の歩数は毎日 0 時にリセット。残り時間を毎秒表示する */
 function tickReset(){const n=new Date(nowT().t),m=new Date(n);m.setHours(24,0,0,0);const r=Math.max(0,Math.floor((m-n)/1000)),p=v=>String(v).padStart(2,'0');
@@ -534,7 +535,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set213']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set217']));
 function render(){typeof outUI==='function'&&outUI();
   $('today').innerHTML=fmt(S.today)+' <small>歩</small>';
   const na=nextAt(S.today),pa=prevAt(S.today),got=earned(S.today);
@@ -565,16 +566,18 @@ function tradeOf(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=
   const ids=JUNK.map(j=>j.id).sort(()=>rnd()-.5).slice(0,2+Math.floor(rnd()*2)),need={};
   for(const k of ids)need[k]=1;for(let i=ids.length;i<10;i++){const k=ids[Math.floor(rnd()*ids.length)];need[k]++}
   return need}
-const tday=()=>S.day||dayKey(),canTrade=need=>Object.entries(need).every(([k,n])=>(S.junk[k]||0)>=n);
+/* FREE_TRADE：今だけ、ガラクタがなくても交換できる（ユーザーの指示。やめるときは false にする） */
+const FREE_TRADE=true;
+const tday=()=>S.day||dayKey(),canTrade=need=>FREE_TRADE||Object.entries(need).every(([k,n])=>(S.junk[k]||0)>=n);
 function renderTrade(){const need=tradeOf(tday()),th=window.__thumbs||{};
   $('trNeed').innerHTML=JUNK.filter(j=>need[j.id]).map(j=>{const h=S.junk[j.id]||0;
     return `<span class="tri${h<need[j.id]?' short':''}">${th[j.id]?`<img alt="" src="${th[j.id]}">`:''}${esc(j.name)} <b>${Math.min(h,need[j.id])}/${need[j.id]}</b></span>`}).join('');
   $('trBtn').disabled=!canTrade(need);$('trBtn').textContent='交換する';
-  $('trNote').textContent='ガラクタ合計 10 個で宝箱 1 つ。そろっていれば何回でも交換できます。交換の中身は毎日変わります。'}
+  $('trNote').textContent='ガラクタ合計 10 個で、お宝が必ず出る宝箱 1 つ。そろっていれば何回でも交換できます。交換の中身は毎日変わります。'+(FREE_TRADE?'（今だけ、ガラクタが足りなくても交換できます）':'')}
 function caption(id){const t=T.find(x=>x.id===id),j=JUNK.find(x=>x.id===id);
   if(j){$('capName').textContent=j.name;$('capStars').innerHTML='<span class="jtag">ガラクタ</span>';$('capStars').className='stars';$('capHint').textContent='交換で数を見られます';return}
   $('capName').textContent=t?t.name:'宝箱';setR($('capStars'),t);
-  $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?'宝箱が届いています':'歩いて宝箱を集めよう')}
+  $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?(S.sure?'お宝確定の宝箱 ×'+S.sure+' があります':'宝箱が届いています'):'歩いて宝箱を集めよう')}
 
 /* ---- 画面切り替え ---- */
 function setView(v){$('vWalk').hidden=v!=='walk';$('vZukan').hidden=v!=='zukan';$('vKoukan').hidden=v!=='koukan';
@@ -632,7 +635,8 @@ const winter=()=>{const m=gameMonth();return m===12||m===1||m===2};
 /* 宝箱の中身は「この保存の種（S.seed）」と「何個目の宝箱か（S.opened）」で決まる。
    前の保存や引き継ぎコードで開ける前に戻しても、同じ宝箱からは同じお宝が出る（引き直しはできない） */
 function chestRng(n){let a=h32(SALT+'chest'+S.seed+':'+n,7)||1;return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296}}
-function pick(rnd=Math.random){const x=rnd();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
+/* sure のときはガラクタが出ない（R・SR・UR の割合はそのまま） */
+function pick(rnd=Math.random,sure=false){const x=rnd()*(sure?RATE[1]+RATE[2]+RATE[3]:1);const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:x<RATE[3]+RATE[2]+RATE[1]?1:0;
   if(!r)return {...JUNK[Math.floor(rnd()*JUNK.length)],rar:0,junk:true};
   const L=T.filter(t=>t.rar===r&&(!t.lim||winter()));return L[Math.floor(rnd()*L.length)]||T[0]}
 /* 宝箱を開ける。n=2 のときはお宝が 2 個（広告を見た・広告パス）。演出はレア度の高いほうで行い、もう 1 個はあとで見せる */
@@ -640,7 +644,8 @@ const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[
 let second=null;
 function openChestN(n){
   if(S.out||S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
-  const R=chestRng(S.opened);let t=pick(R),t2=n>1?pick(R):null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];   /* 2 個目は同じ宝箱の続き（1 個目は広告を見ても見なくても同じ） */
+  const sure=S.sure>0;if(sure)S.sure--;   /* ガラクタの交換でもらった宝箱から先に開ける（お宝確定） */
+  const R=chestRng(S.opened);let t=pick(R,sure),t2=n>1?pick(R,sure):null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];   /* 2 個目は同じ宝箱の続き（1 個目は広告を見ても見なくても同じ） */
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
   const done=()=>{busy=false;if(!t.junk)S.sel=t.id;save();render();caption(t.id);
@@ -707,7 +712,7 @@ $('chX').addEventListener('click',()=>{$('choose').hidden=true});
 $('passBuy').addEventListener('click',buyPass);
 
 $('trBtn').addEventListener('click',()=>{if(S.out){outUI();return}rollDay();const need=tradeOf(tday());if(!canTrade(need))return;
-  for(const [k,n] of Object.entries(need))S.junk[k]-=n;S.chests++;save();render();Snd.play('earn')});
+  for(const [k,n] of Object.entries(need))S.junk[k]=Math.max(0,(S.junk[k]||0)-n);S.chests++;S.sure=(S.sure|0)+1;save();render();if(!busy&&$('reveal').hidden)caption(null);Snd.play('earn')});
 $('rvOk').addEventListener('click',()=>{if(second)return showSecond();$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
 $('rvSee').addEventListener('click',e=>{$('reveal').hidden=true;if(e.currentTarget.dataset.junk){caption(null);window.Stage&&Stage.show(null);location.hash='koukan'}else openViewer(S.sel)});
 
@@ -863,7 +868,7 @@ function packS(){const o=[];const v=n=>{n=Math.max(0,Math.floor(n||0));while(n>1
   for(const id of own)v(S.col[id]-1);
   for(let i=0;i<own.length;i+=2){const f=id=>id?((S.lv[id]||1)-1)|(((S.show[id]||0)&3)<<2):0;o.push(f(own[i])|f(own[i+1])<<4)}
   for(const id of CODE_JUNK)v(S.junk[id]);
-  v(S.opened);v(S.seed);   /* 宝箱の中身を決める数（戻しても引き直せないように一緒に移す） */
+  v(S.opened);v(S.seed);v(S.sure);   /* 宝箱の中身を決める数（戻しても引き直せないように一緒に移す） */
   return new Uint8Array(o)}
 function unpackS(u){let p=0;const v=()=>{let n=0,m=1,c;do{if(p>=u.length)throw 0;c=u[p++];n+=(c&127)*m;m*=128}while(c&128);return n};
   const o={col:{},lv:{},show:{},junk:{},got:{}};const hd=v()+DAY0;
@@ -874,7 +879,7 @@ function unpackS(u){let p=0;const v=()=>{let n=0,m=1,c;do{if(p>=u.length)throw 0
   for(const id of own){const c=v()+1;if(id)o.col[id]=c}
   for(let i=0;i<own.length;i+=2){if(p>=u.length)throw 0;const b=u[p++];for(const [id,f] of [[own[i],b&15],[own[i+1],b>>4]])if(id){o.lv[id]=Math.min(3,(f&3)+1);if(f>>2)o.show[id]=f>>2}}
   for(const id of CODE_JUNK){const c=v();if(c)o.junk[id]=c}
-  if(p<u.length){o.opened=v();o.seed=v()}
+  if(p<u.length){o.opened=v();o.seed=v()}if(p<u.length)o.sure=v();
   return o}
 const PWOK=pw=>/^\d{4}$/.test(pw);
 function issueCode(pw){save();const idb=crypto.getRandomValues(new Uint8Array(4)),id=bstr(idb);
@@ -1570,6 +1575,8 @@ const endTex=canvasTex(512,512,(g,w,h)=>{for(let k=0;k<4;k++)g.drawImage(plankTe
 endTex.wrapS=endTex.wrapT=THREE.RepeatWrapping;endTex.repeat.set(1.6,1.6);
 const WOOD=new THREE.MeshPhysicalMaterial({map:plankTex,bumpMap:plankTex,bumpScale:2,roughness:.62,clearcoat:.18,clearcoatRoughness:.4});
 const WOODE=WOOD.clone();WOODE.map=endTex;WOODE.bumpMap=endTex;
+/* お宝確定の宝箱は、ふだん茶色の板のところを、継ぎ目のないツルツルの銀の金属にする */
+const SILV=new THREE.MeshPhysicalMaterial({color:0xe6e9ef,metalness:1,roughness:.4,envMapIntensity:1.5,clearcoat:.6,clearcoatRoughness:.1,side:THREE.DoubleSide});
 const CG=gold({color:0xe6b050,roughness:.28,clearcoat:.2}),DARK=new THREE.MeshStandardMaterial({color:0x080303,roughness:.9});
 function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,bw=.16,bt=.035,bh=.13,cs=.21;
   const parts=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=V3(0,1,0);
@@ -1586,6 +1593,8 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   for(let i=0;i<4;i++){const y=-H/2+ph*(i+.5);
     for(const s of [1,-1]){plank(g,W,ph,t,V3(0,y,s*(D/2-t/2)));plank(g,t,ph,D-2*t,V3(s*(W/2-t/2),y,0),Q.clone().setFromAxisAngle(UP,0))}}
   plank(g,W-2*t,t,D-2*t,V3(0,-H/2+t/2,0));
+  /* 銀の宝箱用：板を分けない 1 枚の壁（ふだんは隠す） */
+  for(const s of [1,-1]){put(g,SILV,rb(W,H,t,.012),V3(0,0,s*(D/2-t/2)));put(g,SILV,rb(t,H,D-2*t,.012),V3(s*(W/2-t/2),0,0))}put(g,SILV,rb(W-2*t,t,D-2*t,.012),V3(0,-H/2+t/2,0));
   /* 本体の帯（上・下）と角の縦帯、角金具 */
   const zf=D/2+bt/2,xf=W/2+bt/2;
   for(const y of [H/2-bh/2,-H/2+bh/2])for(const s of [1,-1]){
@@ -1619,6 +1628,8 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   const lid=new THREE.Group();lid.position.z=D/2;pivot.add(lid);const X=V3(1,0,0);
   const NP=7,dA=Math.PI/NP,ch=2*R*Math.sin(dA/2)+.004;
   for(let i=0;i<NP;i++){const th=dA*(i+.5);plank(lid,W,ch,t,V3(0,(R-t/2)*Math.sin(th),(R-t/2)*Math.cos(th)),Q.clone().setFromAxisAngle(X,-th))}
+  /* 銀の宝箱用：継ぎ目のない丸いふた（外側と内側） */
+  for(const r of [R,R-t])put(lid,SILV,new THREE.CylinderGeometry(r,r,W,64,1,true,-Math.PI,Math.PI),V3(0,0,0),Q.clone().setFromAxisAngle(V3(0,0,1),-Math.PI/2));
   const half=new THREE.Shape();half.absarc(0,0,R-t*.6,0,Math.PI,false);half.closePath();
   const ring=(r0,r1,a0,a1)=>{const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();return s};
   /* 形は (z, y) 平面に作り、x 方向へ押し出す */
@@ -1637,7 +1648,7 @@ function buildChest(){const g=new THREE.Group(),W=1.8,D=1.14,H=.85,R=D/2,t=.06,b
   const hp=new THREE.Shape();hp.moveTo(-.06,.04);hp.lineTo(.06,.04);hp.lineTo(.06,-.14);hp.quadraticCurveTo(.06,-.18,0,-.19);hp.quadraticCurveTo(-.06,-.18,-.06,-.14);hp.closePath();
   put(lid,CG,new THREE.ExtrudeGeometry(hp,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1}),V3(0,0,R+bt+.01));
   rivet(lid,V3(0,-.11,R+bt+.04),V3(0,0,1),.026);
-  for(const {grp,mat,list} of parts.values()){const m=new THREE.Mesh(mergeGeometries(list,false),mat);grp.add(m)}
+  for(const {grp,mat,list} of parts.values()){const m=new THREE.Mesh(mergeGeometries(list,false),mat);m.userData.kind=mat===WOOD?'wood':mat===WOODE?'woode':mat===SILV?'silv':'';if(mat===SILV)m.visible=false;grp.add(m)}
   const light=new THREE.PointLight(0xffc870,0,6,1.5);light.position.y=.2;g.add(light);
   g.userData={pivot,light};return g}
 
@@ -1694,11 +1705,14 @@ for(let k=0;k<NS;k++){const g=new THREE.BufferGeometry(),pos=new Float32Array((S
 const NGL=26,gp=new Float32Array(NS*NGL*3),gc=new Float32Array(NS*NGL*3),gd=[];for(let i=0;i<NS*NGL;i++)gd.push({s:Math.pow(Math.random(),1.3),o:V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.16),tw:4+Math.random()*6,ph:Math.random()*6.28});
 const glg=new THREE.BufferGeometry();glg.setAttribute('position',new THREE.BufferAttribute(gp,3));glg.setAttribute('color',new THREE.BufferAttribute(gc,3));
 const glit=new THREE.Points(glg,new THREE.PointsMaterial({map:dotTex,size:.075,vertexColors:true,...AD}));glit.frustumCulled=false;aura.add(glit);
-/* 細い光の筋のまわりで、細かいラメのように一瞬ずつ瞬く小さな光（少しだけ） */
-const NLM=50,lmTex=radialTex(32,[[0,[255,255,255,255]],[.18,[255,250,225,230]],[.45,[255,230,170,60]],[1,[255,210,140,0]]]);
+/* 細い光の筋のまわりで、細かいラメのように一瞬ずつキラッと輝く小さな光 */
+const NLM=110,lmTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,250,228,.9)');r.addColorStop(.3,'rgba(255,232,170,.25)');r.addColorStop(1,'rgba(255,210,140,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
+  /* 小さな十字の光条で、ラメがキラッと輝いて見えるように */
+  for(const [dx,dy] of [[1,0],[0,1]]){const gr=g.createLinearGradient(32-dx*32,32-dy*32,32+dx*32,32+dy*32);gr.addColorStop(0,'rgba(255,245,215,0)');gr.addColorStop(.5,'rgba(255,255,250,.95)');gr.addColorStop(1,'rgba(255,245,215,0)');
+    g.fillStyle=gr;g.beginPath();g.moveTo(32-dx*32,32-dy*32);g.lineTo(32+dy*1.6,32+dx*1.6);g.lineTo(32+dx*32,32+dy*32);g.lineTo(32-dy*1.6,32-dx*1.6);g.closePath();g.fill()}});
 const lp=new Float32Array(NS*NLM*3),lc=new Float32Array(NS*NLM*3),ld=[];for(let i=0;i<NS*NLM;i++)ld.push({s:Math.pow(Math.random(),1.2)*.92,u:Math.random()*2-1,v:(Math.random()-.5)*.05,tw:7+Math.random()*16,ph:Math.random()*6.28});
 const lmg=new THREE.BufferGeometry();lmg.setAttribute('position',new THREE.BufferAttribute(lp,3));lmg.setAttribute('color',new THREE.BufferAttribute(lc,3));
-const lame=new THREE.Points(lmg,new THREE.PointsMaterial({map:lmTex,size:.05,vertexColors:true,...AD}));lame.frustumCulled=false;aura.add(lame);
+const lame=new THREE.Points(lmg,new THREE.PointsMaterial({map:lmTex,size:.11,vertexColors:true,...AD}));lame.frustumCulled=false;aura.add(lame);
 const _q=new THREE.Quaternion(),_p=V3(0,0,0),_n=V3(0,0,0),_tg=V3(0,0,0),_vw=V3(0,0,0),_sd=V3(0,0,0);
 function stepStreaks(t){let gi=0,li=0;for(const S of streaks){_q.setFromEuler(S.tilt);const ph=(t*S.cyc+S.off*.31)%1,env=Math.pow(Math.max(0,Math.sin(ph*Math.PI)),1.5),head=t*S.sp+S.off,L=1.9;
   for(let j=0;j<=SEG;j++){const s=j/SEG,th=head-s*L;_p.set(Math.cos(th)*S.R,S.cy,Math.sin(th)*S.R).applyQuaternion(_q);_p.y+=S.cy;
@@ -1712,7 +1726,7 @@ function stepStreaks(t){let gi=0,li=0;for(const S of streaks){_q.setFromEuler(S.
   for(let k=0;k<NLM;k++,li++){const d=ld[li],th=head-d.s*L;_p.set(Math.cos(th)*S.R,S.cy,Math.sin(th)*S.R).applyQuaternion(_q);_p.y+=S.cy;
     _tg.set(-Math.sin(th),0,Math.cos(th)).applyQuaternion(_q);_vw.copy(pinCam.position).sub(_p).normalize();_sd.crossVectors(_tg,_vw).normalize();
     const w=(.12*Math.pow(1-d.s,.75)+.01)*1.3;_p.addScaledVector(_sd,w*d.u).addScaledVector(_vw,d.v);
-    lp[li*3]=_p.x;lp[li*3+1]=_p.y;lp[li*3+2]=_p.z;const f=2.2*env*Math.pow(1-d.s,.7)*Math.pow(Math.max(0,Math.sin(t*d.tw+d.ph)),6);lc[li*3]=f;lc[li*3+1]=f*.95;lc[li*3+2]=f*.8}}
+    lp[li*3]=_p.x;lp[li*3+1]=_p.y;lp[li*3+2]=_p.z;const f=3*env*Math.pow(1-d.s,.6)*Math.pow(Math.max(0,Math.sin(t*d.tw+d.ph)),3);lc[li*3]=f;lc[li*3+1]=f*.95;lc[li*3+2]=f*.8}}
   lmg.attributes.position.needsUpdate=lmg.attributes.color.needsUpdate=true;
   glg.attributes.position.needsUpdate=glg.attributes.color.needsUpdate=true}
 for(const d of md){d.y=-.9+Math.random()*2.3;d.r=.6+Math.random()*1.1;d.tw=1.5+Math.random()*3;d.ph=Math.random()*6.28;d.bob=Math.random()*6.28}
@@ -1909,6 +1923,8 @@ function addLiquid(grp){
     pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true}};
 }
 /* 歩数計画面の宝箱：回さず、少し左を向けて、上下にゆっくり揺らすだけ */
+/* 宝箱を銀（お宝確定）とふだんの木で切り替える。銀のときは板の継ぎ目のない壁とふたを見せる */
+function setSilver(sv){chest.userData.silver=sv;chest.traverse(o=>{const k=o.userData&&o.userData.kind;if(k==='wood')o.visible=!sv;else if(k==='silv')o.visible=sv;else if(k==='woode')o.material=sv?SILV:WOODE})}
 const CY=-.67,CYAW=-.35,chest=buildChest();chest.scale.setScalar(1.05);chest.position.y=CY;scene.add(chest);
 
 /* ---- 描画 ---- */
@@ -1988,6 +2004,7 @@ function loop(now){requestAnimationFrame(loop);const t=clock.getElapsedTime();
   {const w=current&&WINTER.has(current)&&!anim;rimW.intensity=w?1.6:0;if(w){rimW.position.copy(camera.position).sub(controls.target).multiplyScalar(-1).add(new THREE.Vector3(0,4,0));rimW.target.position.copy(controls.target)}}
   for(const s of sparks){const u=s.userData,v=Math.max(0,Math.sin(t*u.sp+u.ph))**6;s.material.opacity=v;s.scale.setScalar(u.sz*(.4+v))}
   /* 歩数計画面の宝箱は触っても動かない（お宝が出ているときと図鑑では回せる） */
+  if(!anim){const sv=!!(window.chestSure&&window.chestSure());if(sv!==chest.userData.silver)setSilver(sv)}
   controls.enabled=viewing||(!!current&&!anim);capPass.uniforms.uCap.value=anim?12.:3.;
   controls.update();composer.render()}
 
@@ -2024,6 +2041,9 @@ function orbit(az){controls.autoRotate=false;const r=camera.position.distanceTo(
 function ready(){window.Stage={show,openChest,thumbs,view,unview,resetCam,orbit};const l=document.getElementById('loading');l&&l.remove();window.dispatchEvent(new Event('stage-ready'));warm()}
 /* 図鑑でお宝を初めて押したときに待たされないよう、読み込みのあとで 1 つずつ先に描く準備（シェーダーと画像）をしておく */
 async function warm(){const idle=()=>new Promise(r=>(window.requestIdleCallback||setTimeout)(r,{timeout:300}));
+  {const sv=!!chest.userData.silver;setSilver(!sv);
+    const rt=renderer.getRenderTarget();renderer.setRenderTarget(composer.renderTarget1);try{await renderer.compileAsync(chest,camera,scene)}catch(e){}renderer.setRenderTarget(rt);
+    setSilver(sv)}   /* 銀色の宝箱も先に準備 */
   for(const o of [aura,twG,...Object.values(items)]){await idle();const v=o.visible;o.visible=true;   /* Lv.2・3 の光も */
     try{o.traverse(m=>{if(m.isMesh)for(const mt of [].concat(m.material))for(const x in mt)if(mt[x]&&mt[x].isTexture)renderer.initTexture(mt[x])});
       const rt=renderer.getRenderTarget();renderer.setRenderTarget(composer.renderTarget1);   /* 本番と同じ描き先で準備しないと、別のシェーダーになって無駄になる */
@@ -2045,7 +2065,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set213','models/coins.glb?v=set213','models/gear.glb?v=set213','models/swords.glb?v=set213','models/junk.glb?v=set213'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set217','models/coins.glb?v=set217','models/gear.glb?v=set217','models/swords.glb?v=set217','models/junk.glb?v=set217'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
