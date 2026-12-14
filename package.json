@@ -9,6 +9,7 @@
     "setup:ios": "node scripts/build-www.mjs && npx cap add ios && node scripts/setup-ios.mjs"
   },
   "dependencies": {
+    "@capacitor-community/admob": "9.0.1",
     "@capacitor/core": "^9.1.1",
     "@capacitor/ios": "^9.1.1"
   },

@@ -19,6 +19,7 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		002CF367D9934B09966A535D /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02688CA73347441BAEB8DFAE /* MainViewController.swift */; };
 		97C5398FA336400C83541830 /* PedometerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF7A4DE988949469588C594 /* PedometerPlugin.swift */; };
+		A4F2358F4665430BB3D760BC /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653D35A9C3774693AA467076 /* StorePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		02688CA73347441BAEB8DFAE /* MainViewController.swift */ = {isa = PBXFileReference; name = "MainViewController.swift"; path = "MainViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 		DFF7A4DE988949469588C594 /* PedometerPlugin.swift */ = {isa = PBXFileReference; name = "PedometerPlugin.swift"; path = "PedometerPlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		653D35A9C3774693AA467076 /* StorePlugin.swift */ = {isa = PBXFileReference; name = "StorePlugin.swift"; path = "StorePlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +82,7 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 				02688CA73347441BAEB8DFAE /* MainViewController.swift */,
 				DFF7A4DE988949469588C594 /* PedometerPlugin.swift */,
+				653D35A9C3774693AA467076 /* StorePlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -170,6 +173,7 @@
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				002CF367D9934B09966A535D /* MainViewController.swift in Sources */,
 				97C5398FA336400C83541830 /* PedometerPlugin.swift in Sources */,
+				A4F2358F4665430BB3D760BC /* StorePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -241,6 +245,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -292,6 +297,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

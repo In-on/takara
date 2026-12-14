@@ -139,6 +139,7 @@ input[type=range]{accent-color:var(--gold)}
 .pass h3{margin:0 0 4px;font-size:17px;color:var(--gold2)}.pass .pprice{font-size:13px;padding:2px 8px;border-radius:999px;background:#e8b14a22;margin-left:6px}
 .pass p{margin:0 0 10px;font-size:13.5px;line-height:1.5}.pass p b{color:var(--gold2)}.pass button{width:100%}.pass .pnote{margin:8px 0 0;font-size:12px;color:var(--mut);text-align:center}
 .pass.owned{border-color:#e8b14a}.pass.owned button{display:none}
+.pass .plink{background:none;border:0;box-shadow:none;color:var(--mut);font-size:12.5px;min-height:32px;margin-top:6px;text-decoration:underline}
 .sheet,.adFull{position:fixed;inset:0;z-index:90;display:grid;place-items:end center;background:#000a;padding:0 12px calc(16px + env(safe-area-inset-bottom))}
 .sheet[hidden],.adFull[hidden]{display:none}
 .sbox{width:min(440px,100%);display:grid;gap:10px;padding:18px;border-radius:20px;background:linear-gradient(180deg,#2a1311,#140808);border:1px solid var(--line)}
@@ -239,6 +240,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
     <p>広告なしで、宝箱から毎回お宝が <b>2個</b> 出ます。一度買えばずっと使えます。</p>
     <button class="gold" id="passBuy">広告パスを買う（480円）</button>
     <p class="pnote" id="passNote"></p>
+    <button class="plink" id="passRestore" hidden>購入を復元</button>
   </section>
 </div>
 
@@ -439,6 +441,7 @@ const KEY='tekuteku-v1';
 /* iPhone アプリ版（Capacitor）かどうか。アプリ版は iPhone の歩数記録を読むので、画面を消していても数えられる */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
+let PASS_PRICE='480円';   /* アプリ版では App Store の値段（その国の表示）に置きかわる */
 const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0,out:null,sure:0};
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
@@ -542,7 +545,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set227']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set228']));
 /* 中身が変わったときだけ書きかえる（歩くたびに render するので、図鑑の画像を毎回作り直さない） */
 const setH=(id,h)=>{const el=$(id);if(el.__h!==h){el.innerHTML=h;el.__h=h}};
 function render(){typeof outUI==='function'&&outUI();
@@ -566,8 +569,10 @@ function render(){typeof outUI==='function'&&outUI();
     <span class="nm">${esc(j.name)}</span><span class="ct"><span class="jtag">ガラクタ</span> <b>×${c}</b></span>${c?'<span class="see">タップして見る</span>':''}</button>`}).join(''));
   $('jCount').textContent='ガラクタ '+JUNK.reduce((a,j)=>a+(S.junk[j.id]||0),0)+' 個';
   renderTrade();
-  $('passBox').classList.toggle('owned',!!S.pass);$('passH').innerHTML=S.pass?'広告パス <span class="pprice">購入済み</span>':'広告パス <span class="pprice">480円</span>';
+  $('passBox').classList.toggle('owned',!!S.pass);$('passH').innerHTML=S.pass?'広告パス <span class="pprice">購入済み</span>':'広告パス <span class="pprice">'+esc(PASS_PRICE)+'</span>';
+  $('passBuy').textContent='広告パスを買う（'+PASS_PRICE+'）';
   $('passNote').textContent=S.pass?'':(window.TakaraIAP?'':'テスト版：実際の支払いはありません。');
+  $('passRestore').hidden=!window.TakaraIAP;
 }
 /* 今日の交換：日付から決まる乱数で、ガラクタ合計 10 個の組み合わせを毎日変える。宝箱 1 つと交換（回数の上限なし） */
 function tradeOf(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
@@ -711,15 +716,19 @@ function watchAd(){if(window.TakaraAds&&TakaraAds.showRewarded)return TakaraAds.
 /* 広告パス：アプリ版では window.TakaraIAP.buy('adpass')（買えたら true）を使う。ないときはテスト購入（支払いなし） */
 async function buyPass(){let ok=false;
   if(window.TakaraIAP&&TakaraIAP.buy)ok=await TakaraIAP.buy('adpass').catch(()=>false);
-  else ok=confirm('広告パス（480円）を購入しますか？\n\n※ これはテスト版です。実際の支払いはありません。');
+  else ok=confirm('広告パス（'+PASS_PRICE+'）を購入しますか？\n\n※ これはテスト版です。実際の支払いはありません。');
   if(ok){S.pass=true;save();render();Snd.play('levelup')}}
 $('openBtn').addEventListener('click',()=>{if(S.out){outUI();return}if(S.chests<1||busy)return;if(S.sure>0)return openChestN(1);   /* お宝確定（銀）の宝箱は広告で 2 個にしない */
   if(S.pass)return openChestN(2);$('choose').hidden=false});
 $('chOne').addEventListener('click',()=>{$('choose').hidden=true;openChestN(1)});
-$('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();openChestN(ok?2:1)});
+$('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();if(ok==null)return;openChestN(ok?2:1)});   /* null：広告を読み込めなかった（宝箱はそのまま残す） */
 $('chPass').addEventListener('click',()=>{$('choose').hidden=true;$('passBox').scrollIntoView({behavior:'smooth',block:'center'})});
 $('chX').addEventListener('click',()=>{$('choose').hidden=true});
 $('passBuy').addEventListener('click',buyPass);
+$('passRestore').addEventListener('click',async()=>{if(!window.TakaraIAP)return;const b=$('passRestore');b.disabled=true;
+  try{const has=await TakaraIAP.restore();if(has){S.pass=true;save();render();Snd.play('levelup');alert('広告パスを復元しました。')}else alert('この Apple アカウントで購入した広告パスは見つかりませんでした。')}
+  catch(e){alert('復元できませんでした。通信のよい場所で、もう一度お試しください。')}finally{b.disabled=false}});
+$('openBtn').addEventListener('click',()=>{if(window.TakaraAds&&TakaraAds.prepare&&!S.pass)TakaraAds.prepare()});   /* 宝箱を開けるときに、広告を先に読み込んでおく */
 
 $('trBtn').addEventListener('click',()=>{if(S.out){outUI();return}rollDay();const need=tradeOf(tday());if(!canTrade(need))return;
   for(const [k,n] of Object.entries(need))S.junk[k]=Math.max(0,(S.junk[k]||0)-n);S.chests++;S.sure=(S.sure|0)+1;save();render();
@@ -795,6 +804,41 @@ if(NATIVE){
   status('歩数を読み込んでいます…');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')natSync();else natNote=''});
   natSync()}
+
+/* ---- 広告（Google AdMob のリワード広告）と App 内課金（StoreKit）：アプリ版だけ ----
+   AD_UNIT は AdMob の広告ユニット ID（/ を含む）。今は Google のテスト用。審査に出す前に本物にする（Info.plist のアプリ ID も）。
+   PASS_ID は App Store Connect に登録する App 内課金（非消耗型）の製品 ID。 */
+const AD_UNIT='ca-app-pub-3940256099942544/1712485313';
+const AD_TEST=AD_UNIT.startsWith('ca-app-pub-3940256099942544/');
+const PASS_ID='com.aruitetreasure.app.adpass';
+if(NATIVE){
+  const AM=(m,o)=>CAP.nativePromise('AdMob',m,o||{}),ST=(m,o)=>CAP.nativePromise('Store',m,o||{});
+  let adInit=null,adReady=null;
+  /* 最初の 1 回：トラッキングの許可（ATT）を聞く → 必要な地域では同意の画面 → 広告の準備 */
+  const initAds=()=>adInit||(adInit=(async()=>{
+    try{const t=await AM('trackingAuthorizationStatus');if(t&&t.status==='notDetermined')await AM('requestTrackingAuthorization')}catch(e){}
+    try{const c=await AM('requestConsentInfo');if(c&&c.status==='REQUIRED'&&c.isConsentFormAvailable)await AM('showConsentForm')}catch(e){}
+    await AM('initialize',{initializeForTesting:AD_TEST})})().catch(e=>{adInit=null;throw e}));
+  const prepAd=()=>adReady||(adReady=initAds().then(()=>AM('prepareRewardVideoAd',{adId:AD_UNIT,isTesting:AD_TEST})).catch(e=>{adReady=null;throw e}));
+  window.TakaraAds={
+    prepare(){prepAd().catch(()=>{})},
+    /* 最後まで見たら true、途中で閉じたら false、読み込めなかったら null */
+    async showRewarded(){
+      status('広告を読み込んでいます…',true);
+      try{await prepAd()}catch(e){natSync();alert('広告を読み込めませんでした。通信のよい場所で、もう一度お試しください。');return null}
+      status('');adReady=null;
+      let ok=false;try{await AM('showRewardVideoAd');ok=true}catch(e){ok=false}
+      prepAd().catch(()=>{});natSync();return ok}};
+  window.TakaraIAP={
+    async buy(){const r=await ST('buy',{id:PASS_ID});
+      if(r&&r.result==='pending')alert('購入は承認待ちです。承認されると、広告パスが使えるようになります。');
+      return !!(r&&r.result==='ok')},
+    async restore(){const r=await ST('restore',{ids:[PASS_ID]});return !!(r&&r.ids&&r.ids.includes(PASS_ID))}};
+  /* 広告パスを持っているかは App Store の記録に合わせる（ほかの端末で買った・承認待ちが済んだ・返金された） */
+  const passSync=()=>ST('owned',{ids:[PASS_ID]}).then(r=>{const has=!!(r&&r.ids&&r.ids.includes(PASS_ID));if(!!S.pass!==has){S.pass=has;save();render()}}).catch(()=>{});
+  ST('products',{ids:[PASS_ID]}).then(r=>{const p=r&&r.products&&r.products[PASS_ID];if(p&&p.price){PASS_PRICE=p.price;render()}}).catch(()=>{});
+  passSync();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')passSync()});
+  render()}
 
 /* ---- 設定 ---- */
 let armed=0;
@@ -2087,7 +2131,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set227','models/coins.glb?v=set227','models/gear.glb?v=set227','models/swords.glb?v=set227','models/junk.glb?v=set227'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set228','models/coins.glb?v=set228','models/gear.glb?v=set228','models/swords.glb?v=set228','models/junk.glb?v=set228'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
