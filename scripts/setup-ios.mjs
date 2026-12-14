@@ -43,8 +43,8 @@ if (!p.includes('NSMotionUsageDescription')) {
 if (!p.includes('ITSAppUsesNonExemptEncryption')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n');
 p = p.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, '$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2');
 // 広告（Google AdMob）：アプリ ID、トラッキング許可（ATT）の説明文、広告ネットワークの一覧（SKAdNetwork）
-// ADMOB_APP_ID は AdMob の「アプリの設定」にある ID（~ を含む）。今は Google のテスト用 ID。審査に出す前に本物にする
-const ADMOB_APP_ID = 'ca-app-pub-3940256099942544~1458002511';
+// ADMOB_APP_ID は AdMob の「アプリの設定」にある ID（~ を含む）。歩いてトレジャー用の本物の ID
+const ADMOB_APP_ID = 'ca-app-pub-1415958216072215~4349726278';
 p = p.replace(/\t<key>GADApplicationIdentifier<\/key>\n\t<string>[^<]*<\/string>\n/, '');
 p = p.replace(/<dict>\n/, `<dict>\n\t<key>GADApplicationIdentifier</key>\n\t<string>${ADMOB_APP_ID}</string>\n`);
 if (!p.includes('NSUserTrackingUsageDescription')) {

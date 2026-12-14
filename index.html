@@ -806,9 +806,9 @@ if(NATIVE){
   natSync()}
 
 /* ---- 広告（Google AdMob のリワード広告）と App 内課金（StoreKit）：アプリ版だけ ----
-   AD_UNIT は AdMob の広告ユニット ID（/ を含む）。今は Google のテスト用。審査に出す前に本物にする（Info.plist のアプリ ID も）。
+   AD_UNIT は AdMob の広告ユニット ID（/ を含む。歩いてトレジャーのリワード広告）。アプリ ID は scripts/setup-ios.mjs → Info.plist。
    PASS_ID は App Store Connect に登録する App 内課金（非消耗型）の製品 ID。 */
-const AD_UNIT='ca-app-pub-3940256099942544/1712485313';
+const AD_UNIT='ca-app-pub-1415958216072215/3603620819';
 const AD_TEST=AD_UNIT.startsWith('ca-app-pub-3940256099942544/');
 const PASS_ID='com.aruitetreasure.app.adpass';
 if(NATIVE){
