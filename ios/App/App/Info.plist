@@ -198,7 +198,11 @@
 	<key>NSMotionUsageDescription</key>
 	<string>iPhone が記録している歩数を読み取り、歩いた分だけ宝箱を届けるために使います。</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ja</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ja</string>
+	</array>
 	<key>CFBundleDisplayName</key>
         <string>歩いてトレジャー</string>
 	<key>CFBundleExecutable</key>

@@ -41,6 +41,9 @@ if (!p.includes('NSMotionUsageDescription')) {
 // iPhone は縦画面のみ
 // 独自の暗号化は使っていない（App Store へ上げるたびの輸出コンプライアンスの質問を省く）
 if (!p.includes('ITSAppUsesNonExemptEncryption')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n');
+// App Store の「言語」を日本語にする（ゲームは日本語だけ。購入や許可のダイアログのボタンも日本語になる）
+p = p.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*(<\/string>)/, '$1ja$2');
+if (!p.includes('CFBundleLocalizations')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>ja</string>\n\t</array>\n');
 p = p.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, '$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2');
 // 広告（Google AdMob）：アプリ ID、トラッキング許可（ATT）の説明文、広告ネットワークの一覧（SKAdNetwork）
 // ADMOB_APP_ID は AdMob の「アプリの設定」にある ID（~ を含む）。歩いてトレジャー用の本物の ID
