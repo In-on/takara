@@ -233,7 +233,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   </section>
   <div class="meter" role="progressbar" aria-label="次の宝箱まで"><i id="bar"></i></div>
   <p class="next" id="next">あと <b>500歩</b> で宝箱</p>
-  <p class="resetT">今日の歩数リセットまで <b id="resetT">--:--:--</b></p>
+  <p class="resetT">今日の歩数・宝箱リセットまで <b id="resetT">--:--:--</b></p>
   <p class="probL"><button class="link" id="probBtn">宝箱の確率を見る</button></p>
   <section class="pass" id="passBox" aria-labelledby="passH">
     <h3 id="passH">広告パス <span class="pprice">480円</span></h3>
@@ -498,6 +498,7 @@ function effDay(){const n=nowT(),k=dk(n.t);if(!S.day)return k;if(!n.ok)return S.
   const hi=S.hi||S.day;return dnum(k)<dnum(hi)?hi:k}
 /* 日付を切り替える。その日にもう数えた歩数があれば、そこから続ける */
 function switchDay(k){if(S.day===k)return;if(S.day)S.got[S.day]=Math.max(S.got[S.day]||0,S.today);
+  if(S.day&&dnum(k)>dnum(S.day))S.chests=Math.min(S.chests|0,S.sure|0);   /* 宝箱は届いたその日のうちだけ開けられる（次の日に消える。ガラクタの交換でもらったお宝確定の宝箱は残す） */
   S.day=k;S.today=S.got[k]||0;if(dnum(k)>dnum(S.hi))S.hi=k;
   const lo=dnum(S.hi)-40;for(const d in S.got)if(dnum(d)<lo)delete S.got[d]}
 /* 日付が変わったら今日の歩数を切り替える（アプリ版は natSync が前日の残りを精算してから切り替える） */
@@ -545,7 +546,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set228']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set229']));
 /* 中身が変わったときだけ書きかえる（歩くたびに render するので、図鑑の画像を毎回作り直さない） */
 const setH=(id,h)=>{const el=$(id);if(el.__h!==h){el.innerHTML=h;el.__h=h}};
 function render(){typeof outUI==='function'&&outUI();
@@ -779,18 +780,17 @@ async function natSync(){if(S.out)return;if(natBusy){natAgain=true;return}natBus
     if(st.permission==='denied'||st.permission==='restricted'){status(DENY);return}
     await syncClock();
     const k=effDay(),t0=parseDay(k),dEnd=new Date(t0);dEnd.setDate(dEnd.getDate()+1);
-    const now=new Date(Math.min(nowT().t,+dEnd));let got=0;
+    const now=new Date(Math.min(nowT().t,+dEnd));
     if(S.day!==k){const last=parseDay(S.day);
       if(last&&last<t0){const lim=new Date(t0);lim.setDate(lim.getDate()-7);
         for(let d=new Date(Math.max(+last,+lim));d<t0;d.setDate(d.getDate()+1)){const e=new Date(d);e.setDate(e.getDate()+1);
           const dkey=dk(+d),prev=dkey===S.day?Math.max(S.today,S.got[dkey]||0):(S.got[dkey]||0);
           const n=(await NP('stepsBetween',{from:+d,to:+e})).steps;
-          if(n>prev){const g=earned(n)-earned(prev);S.chests+=g;got+=g;S.total+=n-prev}
+          if(n>prev)S.total+=n-prev;   /* 前の日の歩数は記録だけ（宝箱は届いたその日だけなので、あとから届けない） */
           S.got[dkey]=Math.max(n,prev)}}
       switchDay(k);save();render()}
     const n=(await NP('stepsBetween',{from:+t0,to:+now})).steps;
     if(n>S.today)addSteps(n-S.today);
-    if(got>0){Snd.play('earn');natNote='前に歩いた分から宝箱が '+got+' 個届きました！'}
     status(natNote||'iPhoneの歩数記録から自動で数えています（画面を消していてもOK）',true);
     if(watchDay!==k){watchDay=k;
       CAP.nativeCallback('Pedometer','startUpdates',{from:+t0},r=>{if(r&&typeof r.steps==='number'&&S.day===k&&effDay()===k&&r.steps>S.today)addSteps(r.steps-S.today)})}
@@ -800,7 +800,7 @@ if(NATIVE){
   $('startBtn').hidden=true;
   /* アプリの中のページは新しい窓で開けないので、公開中のページを Safari で開く */
   for(const l of document.querySelectorAll('.legal a'))l.href='https://in-on.github.io/takara/'+l.getAttribute('href');
-  $('setNote').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。アプリを開かなかった日の歩数も、7日前までさかのぼって宝箱になります。';
+  $('setNote').textContent='歩数は iPhone が記録している歩数（ヘルスケアと同じ）から読み取ります。画面を消していても、アプリを閉じていても数えられます。宝箱は届いたその日のうちに開けてください（0 時に消えます）。';
   status('歩数を読み込んでいます…');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')natSync();else natNote=''});
   natSync()}
@@ -882,7 +882,7 @@ const FOOT='<svg viewBox="0 0 24 24"><path d="M8 3.5c1.6 0 2.5 1.6 2.3 3.6-.2 2-
 const timg=(id,c='')=>'<img class="'+c+'" src="'+((window.__thumbs||{})[id]||'')+'" alt="">';
 const TUT=[
   {h:'歩いて宝箱を集めよう',v:()=>FOOT+'<span class="arw">→</span><span class="num">500</span>',
-   t:()=>'歩くと<b>宝箱</b>が届きます。500歩・1,000歩…と進むごとに1つずつ、<b>1日8個</b>（10,000歩）まで。歩数は毎日0時にリセットされます。'+
+   t:()=>'歩くと<b>宝箱</b>が届きます。500歩・1,000歩…と進むごとに1つずつ、<b>1日8個</b>（10,000歩）まで。歩数は毎日0時にリセットされます。届いた宝箱は<b>その日のうち</b>に開けよう（0時に消えます）。'+
      (NATIVE?'<small>最初に、iPhone の歩数を読み取る許可をお願いします。</small>':'<small>ブラウザ版は「万歩計をスタート」を押して、画面を点けたままスマホを持って歩きます。</small>')},
   {h:'宝箱を開けてお宝を手に入れる',v:()=>timg('ruby_ring','s')+timg('crown')+timg('gift_box','s'),
    t:()=>'「宝箱を開ける」を押すと、3Dのお宝が出てきます。レア度は <b>R・SR・UR</b> の3つ。広告を見ると、お宝を<b>2個</b>もらえます。<small>冬（12〜2月）だけの限定のお宝もあります。</small>'},
@@ -963,6 +963,7 @@ function applyCode(code,pw){const bad=()=>new Error('コードかパスワード
   const got={...o.got};for(const d in S.got||{})got[d]=Math.max(got[d]||0,S.got[d]);
   const hi=[n.hi,S.hi,S.day].filter(Boolean).sort((a,b)=>dnum(b)-dnum(a))[0]||'';
   n.got=got;n.hi=hi;n.day=hi;n.today=got[hi]||0;
+  if(dnum(o.hi)<dnum(hi))n.chests=Math.min(n.chests|0,n.sure|0);   /* 前の日に発行したコードの宝箱は、その日のうちだけ（お宝確定は残す） */
   n.tc=S.tc;n.bgm=S.bgm;n.sfx=S.sfx;n.sens=S.sens;n.newsSeen=S.newsSeen;n.tut=1;
   n.issued=[...(S.issued||[])];n.used=[...(S.used||[]),idk].slice(-40);
   S=n;fixS();unlockAll();save();render();caption(null);window.Stage&&Stage.show(null);sndUI();newsUI()}
@@ -2131,7 +2132,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set228','models/coins.glb?v=set228','models/gear.glb?v=set228','models/swords.glb?v=set228','models/junk.glb?v=set228'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set229','models/coins.glb?v=set229','models/gear.glb?v=set229','models/swords.glb?v=set229','models/junk.glb?v=set229'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
