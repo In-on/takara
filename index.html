@@ -211,7 +211,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 <main class="view" id="vWalk">
 <div class="main">
   <div class="btns top">
-    <button class="gold" id="openBtn" disabled>宝箱を開ける<span class="n" id="chestN">0</span></button>
+    <button class="gold" id="openBtn" disabled><span id="openTx">宝箱を開ける</span><span class="n" id="chestN">0</span></button>
     <button id="startBtn">万歩計をスタート</button>
   </div>
   <p class="status" id="status" aria-live="polite">「万歩計をスタート」を押して、スマホを持って歩こう。</p>
@@ -442,7 +442,7 @@ const KEY='tekuteku-v1';
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.nativePromise&&CAP.getPlatform&&CAP.getPlatform()==='ios');
 let PASS_PRICE='480円';   /* アプリ版では App Store の値段（その国の表示）に置きかわる */
-const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0,out:null,sure:0};
+const DEF={total:0,today:0,day:'',hi:'',got:{},tc:null,chests:0,opened:0,col:{},lv:{},show:{},junk:{},pass:false,sens:5,sel:null,bgm:true,sfx:true,issued:[],used:[],newsSeen:0,tut:0,seed:0,out:null,sure:0,ad2:false};   /* ad2：広告を見終わって、次に開ける宝箱がお宝 2 個になる */
 /* ガラクタ（ハズレ枠）：図鑑には載せない。宝箱から出た数を「交換」で見られる */
 const JUNK=[{id:'junk_bear',name:'クマのぬいぐるみ',desc:'ちょっと色あせた茶色のクマ。赤い蝶ネクタイがお気に入り。'},
  {id:'junk_car',name:'おもちゃの車',desc:'ころころ走る赤いミニカー。どこかの子どもの忘れ物。'},
@@ -546,7 +546,7 @@ function addSteps(n){if(S.out)return;rollDay();const e0=earned(S.today);S.total+
   save();render();const b=$('today');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),150)}
 
 /* 図鑑・交換の小さな画像は、あらかじめ作った画像（thumbs/）を使う。モデルを変えたら CLAUDE.md の手順で作り直す */
-window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set229']));
+window.__thumbs=Object.fromEntries([...T,...JUNK].map(t=>[t.id,'thumbs/'+t.id+'.webp?v=set230']));
 /* 中身が変わったときだけ書きかえる（歩くたびに render するので、図鑑の画像を毎回作り直さない） */
 const setH=(id,h)=>{const el=$(id);if(el.__h!==h){el.innerHTML=h;el.__h=h}};
 function render(){typeof outUI==='function'&&outUI();
@@ -555,7 +555,7 @@ function render(){typeof outUI==='function'&&outUI();
   $('bar').style.width=(na?Math.min(100,(S.today-pa)/(na-pa)*100):100)+'%';
   $('next').innerHTML=(na?'あと <b>'+fmt(na-S.today)+'歩</b> で宝箱':'今日の宝箱は <b>ぜんぶ</b> 受け取りました')+'<span class="rule">今日の宝箱 '+got+' / '+MS.length+'（1日 10,000歩まで）</span>';
   $('chestN').textContent=S.chests;$('pill').textContent='宝箱 '+S.chests;
-  $('openBtn').disabled=S.chests<1||busy;
+  $('openBtn').disabled=S.chests<1||busy;$('openTx').textContent=S.ad2&&!S.sure&&S.chests>0?'開けて2個もらう':'宝箱を開ける';
   
   const th=window.__thumbs||{};
   setH('grid',T.map(t=>{const c=S.col[t.id]||0;
@@ -592,7 +592,7 @@ function renderTrade(){const need=tradeOf(tday()),th=window.__thumbs||{};
 function caption(id){const t=T.find(x=>x.id===id),j=JUNK.find(x=>x.id===id);
   if(j){$('capName').textContent=j.name;$('capStars').innerHTML='<span class="jtag">ガラクタ</span>';$('capStars').className='stars';$('capHint').textContent='交換で数を見られます';return}
   $('capName').textContent=t?t.name:'宝箱';setR($('capStars'),t);
-  $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?(S.sure?'お宝確定の宝箱 ×'+S.sure+' があります':'宝箱が届いています'):'歩いて宝箱を集めよう')}
+  $('capHint').textContent=t?'図鑑でじっくり見られます':(S.chests?(S.sure?'お宝確定の宝箱 ×'+S.sure+' があります':S.ad2?'好きなタイミングで開けよう（お宝 2個）':'宝箱が届いています'):'歩いて宝箱を集めよう')}
 
 /* ---- 画面切り替え ---- */
 function setView(v){$('vWalk').hidden=v!=='walk';$('vZukan').hidden=v!=='zukan';$('vKoukan').hidden=v!=='koukan';
@@ -641,8 +641,8 @@ $('viewer').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 document.addEventListener('keydown',e=>{if($('viewer').hidden)return;
   if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='ArrowRight')stepV(1)});
 
-/* 宝箱の中身：まずレア度を決める（UR 1%・SR 5%・R 44%・ガラクタ 50%）。同じレア度の中はどれも同じ確率 */
-const RATE={3:.01,2:.05,1:.44,0:.5};
+/* 宝箱の中身：まずレア度を決める（UR 2%・SR 5%・R 43%・ガラクタ 50%）。同じレア度の中はどれも同じ確率 */
+const RATE={3:.02,2:.05,1:.43,0:.5};
 const RARE_D={2:1.3,3:2.2};   /* SR・UR の、宝箱が光ってためる時間（秒） */
 /* 冬限定（lim:1）のお宝は 12月〜2月だけ宝箱から出る。月はゲームの日付（信用できる時刻）で決める */
 const gameMonth=()=>+(String(effDay()).split('-')[1]||0);
@@ -650,7 +650,7 @@ const winter=()=>{const m=gameMonth();return m===12||m===1||m===2};
 /* 宝箱の中身は「この保存の種（S.seed）」と「何個目の宝箱か（S.opened）」で決まる。
    前の保存や引き継ぎコードで開ける前に戻しても、同じ宝箱からは同じお宝が出る（引き直しはできない） */
 function chestRng(n){let a=h32(SALT+'chest'+S.seed+':'+n,7)||1;return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296}}
-/* sure（お宝確定）のときはガラクタが出ない。UR・SR はふつうと同じ確率で、残りは全部 R（UR 1%・SR 5%・R 94%） */
+/* sure（お宝確定）のときはガラクタが出ない。UR・SR はふつうと同じ確率で、残りは全部 R（UR 2%・SR 5%・R 93%） */
 function pick(rnd=Math.random,sure=false){const x=rnd();const r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:(sure||x<RATE[3]+RATE[2]+RATE[1])?1:0;
   if(!r)return {...JUNK[Math.floor(rnd()*JUNK.length)],rar:0,junk:true};
   const L=T.filter(t=>t.rar===r&&(!t.lim||winter()));return L[Math.floor(rnd()*L.length)]||T[0]}
@@ -659,7 +659,7 @@ const gain=t=>{const first=!t.junk&&!S.col[t.id];if(t.junk)S.junk[t.id]=(S.junk[
 let second=null;
 function openChestN(n){
   if(S.out||S.chests<1||busy)return;busy=true;$('reveal').hidden=true;
-  const sure=S.sure>0;if(sure){S.sure--;n=1}   /* ガラクタの交換でもらった宝箱から先に開ける（お宝確定） */
+  const sure=S.sure>0;if(sure){S.sure--;n=1}else if(S.ad2){S.ad2=false;n=2}   /* ガラクタの交換でもらった宝箱から先に開ける（お宝確定） */
   const R=chestRng(S.opened);let t=pick(R,sure),t2=n>1?pick(R,sure):null;if(t2&&t2.rar>t.rar)[t,t2]=[t2,t];   /* 2 個目は同じ宝箱の続き（1 個目は広告を見ても見なくても同じ） */
   S.chests--;S.opened++;const first=gain(t);const first2=t2?gain(t2):false;second=t2?{t:t2,first:first2}:null;save();render();
   $('capName').textContent='宝箱を開けています…';$('capStars').textContent='';$('capHint').textContent='';
@@ -679,7 +679,11 @@ function playChest(t,after){
       setTimeout(()=>fx.hidden=true,2600)},1450+Dm)}
   if(window.Stage)Stage.openChest(t.id,after,t.rar,D);else after();
 }
-function showReveal(t,nw){$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
+/* 広告を見終わったあと：「もう1個を見る」と同じカードで「1個目を見る」を出す。押すと宝箱が開く */
+let first1=false;
+function showFirst(){second=null;first1=true;$('rvNew').hidden=true;$('rvName').textContent='宝箱';$('rvStars').textContent='';$('rvDesc').textContent='';
+  $('rvBonus').hidden=false;$('rvBonus').textContent='お宝が 2 個あります！';$('rvOk').textContent='1個目を見る';$('rvOk').classList.add('gold');$('rvSee').hidden=true;$('reveal').hidden=false}
+function showReveal(t,nw){first1=false;$('rvNew').textContent=nw;$('rvNew').hidden=!nw;
   $('rvName').textContent=t.name;if(t.junk){$('rvStars').innerHTML='<span class="jtag">ガラクタ</span> ×'+S.junk[t.id];$('rvStars').className='stars'}else setR($('rvStars'),t);
   $('rvDesc').textContent=t.desc;$('rvSee').textContent=t.junk?'交換で見る':'図鑑で見る';$('rvSee').dataset.junk=t.junk?1:'';
   $('rvBonus').hidden=!second;$('rvBonus').textContent=second?'もう 1 個お宝があります！':'';$('rvOk').textContent=second?'もう1個を見る':'閉じる';$('rvOk').classList.toggle('gold',!!second);$('rvSee').hidden=!!second;
@@ -712,7 +716,7 @@ function showSecond(){if(busy)return;const {t,first}=second;second=null;busy=tru
 /* 広告：アプリ版では window.TakaraAds.showRewarded()（見終わったら true）を使う。ないときはテスト表示（5 秒） */
 function watchAd(){if(window.TakaraAds&&TakaraAds.showRewarded)return TakaraAds.showRewarded().catch(()=>false);
   return new Promise(res=>{const f=$('adFull'),b=$('adClose');let k=5;$('adSec').textContent=k;b.disabled=true;b.textContent='閉じる';f.hidden=false;
-    const iv=setInterval(()=>{k--;$('adSec').textContent=Math.max(0,k);if(k<=0){clearInterval(iv);b.disabled=false;b.textContent='閉じて お宝を2個もらう'}},1000);
+    const iv=setInterval(()=>{k--;$('adSec').textContent=Math.max(0,k);if(k<=0){clearInterval(iv);b.disabled=false;b.textContent='閉じて 宝箱へ'}},1000);
     b.onclick=()=>{f.hidden=true;res(true)}})}
 /* 広告パス：アプリ版では window.TakaraIAP.buy('adpass')（買えたら true）を使う。ないときはテスト購入（支払いなし） */
 async function buyPass(){let ok=false;
@@ -720,9 +724,12 @@ async function buyPass(){let ok=false;
   else ok=confirm('広告パス（'+PASS_PRICE+'）を購入しますか？\n\n※ これはテスト版です。実際の支払いはありません。');
   if(ok){S.pass=true;save();render();Snd.play('levelup')}}
 $('openBtn').addEventListener('click',()=>{if(S.out){outUI();return}if(S.chests<1||busy)return;if(S.sure>0)return openChestN(1);   /* お宝確定（銀）の宝箱は広告で 2 個にしない */
-  if(S.pass)return openChestN(2);$('choose').hidden=false});
+  if(S.pass||S.ad2)return openChestN(2);$('choose').hidden=false});
 $('chOne').addEventListener('click',()=>{$('choose').hidden=true;openChestN(1)});
-$('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();if(ok==null)return;openChestN(ok?2:1)});   /* null：広告を読み込めなかった（宝箱はそのまま残す） */
+/* 広告を見終わっても自動では開けない。見たことを保存して（S.ad2）、「1個目を見る」のカード（閉じたあとは「開けて2個もらう」）を押したときに開ける */
+$('chAd').addEventListener('click',async()=>{$('choose').hidden=true;const ok=await watchAd();if(ok==null)return;   /* null：広告を読み込めなかった（宝箱はそのまま残す） */
+  if(!ok){if(S.chests>0&&!S.sure&&!busy)$('choose').hidden=false;return}   /* 途中で閉じた：宝箱は開けずに、選ぶ画面に戻る */
+  S.ad2=true;save();render();if(busy)return;caption(null);window.Stage&&Stage.show(null);showFirst()});
 $('chPass').addEventListener('click',()=>{$('choose').hidden=true;$('passBox').scrollIntoView({behavior:'smooth',block:'center'})});
 $('chX').addEventListener('click',()=>{$('choose').hidden=true});
 $('passBuy').addEventListener('click',buyPass);
@@ -737,7 +744,7 @@ $('trBtn').addEventListener('click',()=>{if(S.out){outUI();return}rollDay();cons
   if(busy){caption(null);Snd.play('earn');return}
   $('reveal').hidden=true;second=null;if(location.hash!=='#walk')history.replaceState(null,'','#walk');setView('walk');
   requestAnimationFrame(()=>requestAnimationFrame(()=>openChestN(1)))});
-$('rvOk').addEventListener('click',()=>{if(second)return showSecond();$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
+$('rvOk').addEventListener('click',()=>{if(first1){first1=false;if(S.chests>0&&!S.out)return openChestN(2)}if(second)return showSecond();$('reveal').hidden=true;caption(null);window.Stage&&Stage.show(null)});
 $('rvSee').addEventListener('click',e=>{$('reveal').hidden=true;if(e.currentTarget.dataset.junk){caption(null);window.Stage&&Stage.show(null);location.hash='koukan'}else openViewer(S.sel)});
 
 /* ---- 万歩計 ---- */
@@ -2132,7 +2139,7 @@ for(const m of Object.values(MAT)){if(!m||!m.isMeshStandardMaterial)continue;
 /* ?models=ファイル名 で別のモデルファイルを読む（制作中の確認用） */
 const TESTM=new URLSearchParams(location.search).get('models');
 /* 公開用は圧縮した .glb（使っていないモデルを除き、meshopt で圧縮）。元の *.gltf.json は Blender から作ったもの */
-const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set229','models/coins.glb?v=set229','models/gear.glb?v=set229','models/swords.glb?v=set229','models/junk.glb?v=set229'],MPROG=MFILES.map(()=>0);
+const MFILES=TESTM?[TESTM]:['models/treasures.glb?v=set230','models/coins.glb?v=set230','models/gear.glb?v=set230','models/swords.glb?v=set230','models/junk.glb?v=set230'],MPROG=MFILES.map(()=>0);
 Promise.all(MFILES.map((f,i)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f,e=>{MPROG[i]=e.loaded||0;const l=document.getElementById('loading');if(l)l.textContent='3D宝物庫を準備中… '+(MPROG.reduce((a,b)=>a+b,0)/1048576).toFixed(1)+' MB'}))).then(gs=>{
     for(const g of gs)g.scene.traverse(o=>{if(o.isMesh){o.material=MAT[o.material.name]||MAT.gold;
       /* 薬の光の粒はガラスと液体の上に光として重ね、札はその上に描く */
