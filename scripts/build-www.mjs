@@ -1,5 +1,5 @@
 // アプリ用の www/ を作る。
-// - index.html と bgm.js をコピー
+// - index.html・bgm.js・lang.js（各言語の訳）をコピー
 // - three.js を CDN ではなく同梱（オフラインでも動くように）。使うアドオンが import しているファイルもたどって全部コピー
 // - 圧縮したモデル（*.glb）・だるまの顔の画像・アイコンをコピー
 import fs from 'node:fs';
@@ -34,10 +34,10 @@ html = html.replace(imap[0], '<script type="importmap">' + JSON.stringify({
   imports: { three: './vendor/three/build/three.module.js', 'three/addons/': './vendor/three/examples/jsm/' }
 }) + '</script>');
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
-fs.copyFileSync(path.join(ROOT, 'bgm.js'), path.join(OUT, 'bgm.js'));
+for (const f of ['bgm.js', 'lang.js']) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 
 // --- モデル（圧縮した .glb）と画像をコピー ---
-const FILES = ['daruma_face.jpg', 'manifest.webmanifest', 'privacy.html', 'terms.html'];
+const FILES = ['daruma_face.jpg', ...['', '-en', '-zh', '-ko'].flatMap(l => [`manifest${l}.webmanifest`, `privacy${l}.html`, `terms${l}.html`])];
 for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 for (const d of ['icons', 'thumbs', 'models']) fs.cpSync(path.join(ROOT, d), path.join(OUT, d), { recursive: true });
 

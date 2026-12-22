@@ -191,6 +191,13 @@
 	</array>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-1415958216072215~4349726278</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ja</string>
+		<string>en</string>
+		<string>zh-Hant</string>
+		<string>ko</string>
+	</array>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>お宝を 2 個にする広告を、あなたに合ったものにするために使います。許可しなくても広告は見られます。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -199,10 +206,6 @@
 	<string>iPhone が記録している歩数を読み取り、歩いた分だけ宝箱を届けるために使います。</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ja</string>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>ja</string>
-	</array>
 	<key>CFBundleDisplayName</key>
         <string>歩いてトレジャー</string>
 	<key>CFBundleExecutable</key>

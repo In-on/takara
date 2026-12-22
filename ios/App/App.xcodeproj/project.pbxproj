@@ -20,6 +20,7 @@
 		002CF367D9934B09966A535D /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02688CA73347441BAEB8DFAE /* MainViewController.swift */; };
 		97C5398FA336400C83541830 /* PedometerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF7A4DE988949469588C594 /* PedometerPlugin.swift */; };
 		A4F2358F4665430BB3D760BC /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653D35A9C3774693AA467076 /* StorePlugin.swift */; };
+		A1C0DE000000000000000002 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000000001 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,10 @@
 		02688CA73347441BAEB8DFAE /* MainViewController.swift */ = {isa = PBXFileReference; name = "MainViewController.swift"; path = "MainViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 		DFF7A4DE988949469588C594 /* PedometerPlugin.swift */ = {isa = PBXFileReference; name = "PedometerPlugin.swift"; path = "PedometerPlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 		653D35A9C3774693AA467076 /* StorePlugin.swift */ = {isa = PBXFileReference; name = "StorePlugin.swift"; path = "StorePlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		A1C0DE000000000000000010 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A1C0DE000000000000000011 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A1C0DE000000000000000012 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A1C0DE000000000000000013 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +82,7 @@
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
+				A1C0DE000000000000000001 /* InfoPlist.strings */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -133,6 +139,8 @@
 			knownRegions = (
 				en,
 				ja,
+				"zh-Hant",
+				ko,
 				Base,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
@@ -155,6 +163,7 @@
 			files = (
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
+				A1C0DE000000000000000002 /* InfoPlist.strings in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
@@ -187,6 +196,17 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		A1C0DE000000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1C0DE000000000000000010 /* ja */,
+				A1C0DE000000000000000011 /* en */,
+				A1C0DE000000000000000012 /* zh-Hant */,
+				A1C0DE000000000000000013 /* ko */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

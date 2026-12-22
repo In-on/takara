@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Walk to Treasure";
+"NSMotionUsageDescription" = "Used to read the steps recorded by your iPhone and deliver treasure chests for the distance you walk.";
+"NSUserTrackingUsageDescription" = "Used to make the ads that give you 2 items more relevant to you. You can still watch ads if you don’t allow this.";

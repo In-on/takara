@@ -41,9 +41,10 @@ if (!p.includes('NSMotionUsageDescription')) {
 // iPhone は縦画面のみ
 // 独自の暗号化は使っていない（App Store へ上げるたびの輸出コンプライアンスの質問を省く）
 if (!p.includes('ITSAppUsesNonExemptEncryption')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n');
-// App Store の「言語」を日本語にする（ゲームは日本語だけ。購入や許可のダイアログのボタンも日本語になる）
+// 対応する言語（日本語・英語・繁体字中国語・韓国語）。もとの言語は日本語。購入や許可のダイアログのボタンも、その言語になる
 p = p.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*(<\/string>)/, '$1ja$2');
-if (!p.includes('CFBundleLocalizations')) p = p.replace(/<dict>\n/, '<dict>\n\t<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>ja</string>\n\t</array>\n');
+p = p.replace(/\t<key>CFBundleLocalizations<\/key>\n\t<array>[\s\S]*?\n\t<\/array>\n/, '');
+p = p.replace(/<dict>\n/, '<dict>\n\t<key>CFBundleLocalizations</key>\n\t<array>\n' + ['ja', 'en', 'zh-Hant', 'ko'].map(l => `\t\t<string>${l}</string>\n`).join('') + '\t</array>\n');
 p = p.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, '$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2');
 // 広告（Google AdMob）：アプリ ID、トラッキング許可（ATT）の説明文、広告ネットワークの一覧（SKAdNetwork）
 // ADMOB_APP_ID は AdMob の「アプリの設定」にある ID（~ を含む）。歩いてトレジャー用の本物の ID
@@ -63,4 +64,30 @@ p = p.replace(/\t<key>SKAdNetworkItems<\/key>\n\t<array>[\s\S]*?\n\t<\/array>\n/
 p = p.replace(/<dict>\n/, '<dict>\n\t<key>SKAdNetworkItems</key>\n\t<array>\n' +
   SKAN.map(k => `\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>${k}.skadnetwork</string>\n\t\t</dict>\n`).join('') + '\t</array>\n');
 fs.writeFileSync(ip, p);
+
+// 4. アプリの名前と許可の説明文を、言語ごとに用意する（<言語>.lproj/InfoPlist.strings）
+const STR = {
+  ja: ['歩いてトレジャー', 'iPhone が記録している歩数を読み取り、歩いた分だけ宝箱を届けるために使います。', 'お宝を 2 個にする広告を、あなたに合ったものにするために使います。許可しなくても広告は見られます。'],
+  en: ['Walk to Treasure', 'Used to read the steps recorded by your iPhone and deliver treasure chests for the distance you walk.', 'Used to make the ads that give you 2 items more relevant to you. You can still watch ads if you don’t allow this.'],
+  'zh-Hant': ['走路尋寶', '用於讀取 iPhone 記錄的步數，並依您走的步數送出寶箱。', '用於讓可獲得 2 個物品的廣告更符合您的興趣。即使不允許，仍可觀看廣告。'],
+  ko: ['걸어서 보물찾기', 'iPhone이 기록한 걸음 수를 읽어, 걸은 만큼 보물상자를 지급하기 위해 사용합니다.', '2개를 받을 수 있는 광고를 이용자에게 맞게 표시하기 위해 사용합니다. 허용하지 않아도 광고를 볼 수 있습니다.'],
+};
+for (const [l, [name, motion, track]] of Object.entries(STR)) {
+  fs.mkdirSync(path.join(APP, l + '.lproj'), { recursive: true });
+  fs.writeFileSync(path.join(APP, l + '.lproj', 'InfoPlist.strings'),
+    `"CFBundleDisplayName" = "${name}";\n"NSMotionUsageDescription" = "${motion}";\n"NSUserTrackingUsageDescription" = "${track}";\n`);
+}
+// Xcode のプロジェクトに登録（言語ごとの InfoPlist.strings を 1 つの組にして、アプリに入れる）
+let x = fs.readFileSync(PBX, 'utf8').replace(/\r\n/g, '\n');
+if (!x.includes('InfoPlist.strings')) {
+  const V = 'A1C0DE000000000000000001', B = 'A1C0DE000000000000000002', ids = Object.keys(STR).map((l, i) => [l, 'A1C0DE00000000000000001' + i]);
+  const add = (at, text) => { if (!x.includes(at)) throw new Error('project.pbxproj に見つかりません: ' + at); x = x.replace(at, () => text) };
+  add('/* End PBXBuildFile section */', `\t\t${B} /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ${V} /* InfoPlist.strings */; };\n/* End PBXBuildFile section */`);
+  add('/* End PBXFileReference section */', ids.map(([l, id]) => `\t\t${id} /* ${l} */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "${l}"; path = "${l}.lproj/InfoPlist.strings"; sourceTree = "<group>"; };\n`).join('') + '/* End PBXFileReference section */');
+  add('/* End PBXVariantGroup section */', `\t\t${V} /* InfoPlist.strings */ = {\n\t\t\tisa = PBXVariantGroup;\n\t\t\tchildren = (\n${ids.map(([l, id]) => `\t\t\t\t${id} /* ${l} */,\n`).join('')}\t\t\t);\n\t\t\tname = InfoPlist.strings;\n\t\t\tsourceTree = "<group>";\n\t\t};\n/* End PBXVariantGroup section */`);
+  x = x.replace(/(\n\t\t\t\t)(\w+ \/\* Info\.plist \*\/,)/, (m, a, b) => `${a}${V} /* InfoPlist.strings */,${a}${b}`);
+  x = x.replace(/(\n\t\t\t\t)(\w+ \/\* Assets\.xcassets in Resources \*\/,)/, (m, a, b) => `${a}${B} /* InfoPlist.strings in Resources */,${a}${b}`);
+  x = x.replace(/knownRegions = \(\n[\s\S]*?\n(\t+)\);/, (m, t) => `knownRegions = (\n${['en', 'ja', '"zh-Hant"', 'ko', 'Base'].map(l => `${t}\t${l},\n`).join('')}${t});`);
+  fs.writeFileSync(PBX, x);
+}
 console.log('iOS setup done');

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "走路尋寶";
+"NSMotionUsageDescription" = "用於讀取 iPhone 記錄的步數，並依您走的步數送出寶箱。";
+"NSUserTrackingUsageDescription" = "用於讓可獲得 2 個物品的廣告更符合您的興趣。即使不允許，仍可觀看廣告。";

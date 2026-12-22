@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "歩いてトレジャー";
+"NSMotionUsageDescription" = "iPhone が記録している歩数を読み取り、歩いた分だけ宝箱を届けるために使います。";
+"NSUserTrackingUsageDescription" = "お宝を 2 個にする広告を、あなたに合ったものにするために使います。許可しなくても広告は見られます。";
